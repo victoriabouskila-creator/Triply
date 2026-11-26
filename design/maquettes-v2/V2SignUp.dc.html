@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply — inscription</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#0B7A77}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFBF5; font-family: Inter, system-ui, sans-serif; color: #14213D">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 8px 10px 0">
+    <a href="V2Welcome.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #14213D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <span style="font-size: 14px; color: #4A5470; font-weight: 600">Étape 1 sur 2</span>
+  </header>
+  <div style="display: flex; gap: 4px; padding: 6px 20px 0" aria-hidden="true"><span style="flex: 1; height: 5px; border-radius: 3px; background: #D2371A"></span><span style="flex: 1; height: 5px; border-radius: 3px; background: #E7DED2"></span></div>
+  <div style="padding: 16px 20px 0">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; letter-spacing: -0.6px">Créer un compte</h1>
+    <p style="margin: 4px 0 16px; font-size: 15px; color: #4A5470">Moins d’une minute.</p>
+    <label style="display: block; font-size: 14px; font-weight: 600">Prénom et nom
+      <input value="Grégory Bouskila" style="display: block; width: 100%; box-sizing: border-box; height: 48px; margin-top: 6px; border-radius: 14px; border: 1.5px solid #E4DACD; background: #FFFFFF; padding: 0 14px; font: 16px Inter, sans-serif; color: #14213D">
+    </label>
+    <label style="display: block; font-size: 14px; font-weight: 600; margin-top: 12px">Identifiant
+      <span style="display: flex; align-items: center; height: 48px; margin-top: 6px; border-radius: 14px; border: 1.5px solid #13B5B1; background: #FFFFFF; padding: 0 14px; box-sizing: border-box; font-weight: 400; font-size: 16px"><span style="color: #4A5470">@</span><input value="greg.voyage" style="flex: 1; border: 0; outline: none; font: 16px Inter, sans-serif; color: #14213D; background: transparent; min-width: 0"><span style="font-size: 13px; font-weight: 700; color: #0B6B68">✓ disponible</span></span>
+    </label>
+    <label style="display: block; font-size: 14px; font-weight: 600; margin-top: 12px">E-mail
+      <input type="email" value="gregory@exemple.fr" style="display: block; width: 100%; box-sizing: border-box; height: 48px; margin-top: 6px; border-radius: 14px; border: 1.5px solid #E4DACD; background: #FFFFFF; padding: 0 14px; font: 16px Inter, sans-serif; color: #14213D">
+    </label>
+    <label style="display: block; font-size: 14px; font-weight: 600; margin-top: 12px">Mot de passe
+      <input type="password" value="motdepasse12" style="display: block; width: 100%; box-sizing: border-box; height: 48px; margin-top: 6px; border-radius: 14px; border: 1.5px solid #E4DACD; background: #FFFFFF; padding: 0 14px; font: 16px Inter, sans-serif; color: #14213D">
+    </label>
+    <div style="display: flex; gap: 4px; margin-top: 8px" aria-hidden="true"><span style="flex: 1; height: 4px; border-radius: 2px; background: #16A34A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #16A34A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #16A34A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #E7DED2"></span></div>
+    <p style="margin: 4px 0 0; font-size: 12px; color: #15803D; font-weight: 600">Mot de passe solide</p>
+
+    <label style="display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 10px; font-size: 14px">
+      <span style="width: 24px; height: 24px; border-radius: 7px; background: #D2371A; color: #FFFFFF; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none" aria-hidden="true">✓</span>J’ai 15 ans ou plus.
+    </label>
+    <label style="display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; line-height: 1.35">
+      <span style="width: 24px; height: 24px; border-radius: 7px; background: #D2371A; color: #FFFFFF; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none" aria-hidden="true">✓</span><span>J’accepte les <a href="#">conditions d’utilisation</a> et la <a href="#">politique de confidentialité</a>.</span>
+    </label>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 30px">
+    <a href="V2ProfileSetup.dc.html" style="height: 52px; border-radius: 999px; background: #D2371A; color: #FFFFFF; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">Continuer</a>
+    <p style="margin: 12px 0 0; font-size: 14px; text-align: center">Déjà inscrit ? <a href="V2SignIn.dc.html" style="font-weight: 700">Se connecter</a></p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

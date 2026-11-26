@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply — notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#14213D}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFBF5; font-family: Inter, system-ui, sans-serif; color: #14213D">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 8px 10px 0">
+    <a href="V2Home.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #14213D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; flex: 1; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">Notifications</h1>
+    <button style="height: 44px; padding: 0 8px; border: 0; background: transparent; font: 600 13px Inter, sans-serif; color: #0B7A77">Tout lire</button>
+  </header>
+  <div style="display: flex; gap: 6px; padding: 6px 16px 0">
+    <span style="background: #14213D; color: #FFFFFF; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px">Tout</span>
+    <span style="background: #F4EEE6; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px">Demandes 1</span>
+    <span style="background: #F4EEE6; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px">Activité</span>
+    <span style="background: #F4EEE6; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px">Voyages</span>
+  </div>
+
+  <p style="margin: 14px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .5px; color: #4A5470">AUJOURD’HUI</p>
+  <div style="margin: 0 12px; background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; gap: 10px; align-items: center; border-left: 0">
+    <span style="width: 44px; height: 44px; border-radius: 50%; background: #13B5B1; color: #08302F; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">EM</span>
+    <div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 14px; line-height: 1.35"><strong>Emma Dubois</strong> vous demande en ami · 6 amis en commun</p>
+      <div style="display: flex; gap: 6px; margin-top: 8px">
+        <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #D2371A; color: #FFFFFF; font: 700 13px Inter, sans-serif">Accepter</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #14213D; background: #FFFFFF; color: #14213D; font: 700 13px Inter, sans-serif">Refuser</button>
+      </div>
+    </div>
+  </div>
+  <div style="margin: 8px 12px 0; background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; gap: 10px; align-items: center">
+    <span style="width: 44px; height: 44px; border-radius: 14px; background: #F1EEF9; color: #4B3C8C; display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span>
+    <div style="flex: 1"><p style="margin: 0; font-size: 14px; line-height: 1.35"><strong>Sarah</strong> vous invite à préparer « Londres entre copines »</p><p style="margin: 3px 0 0; font-size: 13px; font-weight: 700; color: #0B7A77">Voir l’invitation</p></div>
+  </div>
+  <div style="margin: 8px 12px 0; background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; gap: 10px; align-items: center">
+    <span style="width: 44px; height: 44px; border-radius: 14px; background: #FFE6DF; color: #D2371A; display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span>
+    <p style="margin: 0; flex: 1; font-size: 14px; line-height: 1.35"><strong>Julie, Léo et 12 autres</strong> ont aimé votre carnet « New York »</p>
+  </div>
+  <div style="margin: 8px 12px 0; background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; gap: 10px; align-items: center">
+    <span style="width: 44px; height: 44px; border-radius: 14px; background: #E3F7F6; color: #0B6B68; display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg></span>
+    <p style="margin: 0; flex: 1; font-size: 14px; line-height: 1.35"><strong>Nina</strong> a répondu à votre commentaire : « Oui, réserve 2 semaines avant ! »</p>
+  </div>
+
+  <p style="margin: 14px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .5px; color: #4A5470">CETTE SEMAINE</p>
+  <div style="margin: 0 12px; background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; gap: 10px; align-items: center">
+    <span style="width: 44px; height: 44px; border-radius: 14px; background: #FFF1D6; color: #7A4A00; display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10l-5 3.6L16.8 20 12 16.4 7.2 20 9 13.6 4 10l6.1-1.2z"/></svg></span>
+    <p style="margin: 0; flex: 1; font-size: 14px; line-height: 1.35">Vos adresses ont été intégrées à <strong>3 nouveaux itinéraires</strong> · <strong>9 nouveaux abonnés</strong></p>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0">
+    <dc-import name="TabBar" active="home" set="v2" hint-size="100%,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

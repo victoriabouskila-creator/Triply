@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply — messages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#14213D}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFBF5; font-family: Inter, system-ui, sans-serif; color: #14213D">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 8px 8px 0 10px">
+    <a href="V2Home.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #14213D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; flex: 1; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">Messages</h1>
+    <button aria-label="Nouveau message" style="width: 44px; height: 44px; border: 0; background: transparent; color: #14213D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+  </header>
+  <label style="margin: 6px 16px 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; background: #F4EEE6; border-radius: 14px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5470" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input placeholder="Rechercher une conversation" aria-label="Rechercher une conversation" style="flex: 1; border: 0; outline: none; font: 15px Inter, sans-serif; background: transparent; color: #14213D">
+  </label>
+  <button style="margin: 10px 16px 0; width: 358px; height: 50px; border-radius: 14px; border: 1.5px solid #E4DACD; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #14213D; display: flex; align-items: center; justify-content: space-between; padding: 0 14px">Demandes de messages <span style="background: #D2371A; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px">2</span></button>
+
+  <div style="padding: 8px 16px 0">
+    <a href="V2Chat.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 0; text-decoration: none">
+      <span style="width: 52px; height: 52px; border-radius: 50%; background: #13B5B1; color: #08302F; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">SM</span>
+      <div style="flex: 1; min-width: 0"><p style="margin: 0; font-weight: 800; font-size: 15px">Sarah Martin</p><p style="margin: 2px 0 0; font-size: 13px; color: #14213D; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Vous a envoyé une adresse : Da Enzo al 29</p></div>
+      <div style="text-align: right"><p style="margin: 0; font-size: 12px; color: #4A5470">21:14</p><span style="display: inline-block; margin-top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #D2371A"></span></div>
+    </a>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0">
+      <span style="width: 52px; height: 52px; border-radius: 16px; overflow: hidden; flex: none"><dc-import name="Photo" place="london" h="52" show-label="{{ false }}" hint-size="52px,52px"></dc-import></span>
+      <div style="flex: 1; min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 15px">Londres entre copines · 4</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Emma : j’ai ajouté le brunch du samedi</p></div>
+      <p style="margin: 0; font-size: 12px; color: #4A5470">19:02</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0">
+      <span style="width: 52px; height: 52px; border-radius: 50%; background: #F2542D; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">NI</span>
+      <div style="flex: 1; min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 15px">Nina</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A partagé la journée 2 · New York</p></div>
+      <p style="margin: 0; font-size: 12px; color: #4A5470">hier</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0">
+      <span style="width: 52px; height: 52px; border-radius: 50%; background: #FFC145; color: #3D2600; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">LÉ</span>
+      <div style="flex: 1; min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 15px">Léo</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A partagé le tableau « Lisbonne en mai »</p></div>
+      <p style="margin: 0; font-size: 12px; color: #4A5470">lun.</p>
+    </div>
+  </div>
+  <p style="margin: 10px 16px 0; font-size: 12px; line-height: 1.45; color: #4A5470">Qui peut vous écrire : <strong style="color: #14213D">vos amis</strong>. Les autres voyageurs arrivent dans « Demandes ». Modifiable dans Confidentialité.</p>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0">
+    <dc-import name="TabBar" active="home" set="v2" hint-size="100%,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

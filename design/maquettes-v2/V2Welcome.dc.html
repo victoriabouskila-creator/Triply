@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply — bienvenue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#14213D}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #14213D; font-family: Inter, system-ui, sans-serif; color: #FFFFFF">
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; transform: rotate(-4deg) scale(1.08); transform-origin: 50% 0" aria-hidden="true">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="height: 230px; border-radius: 22px; overflow: hidden"><dc-import name="Photo" place="newyork" h="230" show-label="{{ false }}" hint-size="100%,230px"></dc-import></div>
+      <div style="height: 170px; border-radius: 22px; overflow: hidden"><dc-import name="Photo" place="bali" h="170" show-label="{{ false }}" hint-size="100%,170px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 50px">
+      <div style="height: 170px; border-radius: 22px; overflow: hidden"><dc-import name="Photo" place="paris" h="170" show-label="{{ false }}" hint-size="100%,170px"></dc-import></div>
+      <div style="height: 230px; border-radius: 22px; overflow: hidden"><dc-import name="Photo" place="tokyo" h="230" show-label="{{ false }}" hint-size="100%,230px"></dc-import></div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 24px 34px; background: linear-gradient(rgba(20,33,61,0), #14213D 30%)">
+    <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 52px; letter-spacing: -2px; line-height: 1">trip<span style="color: #FF7A59">ly</span></p>
+    <h1 style="margin: 14px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.15">Les bonnes adresses de vos amis, un voyage qui vous ressemble.</h1>
+    <p style="margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #D7DCE8">Retrouvez les carnets de voyage de vos proches, enregistrez leurs adresses et laissez l’IA organiser votre prochain séjour.</p>
+    <a href="V2SignUp.dc.html" style="margin-top: 22px; height: 54px; border-radius: 999px; background: #D2371A; color: #FFFFFF; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none">Créer un compte</a>
+    <a href="V2SignIn.dc.html" style="margin-top: 10px; height: 54px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.7); color: #FFFFFF; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box">Se connecter</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply — conversation avec partage d’adresse</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#14213D}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFBF5; font-family: Inter, system-ui, sans-serif; color: #14213D; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 10px; border-bottom: 1px solid #F1E9DE">
+    <a href="V2Messages.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #14213D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <span style="width: 40px; height: 40px; border-radius: 50%; background: #13B5B1; color: #08302F; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">SM</span>
+    <div style="flex: 1"><p style="margin: 0; font-weight: 700; font-size: 16px">Sarah Martin</p><p style="margin: 0; font-size: 12px; color: #0B6B68; font-weight: 600">Amie</p></div>
+    <button aria-label="Options : bloquer, signaler, couper les notifications" style="width: 44px; height: 44px; border: 0; background: transparent; color: #14213D; font-size: 20px">⋯</button>
+  </header>
+
+  <div style="flex: 1; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+    <p style="margin: 0 0 4px; text-align: center; font-size: 12px; color: #4A5470">Aujourd’hui 21:10</p>
+    <div style="align-self: flex-end; width: 260px; background: #FFFFFF; border-radius: 20px 20px 6px 20px; overflow: hidden; box-shadow: 0 2px 12px rgba(20,33,61,.1)">
+      <div style="position: relative; height: 120px"><dc-import name="Photo" place="food" h="120" show-label="{{ false }}" hint-size="100%,120px"></dc-import>
+        <span style="position: absolute; top: 8px; left: 8px; background: #FFFFFF; color: #B02E14; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px">ADRESSE</span></div>
+      <div style="padding: 10px 12px 12px">
+        <p style="margin: 0; font-weight: 800; font-size: 16px">Da Enzo al 29</p>
+        <p style="margin: 2px 0 0; font-size: 12px; color: #4A5470">Trattoria · Trastevere, Rome</p>
+        <p style="margin: 6px 0 0; font-size: 12px; color: #7A4A00; font-weight: 600">Du carnet « Rome gourmande » de @camille.ailleurs</p>
+        <div style="display: flex; gap: 6px; margin-top: 10px">
+          <button style="flex: 1; height: 38px; border-radius: 999px; border: 0; background: #D2371A; color: #FFFFFF; font: 700 13px Inter, sans-serif">Enregistrer</button>
+          <button style="flex: 1; height: 38px; border-radius: 999px; border: 1.5px solid #14213D; background: #FFFFFF; color: #14213D; font: 700 13px Inter, sans-serif">Voir le lieu</button>
+        </div>
+      </div>
+    </div>
+    <p style="align-self: flex-end; margin: 0; max-width: 260px; background: #14213D; color: #FFFFFF; font-size: 15px; line-height: 1.4; padding: 10px 14px; border-radius: 20px 20px 6px 20px">On le met dans notre voyage à Rome en mai ?</p>
+    <p style="align-self: flex-start; margin: 4px 0 0; max-width: 270px; background: #FFFFFF; font-size: 15px; line-height: 1.4; padding: 10px 14px; border-radius: 20px 20px 20px 6px; box-shadow: 0 2px 8px rgba(20,33,61,.06)">Oui !! J’y suis allée, prends les carciofi alla giudia. Je t’envoie ma journée 2</p>
+    <div style="align-self: flex-start; display: flex; align-items: center; gap: 10px; width: 270px; background: #FFFFFF; border-radius: 18px; padding: 8px; box-sizing: border-box; box-shadow: 0 2px 8px rgba(20,33,61,.06)">
+      <div style="width: 54px; height: 54px; border-radius: 12px; overflow: hidden; flex: none"><dc-import name="Photo" place="rome" h="54" show-label="{{ false }}" hint-size="54px,54px"></dc-import></div>
+      <div style="flex: 1"><p style="margin: 0; font-size: 11px; font-weight: 800; color: #0B6B68">JOURNÉE D’ITINÉRAIRE</p><p style="margin: 1px 0 0; font-weight: 700; font-size: 14px">Rome · Jour 2 · 8 étapes</p></div>
+    </div>
+  </div>
+
+  <div style="padding: 8px 12px 26px">
+    <div style="display: flex; gap: 6px; margin-bottom: 8px; overflow: hidden">
+      <span style="flex: none; background: #FFFFFF; border: 1px solid #EDE4D8; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Voyage</span>
+      <span style="flex: none; background: #FFFFFF; border: 1px solid #EDE4D8; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Adresse</span>
+      <span style="flex: none; background: #FFFFFF; border: 1px solid #EDE4D8; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Journée</span>
+      <span style="flex: none; background: #FFFFFF; border: 1px solid #EDE4D8; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Tableau</span>
+      <span style="flex: none; background: #FFFFFF; border: 1px solid #EDE4D8; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Photo</span>
+      <span style="flex: none; background: #FFFFFF; border: 1px solid #EDE4D8; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">Lien</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button aria-label="Partager un élément" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F4EEE6; color: #14213D; font-size: 24px">+</button>
+      <label style="flex: 1"><span style="position: absolute; left: -9999px">Message</span><input placeholder="Message…" style="width: 100%; height: 46px; box-sizing: border-box; border-radius: 23px; border: 1px solid #EDE4D8; background: #FFFFFF; padding: 0 16px; font: 15px Inter, sans-serif; color: #14213D"></label>
+      <button aria-label="Envoyer" style="width: 46px; height: 46px; border-radius: 50%; border: 0; background: #D2371A; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -13,3 +13,12 @@ En attente de validation : rien n'est implémenté dans l'app.
 9. Assistant : récit vocal + photos + réservation → carnet à vérifier
 
 Contenu de démonstration : personnes et chiffres fictifs.
+
+## Ajout du 26/11/2026 — compte et fonctions sociales
+10. Bienvenue · 11. Connexion (e-mail, Apple/Google quand configurés, mot de passe oublié)
+12. Inscription · 13. Personnaliser son profil (photo, bio, public/privé)
+14. Mon profil (accès à « Mes statistiques ») · 15. Amis et communauté (recherche, lien, QR code,
+« + Ami » ≠ « Suivre ») · 16. Demandes d'amitié · 17. Notifications groupées
+18. Messages (demandes de messages) · 19. Conversation avec partage d'adresse et de journée
+20. Mes statistiques (privées, filtre 7 j / 30 j / depuis le début)
+Toujours 5 onglets en bas ; amis, notifications et messages sont en haut de l'accueil.

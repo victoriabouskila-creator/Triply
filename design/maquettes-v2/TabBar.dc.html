@@ -42,7 +42,7 @@ class Component extends DCLogic {
     const a = this.props.active ?? 'home';
     const c = (k) => (k === a ? '#D2371A' : '#5B6478');
     const v2 = (this.props.set ?? 'v1') === 'v2';
-    return { homeHref: v2 ? 'V2Home.dc.html' : 'Feed.dc.html', exploreHref: 'Explore.dc.html', createHref: v2 ? 'V2Create.dc.html' : 'Create.dc.html', tripsHref: v2 ? 'V2Day.dc.html' : 'Itinerary.dc.html', profileHref: v2 ? 'V2Creator.dc.html' : 'Profile.dc.html',
+    return { homeHref: v2 ? 'V2Home.dc.html' : 'Feed.dc.html', exploreHref: 'Explore.dc.html', createHref: v2 ? 'V2Create.dc.html' : 'Create.dc.html', tripsHref: v2 ? 'V2Day.dc.html' : 'Itinerary.dc.html', profileHref: v2 ? 'V2MyProfile.dc.html' : 'Profile.dc.html',
       homeColor: c('home'), exploreColor: c('explore'), tripsColor: c('trips'), profileColor: c('profile') };
   }
 }

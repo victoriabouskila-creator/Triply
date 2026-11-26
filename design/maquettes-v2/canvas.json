@@ -185,6 +185,105 @@
 "title": "9. Raconter un voyage à l’IA",
 "page": "v2",
 "is_interactive": true
+},
+"V2Welcome.dc.html": {
+"x": 0,
+"y": 3680,
+"w": 390,
+"h": 844,
+"title": "10. Bienvenue",
+"page": "v2",
+"is_interactive": true
+},
+"V2SignIn.dc.html": {
+"x": 470,
+"y": 3680,
+"w": 390,
+"h": 844,
+"title": "11. Connexion",
+"page": "v2",
+"is_interactive": true
+},
+"V2SignUp.dc.html": {
+"x": 940,
+"y": 3680,
+"w": 390,
+"h": 844,
+"title": "12. Inscription",
+"page": "v2",
+"is_interactive": true
+},
+"V2ProfileSetup.dc.html": {
+"x": 1410,
+"y": 3680,
+"w": 390,
+"h": 844,
+"title": "13. Personnaliser son profil",
+"page": "v2",
+"is_interactive": true
+},
+"V2MyProfile.dc.html": {
+"x": 1880,
+"y": 3680,
+"w": 390,
+"h": 844,
+"title": "14. Mon profil",
+"page": "v2",
+"is_interactive": true
+},
+"V2Friends.dc.html": {
+"x": 0,
+"y": 5040,
+"w": 390,
+"h": 844,
+"title": "15. Amis et communauté",
+"page": "v2",
+"is_interactive": true
+},
+"V2Requests.dc.html": {
+"x": 470,
+"y": 5040,
+"w": 390,
+"h": 844,
+"title": "16. Demandes d’amitié",
+"page": "v2",
+"is_interactive": true
+},
+"V2Notifs.dc.html": {
+"x": 940,
+"y": 5040,
+"w": 390,
+"h": 844,
+"title": "17. Notifications",
+"page": "v2",
+"is_interactive": true
+},
+"V2Messages.dc.html": {
+"x": 1410,
+"y": 5040,
+"w": 390,
+"h": 844,
+"title": "18. Messages",
+"page": "v2",
+"is_interactive": true
+},
+"V2Chat.dc.html": {
+"x": 1880,
+"y": 5040,
+"w": 390,
+"h": 844,
+"title": "19. Conversation + partage",
+"page": "v2",
+"is_interactive": true
+},
+"V2Stats.dc.html": {
+"x": 2350,
+"y": 5040,
+"w": 390,
+"h": 844,
+"title": "20. Mes statistiques",
+"page": "v2",
+"is_interactive": true
 }
 },
 "order": [
@@ -207,7 +306,18 @@
 "V2Create.dc.html",
 "V2Planner.dc.html",
 "V2Day.dc.html",
-"V2Story.dc.html"
+"V2Story.dc.html",
+"V2Welcome.dc.html",
+"V2SignIn.dc.html",
+"V2SignUp.dc.html",
+"V2ProfileSetup.dc.html",
+"V2MyProfile.dc.html",
+"V2Friends.dc.html",
+"V2Requests.dc.html",
+"V2Notifs.dc.html",
+"V2Messages.dc.html",
+"V2Chat.dc.html",
+"V2Stats.dc.html"
 ],
 "notes": {
 "t1": {
@@ -262,6 +372,22 @@
 "page": "v2",
 "fill": "orange",
 "text": "Contenu de démonstration : personnes et chiffres fictifs. Les noms d’établissements sont des exemples ; l’IA vérifiera chaque lieu et signalera les horaires non confirmés."
+},
+"v2t3": {
+"x": 0,
+"y": 3420,
+"text": "Compte et premiers pas",
+"kind": "title1",
+"maxW": 2270,
+"page": "v2"
+},
+"v2t4": {
+"x": 0,
+"y": 4780,
+"text": "Amis, notifications, messages, statistiques",
+"kind": "title1",
+"maxW": 2740,
+"page": "v2"
 }
 },
 "designSystems": []

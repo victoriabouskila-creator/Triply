@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply — demandes d’amitié</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#14213D}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFBF5; font-family: Inter, system-ui, sans-serif; color: #14213D">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 8px 10px 0">
+    <a href="V2Friends.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #14213D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">Demandes d’amitié</h1>
+  </header>
+  <div role="tablist" aria-label="Demandes" style="margin: 10px 16px 0; background: #F4EEE6; border-radius: 14px; padding: 4px; display: flex">
+    <button role="tab" aria-selected="true" style="flex: 1; height: 38px; border: 0; border-radius: 11px; background: #FFFFFF; box-shadow: 0 1px 4px rgba(20,33,61,.12); font: 700 14px Inter, sans-serif; color: #14213D">Reçues 2</button>
+    <button role="tab" aria-selected="false" style="flex: 1; height: 38px; border: 0; border-radius: 11px; background: transparent; font: 600 14px Inter, sans-serif; color: #4A5470">Envoyées 1</button>
+  </div>
+
+  <div style="padding: 14px 16px 0; display: flex; flex-direction: column; gap: 10px">
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 14px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 52px; height: 52px; border-radius: 50%; background: #13B5B1; color: #08302F; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; flex: none">EM</span>
+        <div style="flex: 1"><p style="margin: 0; font-weight: 700; font-size: 16px">Emma Dubois</p><p style="margin: 1px 0 0; font-size: 13px; color: #4A5470">@emma.d · 6 amis en commun · 3 carnets</p></div>
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 12px">
+        <button style="flex: 1; height: 44px; border-radius: 999px; border: 0; background: #D2371A; color: #FFFFFF; font: 700 15px Inter, sans-serif">Accepter</button>
+        <button style="flex: 1; height: 44px; border-radius: 999px; border: 1.5px solid #14213D; background: #FFFFFF; color: #14213D; font: 700 15px Inter, sans-serif">Refuser</button>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 14px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 52px; height: 52px; border-radius: 50%; background: #FFC145; color: #3D2600; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; flex: none">KB</span>
+        <div style="flex: 1"><p style="margin: 0; font-weight: 700; font-size: 16px">Karim Benali</p><p style="margin: 1px 0 0; font-size: 13px; color: #4A5470">@karimb · aucun ami en commun</p></div>
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 12px">
+        <button style="flex: 1; height: 44px; border-radius: 999px; border: 0; background: #D2371A; color: #FFFFFF; font: 700 15px Inter, sans-serif">Accepter</button>
+        <button style="flex: 1; height: 44px; border-radius: 999px; border: 1.5px solid #14213D; background: #FFFFFF; color: #14213D; font: 700 15px Inter, sans-serif">Refuser</button>
+      </div>
+      <p style="margin: 10px 0 0; font-size: 13px; text-align: center"><a href="#" style="color: #4A5470">Bloquer ou signaler</a></p>
+    </div>
+  </div>
+
+  <div style="margin: 16px 16px 0; background: #E3F7F6; border-radius: 16px; padding: 12px 14px; display: flex; gap: 10px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B6B68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #12403F">Accepter une demande donne accès à vos carnets « Amis ». Vos carnets privés restent invisibles.</p>
+  </div>
+
+  <h2 style="margin: 18px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .5px; color: #4A5470">ENVOYÉE</h2>
+  <div style="margin: 0 16px; display: flex; align-items: center; gap: 12px">
+    <span style="width: 44px; height: 44px; border-radius: 50%; background: #F2542D; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">LM</span>
+    <div style="flex: 1"><p style="margin: 0; font-weight: 700; font-size: 15px">Léa Moreau</p><p style="margin: 1px 0 0; font-size: 12px; color: #4A5470">En attente depuis 2 jours</p></div>
+    <button style="height: 38px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #E4DACD; background: #FFFFFF; color: #14213D; font: 600 13px Inter, sans-serif">Annuler</button>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0">
+    <dc-import name="TabBar" active="home" set="v2" hint-size="100%,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
