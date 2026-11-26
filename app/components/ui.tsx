@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type ViewStyle,
@@ -97,7 +97,14 @@ export function IconButton({ icon, label, onPress, color = colors.ink, badge, si
   );
 }
 
-export function Field({ label, hint, error, right, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null; right?: ReactNode }) {
+export function Field({ label, hint, error, right, secureTextEntry, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null; right?: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  const eye = secureTextEntry ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+      onPress={() => setShown(!shown)} hitSlop={8} style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
+      <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
+    </Pressable>
+  ) : null;
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={type.label}>{label}</Text>
@@ -107,8 +114,9 @@ export function Field({ label, hint, error, right, ...props }: TextInputProps & 
           placeholderTextColor={colors.muted}
           style={[{ flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 }, props.multiline && { textAlignVertical: 'top' }]}
           {...props}
+          secureTextEntry={secureTextEntry && !shown}
         />
-        {right}
+        {right}{eye}
       </View>
       {error ? <Text style={[type.small, { color: colors.danger, marginTop: 4 }]}>{error}</Text> : hint ? <Text style={[type.small, { marginTop: 4 }]}>{hint}</Text> : null}
     </View>

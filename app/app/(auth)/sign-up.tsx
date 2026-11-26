@@ -5,6 +5,7 @@ import { Check, Steps } from '@/components/Form';
 import { BackHeader } from '@/components/Header';
 import { Button, ErrorText, Field, Screen } from '@/components/ui';
 import { onboarding } from '@/lib/auth';
+import { siteUrl } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, space, type } from '@/lib/theme';
 
@@ -19,6 +20,14 @@ function strength(p: string) {
   return Math.min(s, 4);
 }
 const STRENGTH = ['Trop court', 'Faible', 'Correct', 'Solide', 'Très solide'];
+
+function frError(m: string) {
+  if (/rate limit/i.test(m)) return 'Trop d’inscriptions en peu de temps. Réessayez dans quelques minutes.';
+  if (/already registered/i.test(m)) return 'Un compte existe déjà avec cet e-mail. Connectez-vous ou utilisez « Mot de passe oublié ».';
+  if (/signups? (are|is) disabled/i.test(m)) return 'Les inscriptions sont momentanément fermées.';
+  if (/password/i.test(m)) return 'Mot de passe refusé : 8 caractères minimum.';
+  return m;
+}
 
 export default function SignUp() {
   const router = useRouter();
@@ -54,10 +63,10 @@ export default function SignUp() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { username: uname, display_name: displayName.trim() } },
+      options: { data: { username: uname, display_name: displayName.trim() }, emailRedirectTo: siteUrl() },
     });
     setLoading(false);
-    if (error) { onboarding.pending = false; setError(error.message); return; }
+    if (error) { onboarding.pending = false; setError(frError(error.message)); return; }
     if (!data.session) setDone(true); // confirmation par e-mail activée sur le projet
   }
 
@@ -65,7 +74,7 @@ export default function SignUp() {
     return (
       <Screen header={<BackHeader fallback="/welcome" />}>
         <Text style={type.title}>Vérifiez vos e-mails</Text>
-        <Text style={[type.body, { marginTop: space.sm }]}>Un lien de confirmation a été envoyé à {email.trim()}. Ouvrez-le, puis connectez-vous.</Text>
+        <Text style={[type.body, { marginTop: space.sm }]}>Un lien de confirmation a été envoyé à {email.trim()}. Ouvrez-le (pensez aux courriers indésirables) : vous serez connecté automatiquement.</Text>
         <Button label="Aller à la connexion" onPress={() => router.replace('/sign-in')} style={{ marginTop: space.xl }} />
       </Screen>
     );
