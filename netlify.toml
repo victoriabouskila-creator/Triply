@@ -1,0 +1,23 @@
+# Configuration Netlify (offre gratuite) — version web de Triply.
+# Netlify reconstruit et republie automatiquement le site à chaque version
+# enregistrée sur GitHub (branche main).
+[build]
+  base = "app"
+  command = "npx expo export --platform web"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Application d'une seule page : toutes les adresses renvoient vers l'app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
