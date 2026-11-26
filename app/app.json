@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Triply",
+    "slug": "triply",
+    "scheme": "triply",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.triply"
+    },
+    "android": {
+      "package": "app.triply",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#0E3B43"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Triply accède à vos photos pour changer votre photo de profil et illustrer vos voyages.",
+          "cameraPermission": "Triply utilise l’appareil photo pour prendre votre photo de profil."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

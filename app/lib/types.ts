@@ -1,0 +1,68 @@
+export type Visibility = 'public' | 'friends' | 'private';
+export type TripStatus = 'draft' | 'planned' | 'archived';
+export type Continent =
+  | 'europe' | 'asia' | 'africa' | 'north_america' | 'south_america' | 'oceania' | 'antarctica';
+
+export interface Profile {
+  id: string;
+  username: string;
+  display_name: string;
+  bio: string | null;
+  avatar_path: string | null;
+  is_private: boolean;
+  updated_at: string;
+}
+
+export interface Country {
+  code: string;
+  name_fr: string;
+  continent: Continent;
+}
+
+export interface TripStop {
+  id: string;
+  trip_id: string;
+  position: number;
+  label: string;
+  country_code: string;
+  arrive_on: string | null;
+  leave_on: string | null;
+}
+
+export interface Trip {
+  id: string;
+  owner_id: string;
+  title: string;
+  summary: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  visibility: Visibility;
+  status: TripStatus;
+  cover_path: string | null;
+  cover_source: 'auto' | 'user';
+  created_at: string;
+  trip_stops?: TripStop[];
+  owner?: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_path' | 'updated_at'>;
+}
+
+export interface Post {
+  id: string;
+  author_id: string;
+  trip_id: string | null;
+  body: string;
+  visibility: Visibility;
+  created_at: string;
+  author?: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_path' | 'updated_at'>;
+}
+
+export type TripPhase = 'draft' | 'upcoming' | 'ongoing' | 'past';
+
+export function tripPhase(t: Pick<Trip, 'status' | 'start_date' | 'end_date'>, today = new Date()): TripPhase {
+  if (t.status === 'draft') return 'draft';
+  // date du jour en heure LOCALE (pas UTC)
+  const d = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  if (t.start_date && d < t.start_date) return 'upcoming';
+  if (t.end_date && d > t.end_date) return 'past';
+  if (t.start_date && d >= t.start_date) return 'ongoing';
+  return 'upcoming';
+}
