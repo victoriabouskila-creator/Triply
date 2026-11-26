@@ -25,15 +25,12 @@ supabase/   Base de données Postgres : schéma, règles de confidentialité, te
 **Ce qui a été testé :** les 27 tests des règles de confidentialité sur une vraie base Postgres 16, la vérification TypeScript, la compilation complète de l'app, et l'affichage des écrans de connexion et d'inscription au format iPhone (navigateur).
 **Pas encore testé :** les écrans après connexion avec un vrai projet Supabase, et les vrais téléphones. Cela demande la mise en ligne ci-dessous.
 
-## Mise en route (une seule fois)
+## Mise en ligne (état au 26/11/2026)
 
-1. **Supabase** (offre gratuite) : créer un projet sur supabase.com.
-2. Dans *SQL Editor*, exécuter dans l'ordre les fichiers de `supabase/migrations/`.
-   Ou, avec la CLI : `supabase link` puis `supabase db push`.
-3. Déployer la fonction de suppression de compte : `supabase functions deploy delete-account`.
-4. Dans `app/`, copier `.env.example` en `.env`, puis renseigner l'URL du projet et la clé **anon** (publique).
-   Ne jamais mettre la clé `service_role` dans l'app.
-5. `cd app && npm install && npx expo start`, puis scanner le QR code avec l'app **Expo Go** (iPhone ou Android).
+- **Supabase** : projet `triply` (région Paris, offre gratuite), id `exqqbteuekzkmrteaert`.
+  Toutes les migrations de `supabase/migrations/` sont installées et la fonction `delete-account` est déployée.
+- **App** : déjà reliée au projet via `app/lib/publicConfig.ts`. Ce fichier ne contient que des valeurs publiques ; aucun secret n'est dans le code.
+- Lancer en local : `cd app && npm install && npx expo start`.
 
 ## Tests
 

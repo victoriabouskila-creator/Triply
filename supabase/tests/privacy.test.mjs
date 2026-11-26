@@ -328,3 +328,16 @@ test('relation : statut ami / abonné exact', async () => {
   const r2 = await rows(U.alice, `select public.relationship_with($1) rel`, [U.eve]);
   assert.deepEqual(r2[0].rel, { friend: 'none', friend_incoming: false, following: 'none', blocked: false });
 });
+
+test('fonctions de vérification : impossible d’espionner les relations des autres', async () => {
+  // alice et bob sont amis ; chloe ne doit pas pouvoir le découvrir
+  const spy = await rows(U.chloe, `select public.are_friends($1,$2) f, public.is_blocked($1,$2) b,
+                                          public.can_see_owner_content($1,$2,'friends') c`, [U.alice, U.bob]);
+  assert.deepEqual(spy[0], { f: false, b: false, c: false });
+  const own = await rows(U.alice, `select public.are_friends($1,$2) f`, [U.alice, U.bob]);
+  assert.equal(own[0].f, true);
+  const priv = await newTrip(U.alice, 'private');
+  const o = await rows(U.chloe, `select public.is_trip_owner($1,$2) x`, [U.alice, priv]);
+  assert.equal(o[0].x, false);
+  await assert.rejects(as(null, `select public.are_friends($1,$2)`, [U.alice, U.bob]));
+});
