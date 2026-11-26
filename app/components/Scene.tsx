@@ -1,0 +1,74 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
+import { Text, View, type ViewStyle } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { SCENES, type SceneKey } from '@/lib/scenes';
+import { colors, fonts } from '@/lib/theme';
+
+// Destination → illustration. Si rien ne correspond, on n'invente pas de monument :
+// on affiche un dégradé avec le nom de la destination.
+const BY_CITY: [RegExp, SceneKey][] = [
+  [/new[ -]?york|manhattan|brooklyn/i, 'newyork'],
+  [/paris/i, 'paris'],
+  [/rome|roma/i, 'rome'],
+  [/bali|ubud/i, 'bali'],
+  [/londres|london/i, 'london'],
+  [/tokyo|kyoto|osaka|fuji/i, 'tokyo'],
+  [/lisbonne|lisboa|lisbon|porto/i, 'lisbon'],
+];
+const BY_COUNTRY: Record<string, SceneKey> = {
+  US: 'newyork', FR: 'paris', IT: 'rome', ID: 'bali', GB: 'london', JP: 'tokyo', PT: 'lisbon',
+  MV: 'beach', SC: 'beach', MU: 'beach', PF: 'beach', TH: 'beach', GP: 'beach', MQ: 'beach', RE: 'beach',
+};
+
+export function sceneFor(label?: string | null, countryCode?: string | null): SceneKey | null {
+  if (label) for (const [re, k] of BY_CITY) if (re.test(label)) return k;
+  if (countryCode && BY_COUNTRY[countryCode]) return BY_COUNTRY[countryCode];
+  return null;
+}
+
+const FALLBACKS: [string, string][] = [['#0E8C89', '#13B5B1'], ['#D2371A', '#F2765A'], ['#14213D', '#3A4D8F'], ['#7A4A00', '#E0A030']];
+
+export function Scene({
+  scene, height, radius = 0, title, style, children, fallbackSeed = '',
+}: {
+  scene: SceneKey | null; height: number; radius?: number; title?: string; style?: ViewStyle;
+  children?: ReactNode; fallbackSeed?: string;
+}) {
+  const s = scene ? SCENES[scene] : null;
+  const fb = FALLBACKS[[...fallbackSeed].reduce((a, c) => a + c.charCodeAt(0), 0) % FALLBACKS.length];
+  return (
+    <View
+      accessible={!children}
+      accessibilityRole="image"
+      accessibilityLabel={s ? `Illustration : ${s.label}` : title ? `Couverture : ${title}` : 'Couverture'}
+      style={[{ height, borderRadius: radius, overflow: 'hidden' }, style]}
+    >
+      <LinearGradient colors={s ? s.sky : fb} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      {s ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+          <SvgXml xml={s.svg} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
+        </View>
+      ) : title ? (
+        <Text style={{ position: 'absolute', right: 12, top: 10, fontFamily: fonts.display, fontSize: Math.min(40, height / 3), color: 'rgba(255,255,255,.25)' }} numberOfLines={1}>
+          {title}
+        </Text>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+/** Dégradé sombre en bas d'une image, pour du texte blanc lisible. */
+export function Shade({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return (
+    <LinearGradient
+      colors={['rgba(20,33,61,0)', 'rgba(20,33,61,0.86)']}
+      style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 34, paddingHorizontal: 12, paddingBottom: 10 }, style]}
+    >
+      {children}
+    </LinearGradient>
+  );
+}
+
+export const sceneInk = colors.primaryInk;

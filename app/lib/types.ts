@@ -10,6 +10,7 @@ export interface Profile {
   bio: string | null;
   avatar_path: string | null;
   is_private: boolean;
+  is_creator?: boolean;
   updated_at: string;
 }
 
@@ -38,11 +39,12 @@ export interface Trip {
   end_date: string | null;
   visibility: Visibility;
   status: TripStatus;
+  kind?: 'future' | 'past';
   cover_path: string | null;
   cover_source: 'auto' | 'user';
   created_at: string;
   trip_stops?: TripStop[];
-  owner?: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_path' | 'updated_at'>;
+  owner?: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_path' | 'updated_at' | 'is_creator'>;
 }
 
 export interface Post {
@@ -57,8 +59,9 @@ export interface Post {
 
 export type TripPhase = 'draft' | 'upcoming' | 'ongoing' | 'past';
 
-export function tripPhase(t: Pick<Trip, 'status' | 'start_date' | 'end_date'>, today = new Date()): TripPhase {
+export function tripPhase(t: Pick<Trip, 'status' | 'start_date' | 'end_date' | 'kind'>, today = new Date()): TripPhase {
   if (t.status === 'draft') return 'draft';
+  if (t.kind === 'past') return 'past';
   // date du jour en heure LOCALE (pas UTC)
   const d = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   if (t.start_date && d < t.start_date) return 'upcoming';
@@ -66,3 +69,5 @@ export function tripPhase(t: Pick<Trip, 'status' | 'start_date' | 'end_date'>, t
   if (t.start_date && d >= t.start_date) return 'ongoing';
   return 'upcoming';
 }
+
+export const PROFILE_FIELDS = 'id, username, display_name, bio, avatar_path, is_private, is_creator, updated_at';

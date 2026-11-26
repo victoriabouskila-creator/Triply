@@ -1,27 +1,58 @@
+// Identité « Corail lagon » — validée le 27/11/2026 (maquettes v2).
 export const colors = {
-  bg: '#FAF8F5',
+  bg: '#FFFBF5',          // sable
   card: '#FFFFFF',
-  ink: '#16222A',
-  muted: '#6B7780',
-  line: '#E7E2DA',
-  primary: '#0E3B43',      // bleu canard profond
+  ink: '#14213D',         // encre nuit
+  muted: '#4A5470',       // texte secondaire (contraste AA sur sable et blanc)
+  line: '#EDE4D8',
+  chip: '#F4EEE6',
+  coral: '#F2542D',       // accents, cœurs
+  primary: '#D2371A',     // boutons (texte blanc AA)
   primaryInk: '#FFFFFF',
-  accent: '#E8765A',       // corail coucher de soleil
+  lagoon: '#13B5B1',      // IA, amis
+  lagoonDark: '#0B7A77',  // liens, bouton « Suivre »
+  lagoonInk: '#0B6B68',
+  lagoonSoft: '#E3F7F6',
+  sun: '#FFC145',
+  sunSoft: '#FFF1D6',
+  sunInk: '#7A4A00',
+  coralSoft: '#FFE6DF',
+  coralInk: '#B02E14',
+  violetSoft: '#F1EEF9',
+  violetInk: '#4B3C8C',
+  certified: '#16A34A',
+  certifiedInk: '#15803D',
   danger: '#B3261E',
-  success: '#2E7D5B',
-  chip: '#EFEAE2',
+};
+
+export const fonts = {
+  display: 'BricolageGrotesque_800ExtraBold',
+  displaySemi: 'BricolageGrotesque_600SemiBold',
+  body: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { sm: 8, md: 14, lg: 22, pill: 999 };
+export const radius = { sm: 10, md: 14, lg: 22, xl: 26, pill: 999 };
 
 export const type = {
-  title: { fontSize: 28, fontWeight: '700' as const, color: colors.ink, letterSpacing: -0.5 },
-  h2: { fontSize: 20, fontWeight: '700' as const, color: colors.ink },
-  body: { fontSize: 16, color: colors.ink, lineHeight: 22 },
-  small: { fontSize: 13, color: colors.muted },
-  label: { fontSize: 14, fontWeight: '600' as const, color: colors.ink },
+  title: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, letterSpacing: -0.6 },
+  h2: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
+  body: { fontFamily: fonts.body, fontSize: 16, color: colors.ink, lineHeight: 22 },
+  small: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
+  label: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  strong: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
 };
 
-// Taille minimale des zones tactiles (accessibilité)
+// Zone tactile minimale (accessibilité)
 export const HIT = 44;
+
+export const shadow = {
+  shadowColor: '#14213D',
+  shadowOpacity: 0.08,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
+};

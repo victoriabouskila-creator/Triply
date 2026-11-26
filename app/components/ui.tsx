@@ -1,17 +1,23 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { t } from '@/lib/i18n';
 import { avatarUrl } from '@/lib/photos';
-import { colors, HIT, radius, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
 import type { Visibility } from '@/lib/types';
 
+export type IconName = ComponentProps<typeof Ionicons>['name'];
+
 /** Écran défilant. Le padding bas évite que la barre d'onglets masque les boutons. */
-export function Screen({ children, scroll = true, title }: { children: ReactNode; scroll?: boolean; title?: string }) {
+export function Screen({ children, scroll = true, title, header, bottomPad = 120 }: {
+  children: ReactNode; scroll?: boolean; title?: string; header?: ReactNode; bottomPad?: number;
+}) {
   const body = (
     <>
       {title ? <Text style={[type.title, { marginBottom: space.lg }]} accessibilityRole="header">{title}</Text> : null}
@@ -20,8 +26,9 @@ export function Screen({ children, scroll = true, title }: { children: ReactNode
   );
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      {header}
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{body}</ScrollView>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]} keyboardShouldPersistTaps="handled">{body}</ScrollView>
       ) : (
         <View style={[styles.content, { flex: 1 }]}>{body}</View>
       )}
@@ -30,13 +37,21 @@ export function Screen({ children, scroll = true, title }: { children: ReactNode
 }
 
 export function Button({
-  label, onPress, variant = 'primary', loading, disabled, style, accessibilityHint,
+  label, onPress, variant = 'primary', loading, disabled, style, icon, accessibilityHint, small,
 }: {
-  label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
-  loading?: boolean; disabled?: boolean; style?: ViewStyle; accessibilityHint?: string;
+  label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'outline' | 'outlineLight' | 'follow' | 'danger' | 'ghost' | 'dark';
+  loading?: boolean; disabled?: boolean; style?: ViewStyle; icon?: IconName; accessibilityHint?: string; small?: boolean;
 }) {
-  const bg = { primary: colors.primary, secondary: colors.chip, danger: colors.card, ghost: 'transparent' }[variant];
-  const fg = { primary: colors.primaryInk, secondary: colors.ink, danger: colors.danger, ghost: colors.primary }[variant];
+  const v = {
+    primary: { bg: colors.primary, fg: colors.primaryInk, border: colors.primary },
+    dark: { bg: colors.ink, fg: '#FFFFFF', border: colors.ink },
+    secondary: { bg: colors.chip, fg: colors.ink, border: colors.chip },
+    outline: { bg: colors.card, fg: colors.ink, border: colors.ink },
+    outlineLight: { bg: 'transparent', fg: '#FFFFFF', border: 'rgba(255,255,255,0.75)' },
+    follow: { bg: colors.card, fg: colors.lagoonDark, border: colors.lagoonDark },
+    danger: { bg: colors.card, fg: colors.danger, border: colors.danger },
+    ghost: { bg: 'transparent', fg: colors.lagoonDark, border: 'transparent' },
+  }[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -47,78 +62,140 @@ export function Button({
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.btn,
-        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
-        variant === 'danger' && { borderWidth: 1, borderColor: colors.danger },
+        small && { minHeight: 38, paddingHorizontal: 14 },
+        { backgroundColor: v.bg, borderColor: v.border, opacity: disabled ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         style,
       ]}
     >
-      {loading ? <ActivityIndicator color={fg} /> : <Text style={[styles.btnText, { color: fg }]}>{label}</Text>}
+      {loading ? <ActivityIndicator color={v.fg} /> : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {icon ? <Ionicons name={icon} size={small ? 16 : 18} color={v.fg} /> : null}
+          <Text style={[styles.btnText, { color: v.fg }, small && { fontSize: 13 }]}>{label}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
-export function Field({ label, hint, error, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null }) {
+export function IconButton({ icon, label, onPress, color = colors.ink, badge, size = 23, bg }: {
+  icon: IconName; label: string; onPress: () => void; color?: string; badge?: number; size?: number; bg?: string;
+}) {
   return (
-    <View style={{ marginBottom: space.lg }}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={badge ? `${label}, ${badge} nouveau${badge > 1 ? 'x' : ''}` : label}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Ionicons name={icon} size={size} color={color} />
+      {badge ? (
+        <View style={{ position: 'absolute', top: 6, right: 4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 10, fontFamily: fonts.bold }}>{badge > 9 ? '9+' : badge}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function Field({ label, hint, error, right, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null; right?: ReactNode }) {
+  return (
+    <View style={{ marginBottom: space.md }}>
       <Text style={type.label}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.muted}
-        style={[styles.input, props.multiline && { minHeight: 96, textAlignVertical: 'top' }, error ? { borderColor: colors.danger } : null]}
-        {...props}
-      />
-      {error ? <Text style={[type.small, { color: colors.danger }]}>{error}</Text> : hint ? <Text style={type.small}>{hint}</Text> : null}
+      <View style={[styles.input, props.multiline && { minHeight: 84, alignItems: 'flex-start' }, error ? { borderColor: colors.danger } : null]}>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.muted}
+          style={[{ flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 }, props.multiline && { textAlignVertical: 'top' }]}
+          {...props}
+        />
+        {right}
+      </View>
+      {error ? <Text style={[type.small, { color: colors.danger, marginTop: 4 }]}>{error}</Text> : hint ? <Text style={[type.small, { marginTop: 4 }]}>{hint}</Text> : null}
     </View>
   );
 }
 
-export function Avatar({ path, name, size = 44 }: { path: string | null | undefined; name: string; size?: number }) {
+const AVATAR_BG = [colors.lagoon, colors.coral, colors.ink, colors.sun];
+export function Avatar({ path, name, size = 44, ring }: { path: string | null | undefined; name: string; size?: number; ring?: string }) {
   const url = avatarUrl(path);
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
+  const bg = AVATAR_BG[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_BG.length];
+  const fg = bg === colors.sun || bg === colors.lagoon ? colors.ink : '#FFFFFF';
   const s = { width: size, height: size, borderRadius: size / 2 };
-  if (url) {
-    return <Image source={{ uri: url }} style={s} contentFit="cover" transition={150} accessibilityLabel={`Photo de ${name}`} />;
-  }
+  const inner = url ? (
+    <Image source={{ uri: url }} style={s} contentFit="cover" transition={150} accessibilityLabel={`Photo de ${name}`} />
+  ) : (
+    <View style={[s, { backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }]} accessibilityLabel={`Avatar de ${name}`}>
+      <Text style={{ color: fg, fontFamily: fonts.bold, fontSize: size * 0.36 }}>{initials}</Text>
+    </View>
+  );
+  if (!ring) return inner;
+  return <View style={{ padding: 3, borderRadius: size, borderWidth: 3, borderColor: ring }}>{inner}</View>;
+}
+
+/** Badge vert « créateur certifié » (attribué uniquement par Triply). */
+export function Certified({ size = 18, withLabel }: { size?: number; withLabel?: boolean }) {
   return (
-    <View style={[s, styles.initials]} accessibilityLabel={`Avatar de ${name}`}>
-      <Text style={{ color: colors.primaryInk, fontWeight: '700', fontSize: size * 0.38 }}>{initials}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessible accessibilityLabel="Créateur certifié">
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Path d="M12 1.5l2.6 1.9 3.2-.2 1 3 2.7 1.8-1 3.1 1 3.1-2.7 1.8-1 3-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3-2.7-1.8 1-3.1-1-3.1 2.7-1.8 1-3 3.2.2z" fill={colors.certified} />
+        <Path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+      {withLabel ? <Text style={{ color: colors.certifiedInk, fontFamily: fonts.bold, fontSize: 13 }}>Certifié</Text> : null}
     </View>
   );
 }
 
-export function EmptyState({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
+export function EmptyState({ title, text, action, icon }: { title: string; text: string; action?: ReactNode; icon?: IconName }) {
   return (
     <View style={styles.empty}>
-      <Text style={type.h2}>{title}</Text>
+      {icon ? <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.md }}><Ionicons name={icon} size={30} color={colors.primary} /></View> : null}
+      <Text style={[type.h2, { textAlign: 'center' }]}>{title}</Text>
       <Text style={[type.body, { color: colors.muted, textAlign: 'center', marginVertical: space.sm }]}>{text}</Text>
       {action}
     </View>
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
+export function Chip({ label, selected, onPress, tone }: { label: string; selected?: boolean; onPress?: () => void; tone?: 'coral' }) {
+  const sel = tone === 'coral' ? { bg: colors.coralSoft, fg: colors.coralInk } : { bg: colors.ink, fg: '#FFFFFF' };
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={[styles.chip, selected && { backgroundColor: colors.primary }]}
+      style={[styles.chip, selected && { backgroundColor: sel.bg }]}
     >
-      <Text style={{ color: selected ? colors.primaryInk : colors.ink, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: selected ? sel.fg : colors.ink, fontFamily: fonts.semibold, fontSize: 14 }}>{label}</Text>
     </Pressable>
+  );
+}
+
+export function Segmented<T extends string>({ options, value, onChange, label }: {
+  options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string;
+}) {
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: colors.chip, borderRadius: 14, padding: 4 }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
+            style={[{ flex: 1, minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: colors.card, ...shadow, shadowOpacity: 0.12, shadowRadius: 4 }]}>
+            <Text style={{ fontFamily: on ? fonts.bold : fonts.semibold, fontSize: 14, color: on ? colors.ink : colors.muted }} numberOfLines={1}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
 export function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v: Visibility) => void }) {
   return (
     <View style={{ marginBottom: space.lg }}>
-      <Text style={type.label}>Qui peut voir ce voyage ?</Text>
-      <View style={styles.row}>
-        {(['private', 'friends', 'public'] as Visibility[]).map((v) => (
-          <Chip key={v} label={t.visibility[v]} selected={value === v} onPress={() => onChange(v)} />
-        ))}
-      </View>
-      <Text style={type.small}>{t.visibilityHint[value]}</Text>
+      <Text style={[type.label, { marginBottom: space.sm }]}>Qui peut voir ce voyage ?</Text>
+      <Segmented label="Visibilité" value={value} onChange={onChange}
+        options={(['private', 'friends', 'public'] as Visibility[]).map((v) => ({ value: v, label: t.visibility[v] }))} />
+      <Text style={[type.small, { marginTop: 6 }]}>{t.visibilityHint[value]}</Text>
     </View>
   );
 }
@@ -132,15 +209,23 @@ export function ErrorText({ children }: { children: ReactNode }) {
   return <Text accessibilityLiveRegion="polite" style={[type.small, { color: colors.danger, marginBottom: space.md }]}>{children}</Text>;
 }
 
+export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm }}>
+      <Text style={type.h2} accessibilityRole="header">{children}</Text>
+      {action}
+    </View>
+  );
+}
+
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, paddingBottom: 120 },
-  btn: { minHeight: HIT + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl, marginVertical: space.xs },
-  btnText: { fontSize: 16, fontWeight: '700' },
-  input: { minHeight: HIT + 4, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.card, paddingHorizontal: space.md, paddingVertical: space.sm, fontSize: 16, color: colors.ink, marginTop: space.xs },
-  initials: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  empty: { alignItems: 'center', padding: space.xl, marginTop: space.xl },
-  chip: { minHeight: 38, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.chip, justifyContent: 'center', marginRight: space.sm, marginBottom: space.sm },
+  content: { padding: space.lg },
+  btn: { minHeight: 50, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl, marginVertical: space.xs, borderWidth: 1.5 },
+  btnText: { fontSize: 16, fontFamily: fonts.bold },
+  input: { minHeight: 50, borderWidth: 1.5, borderColor: '#E4DACD', borderRadius: radius.md, backgroundColor: colors.card, paddingHorizontal: space.md, marginTop: 6, flexDirection: 'row', alignItems: 'center' },
+  empty: { alignItems: 'center', padding: space.xl, marginTop: space.lg },
+  chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.chip, justifyContent: 'center', marginRight: space.sm, marginBottom: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.sm },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, ...shadow },
 });

@@ -1,7 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { ScrollView, Text, View } from 'react-native';
+import { BackHeader } from '@/components/Header';
+import { Scene } from '@/components/Scene';
+import { Button, ErrorText, Field } from '@/components/ui';
+import { resetRedirect } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import { colors, space, type } from '@/lib/theme';
 
@@ -21,25 +24,42 @@ export default function SignIn() {
   }
 
   async function reset() {
-    setError(null);
-    if (!email.trim()) { setError('Saisissez votre e-mail pour recevoir le lien.'); return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
-    if (error) setError(error.message); else setInfo('Si un compte existe, un e-mail de réinitialisation vient d’être envoyé.');
+    setError(null); setInfo(null);
+    if (!email.trim()) { setError('Saisissez votre e-mail ci-dessus pour recevoir le lien.'); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetRedirect() });
+    if (error) setError(error.message);
+    else setInfo('Si un compte existe pour cette adresse, un e-mail de réinitialisation vient de partir.');
   }
 
   return (
-    <Screen>
-      <View style={{ marginTop: space.xxl, marginBottom: space.xl }}>
-        <Text style={[type.title, { fontSize: 40, color: colors.primary }]}>Triply</Text>
-        <Text style={[type.body, { color: colors.muted }]}>Un voyage qui vous ressemble, inspiré par vos amis.</Text>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <Scene scene="lisbon" height={210}>
+        <View style={{ position: 'absolute', top: 40, left: 4 }}><BackHeader fallback="/welcome" /></View>
+      </Scene>
+      <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -26, padding: 20, paddingTop: 24 }}>
+        <Text accessibilityRole="header" style={type.title}>Bon retour !</Text>
+        <Text style={[type.body, { color: colors.muted, marginBottom: space.lg }]}>Connectez-vous pour retrouver vos carnets.</Text>
+        <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
+        <Field label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" />
+        <View style={{ alignItems: 'flex-end' }}>
+          <Button label="Mot de passe oublié ?" variant="ghost" small onPress={reset} style={{ paddingHorizontal: 0 }} />
+        </View>
+        <ErrorText>{error}</ErrorText>
+        {info ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: colors.certifiedInk, marginBottom: space.md }]}>{info}</Text> : null}
+        <Button label="Se connecter" onPress={submit} loading={loading} disabled={!email || !password} />
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 16 }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: '#E4DACD' }} /><Text style={type.small}>ou</Text><View style={{ flex: 1, height: 1, backgroundColor: '#E4DACD' }} />
+        </View>
+        <Button label="Continuer avec Apple" icon="logo-apple" variant="dark" onPress={() => {}} disabled accessibilityHint="Disponible prochainement" />
+        <Button label="Continuer avec Google" icon="logo-google" variant="outline" onPress={() => {}} disabled accessibilityHint="Disponible prochainement" />
+        <Text style={[type.small, { textAlign: 'center', marginTop: 4 }]}>Apple et Google : disponibles une fois configurés.</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 10 }}>
+          <Text style={type.body}>Pas encore de compte ?</Text>
+          <Button label="Créer un compte" variant="ghost" small onPress={() => router.replace('/sign-up')} />
+        </View>
       </View>
-      <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
-      <Field label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" />
-      <ErrorText>{error}</ErrorText>
-      {info ? <Text style={[type.small, { color: colors.success, marginBottom: space.md }]}>{info}</Text> : null}
-      <Button label="Se connecter" onPress={submit} loading={loading} disabled={!email || !password} />
-      <Button label="Mot de passe oublié ?" variant="ghost" onPress={reset} />
-      <Button label="Créer un compte" variant="secondary" onPress={() => router.push('/sign-up')} />
-    </Screen>
+    </ScrollView>
   );
 }
+

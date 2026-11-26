@@ -1,12 +1,14 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
-import { TRIP_SELECT } from '@/components/TripCard';
-import { Avatar, Button, Card, EmptyState, ErrorText, Screen, VisibilityPicker } from '@/components/ui';
+import { BackHeader } from '@/components/Header';
+import { Scene, Shade } from '@/components/Scene';
+import { TRIP_SELECT, tripScene } from '@/components/TripCard';
+import { Avatar, Button, Card, Certified, EmptyState, ErrorText, Screen, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatDateRange, t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import { colors, space, type } from '@/lib/theme';
+import { colors, fonts, space, type } from '@/lib/theme';
 import type { Continent, Trip, Visibility } from '@/lib/types';
 
 interface Day { id: string; day_index: number; date: string | null; title: string | null }
@@ -71,27 +73,29 @@ export default function TripDetail() {
 
   if (state === 'denied') {
     return (
-      <Screen>
-        <EmptyState title="Voyage indisponible" text="Ce voyage n’existe pas ou n’est pas partagé avec vous." />
+      <Screen header={<BackHeader />}>
+        <EmptyState icon="lock-closed-outline" title="Voyage indisponible" text="Ce voyage n’existe pas ou n’est pas partagé avec vous." />
       </Screen>
     );
   }
-  if (!trip) return <Screen><Text style={type.small}>Chargement…</Text></Screen>;
+  if (!trip) return <Screen header={<BackHeader />}><Text style={type.small}>Chargement…</Text></Screen>;
 
   const stops = (trip.trip_stops ?? []).slice().sort((a, b) => a.position - b.position);
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: trip.title }} />
-      <View style={{ height: 140, backgroundColor: colors.primary, borderRadius: 22, justifyContent: 'flex-end', padding: space.lg, marginBottom: space.lg }}>
-        <Text style={{ color: '#fff', fontSize: 26, fontWeight: '800' }}>{trip.title}</Text>
-        <Text style={{ color: '#ffffffd0' }}>{formatDateRange(trip.start_date, trip.end_date)}</Text>
-      </View>
+    <Screen header={<BackHeader title={trip.title} fallback="/trips" />}>
+      <Scene scene={tripScene(trip)} height={190} radius={24} title={stops[0]?.label ?? trip.title} fallbackSeed={trip.id} style={{ marginBottom: space.lg }}>
+        <Shade style={{ paddingHorizontal: space.lg, paddingBottom: space.md }}>
+          <Text style={{ color: '#FFFFFF', fontFamily: fonts.display, fontSize: 26 }}>{trip.title}</Text>
+          <Text style={{ color: '#FFFFFF', fontFamily: fonts.medium, fontSize: 13 }}>{formatDateRange(trip.start_date, trip.end_date)}{trip.kind === 'past' ? ' · voyage réalisé' : ''}</Text>
+        </Shade>
+      </Scene>
 
       {!isOwner && trip.owner ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.md }}>
           <Avatar path={trip.owner.avatar_path} name={trip.owner.display_name} size={32} />
-          <Text style={[type.label, { marginLeft: space.sm }]}>{trip.owner.display_name}</Text>
+          <Text style={[type.label, { marginLeft: space.sm, marginRight: 4 }]}>{trip.owner.display_name}</Text>
+          {trip.owner.is_creator ? <Certified size={16} /> : null}
         </View>
       ) : null}
 

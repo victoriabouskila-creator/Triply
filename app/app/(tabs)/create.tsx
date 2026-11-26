@@ -1,31 +1,58 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CountryPicker } from '@/components/CountryPicker';
+import { BackHeader } from '@/components/Header';
+import { Scene } from '@/components/Scene';
 import { Button, Card, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { colors, HIT, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
 import type { Country, Visibility } from '@/lib/types';
 
 interface StopDraft { label: string; country: Country | null }
+type Kind = 'future' | 'past';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (s: string) => DATE_RE.test(s) && !Number.isNaN(new Date(s + 'T12:00:00').getTime());
-
 function daysBetween(start: string, end: string): string[] {
   const out: string[] = [];
-  const d = new Date(start + 'T12:00:00');
-  const e = new Date(end + 'T12:00:00');
+  const d = new Date(start + 'T12:00:00'); const e = new Date(end + 'T12:00:00');
   while (d <= e && out.length < 60) { out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 1); }
   return out;
 }
 
-// Phase 1 : création manuelle d'un voyage (brouillon), réellement enregistré.
-// Phase 2 : ce parcours devient le questionnaire en 8 étapes + génération IA.
+function PathCard({ scene, badge, badgeColor, title, text, tags, onPress }: {
+  scene: 'tokyo' | 'bali'; badge: string; badgeColor: string; title: string; text: string; tags?: string[]; onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
+      style={({ pressed }) => ({ backgroundColor: colors.card, borderRadius: radius.xl, overflow: 'hidden', marginBottom: space.md, transform: [{ scale: pressed ? 0.99 : 1 }], ...shadow })}>
+      <Scene scene={scene} height={140}>
+        <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: badgeColor }}>{badge}</Text>
+        </View>
+      </Scene>
+      <View style={{ padding: space.lg }}>
+        <Text style={{ fontFamily: fonts.display, fontSize: 21, color: colors.ink }}>{title}</Text>
+        <Text style={[type.small, { fontSize: 14, marginTop: 4 }]}>{text}</Text>
+        {tags ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+            {tags.map((t) => <Text key={t} style={{ backgroundColor: colors.chip, fontFamily: fonts.semibold, fontSize: 12, color: colors.ink, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' }}>{t}</Text>)}
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+// Deux parcours : organiser un prochain voyage, ou raconter un voyage réalisé.
+// Phase 1 : saisie manuelle des étapes. L'IA (questionnaire, récit vocal) arrive en phase 2.
 export default function Create() {
   const { session } = useAuth();
   const router = useRouter();
+  const [kind, setKind] = useState<Kind | null>(null);
   const [title, setTitle] = useState('');
   const [stops, setStops] = useState<StopDraft[]>([{ label: '', country: null }]);
   const [pickerFor, setPickerFor] = useState<number | null>(null);
@@ -35,8 +62,7 @@ export default function Create() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const setStop = (i: number, patch: Partial<StopDraft>) =>
-    setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const setStop = (i: number, patch: Partial<StopDraft>) => setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   function validate(): string | null {
     if (!title.trim()) return 'Donnez un nom à votre voyage.';
@@ -52,75 +78,74 @@ export default function Create() {
     setError(null); setSaving(true);
     const me = session!.user.id;
     const { data: trip, error: e1 } = await supabase.from('trips').insert({
-      owner_id: me, title: title.trim(), visibility, status: 'draft',
+      owner_id: me, title: title.trim(), visibility, kind,
+      status: kind === 'past' ? 'planned' : 'draft',
       start_date: start || null, end_date: end || null,
     }).select('id').single();
     if (e1 || !trip) { setSaving(false); setError(e1?.message ?? 'Erreur'); return; }
-
     const { error: e2 } = await supabase.from('trip_stops').insert(
       stops.map((s, i) => ({ trip_id: trip.id, position: i + 1, label: s.label.trim(), country_code: s.country!.code })),
     );
     let e3 = null;
     if (!e2 && start && end) {
-      ({ error: e3 } = await supabase.from('trip_days').insert(
-        daysBetween(start, end).map((date, i) => ({ trip_id: trip.id, day_index: i + 1, date })),
-      ));
+      ({ error: e3 } = await supabase.from('trip_days').insert(daysBetween(start, end).map((date, i) => ({ trip_id: trip.id, day_index: i + 1, date }))));
     }
     setSaving(false);
-    if (e2 || e3) {
-      await supabase.from('trips').delete().eq('id', trip.id); // pas de voyage à moitié créé
-      setError((e2 ?? e3)!.message);
-      return;
-    }
-    setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd('');
+    if (e2 || e3) { await supabase.from('trips').delete().eq('id', trip.id); setError((e2 ?? e3)!.message); return; }
+    setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd(''); setKind(null);
     router.push(`/trip/${trip.id}`);
   }
 
+  if (!kind) {
+    return (
+      <Screen>
+        <Text accessibilityRole="header" style={type.title}>Créer</Text>
+        <Text style={[type.body, { color: colors.muted, marginBottom: space.lg, marginTop: 2 }]}>Un voyage à venir, ou un voyage à raconter ?</Text>
+        <PathCard scene="tokyo" badge="VOYAGE À VENIR" badgeColor={colors.coralInk} title="Organiser mon prochain voyage"
+          text="Destination, dates et étapes. Bientôt : questionnaire, adresses de vos amis et itinéraire par l’IA."
+          tags={['Questionnaire', 'Amis + favoris', 'Assistant IA']} onPress={() => { setKind('future'); setTitle(''); }} />
+        <PathCard scene="bali" badge="VOYAGE RÉALISÉ" badgeColor={colors.lagoonInk} title="Raconter un voyage réalisé"
+          text="Gardez la trace de vos étapes. Bientôt : racontez-le à voix haute avec vos photos, l’IA en fera un carnet."
+          onPress={() => { setKind('past'); setVisibility('friends'); }} />
+      </Screen>
+    );
+  }
+
   return (
-    <Screen title="Créer un voyage">
-      <Card style={{ backgroundColor: colors.chip }}>
-        <Text style={type.small}>
-          Bientôt : questionnaire personnalisé et itinéraire généré par l’IA. Pour l’instant, créez votre voyage
-          et ses étapes ; il est enregistré en brouillon.
+    <Screen header={<BackHeader title={kind === 'future' ? 'Prochain voyage' : 'Voyage réalisé'} subtitle="Étapes et dates" onBack={() => setKind(null)} />}>
+      <Card style={{ backgroundColor: colors.sunSoft, shadowOpacity: 0, flexDirection: 'row', gap: 10 }}>
+        <Ionicons name="sparkles-outline" size={20} color={colors.sunInk} />
+        <Text style={[type.small, { flex: 1, color: '#3D2600' }]}>
+          {kind === 'future' ? 'L’assistant IA complétera ce voyage en phase 2. Pour l’instant, il est enregistré en brouillon.' : 'Le récit vocal et le tri des photos par l’IA arrivent en phase 2.'}
         </Text>
       </Card>
-      <Field label="Nom du voyage" value={title} onChangeText={setTitle} placeholder="Week-end à Londres entre amies" />
+      <Field label="Nom du voyage" value={title} onChangeText={setTitle} placeholder={kind === 'future' ? 'Week-end à Londres entre amis' : 'Nos 5 jours à New York'} />
 
       <Text style={[type.label, { marginBottom: space.sm }]}>Destinations</Text>
       {stops.map((s, i) => (
-        <Card key={i}>
+        <Card key={i} style={{ paddingBottom: space.sm }}>
           <Field label={`Étape ${i + 1} — ville ou région`} value={s.label} onChangeText={(v) => setStop(i, { label: v })} placeholder="Rome" />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Pays de l’étape ${i + 1} : ${s.country?.name_fr ?? 'non choisi'}`}
-            onPress={() => setPickerFor(i)}
-            style={{ minHeight: HIT, justifyContent: 'center' }}
-          >
-            <Text style={[type.body, { color: s.country ? colors.ink : colors.primary }]}>
-              {s.country ? `Pays : ${s.country.name_fr}` : 'Choisir le pays'}
-            </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Pays de l’étape ${i + 1} : ${s.country?.name_fr ?? 'non choisi'}`} onPress={() => setPickerFor(i)}
+            style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="flag-outline" size={18} color={s.country ? colors.ink : colors.lagoonDark} />
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: s.country ? colors.ink : colors.lagoonDark }}>{s.country ? `Pays : ${s.country.name_fr}` : 'Choisir le pays'}</Text>
           </Pressable>
-          {stops.length > 1 ? (
-            <Button label="Retirer cette étape" variant="ghost" onPress={() => setStops(stops.filter((_, j) => j !== i))} />
-          ) : null}
+          {stops.length > 1 ? <Button label="Retirer cette étape" variant="ghost" small onPress={() => setStops(stops.filter((_, j) => j !== i))} /> : null}
         </Card>
       ))}
-      <Button label="+ Ajouter une étape (road trip)" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
+      <Button label="Ajouter une étape (road trip)" icon="add" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
 
       <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
         <View style={{ flex: 1 }}><Field label="Départ" value={start} onChangeText={setStart} placeholder="2027-06-12" keyboardType="numbers-and-punctuation" /></View>
         <View style={{ flex: 1 }}><Field label="Retour" value={end} onChangeText={setEnd} placeholder="2027-06-15" keyboardType="numbers-and-punctuation" /></View>
       </View>
-
       <VisibilityPicker value={visibility} onChange={setVisibility} />
       <ErrorText>{error}</ErrorText>
       <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
+      <Button label="Changer de parcours" variant="ghost" onPress={() => setKind(null)} />
 
-      <CountryPicker
-        visible={pickerFor !== null}
-        onClose={() => setPickerFor(null)}
-        onPick={(c) => { if (pickerFor !== null) setStop(pickerFor, { country: c }); setPickerFor(null); }}
-      />
+      <CountryPicker visible={pickerFor !== null} onClose={() => setPickerFor(null)}
+        onPick={(c) => { if (pickerFor !== null) setStop(pickerFor, { country: c }); setPickerFor(null); }} />
     </Screen>
   );
 }

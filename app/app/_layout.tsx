@@ -1,11 +1,20 @@
+import { BricolageGrotesque_600SemiBold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AuthProvider, useAuth } from '@/lib/auth';
+import { AuthProvider, onboarding, useAuth } from '@/lib/auth';
 import { isConfigured } from '@/lib/supabase';
 import { colors, space, type } from '@/lib/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Écrans accessibles sans être connecté
+const PUBLIC = new Set(['(auth)', 'reset-password']);
 
 function Gate() {
   const { session, loading } = useAuth();
@@ -14,9 +23,9 @@ function Gate() {
 
   useEffect(() => {
     if (loading) return;
-    const inAuth = segments[0] === '(auth)';
-    if (!session && !inAuth) router.replace('/sign-in');
-    else if (session && inAuth) router.replace('/');
+    const top = segments[0] ?? '';
+    if (!session && !PUBLIC.has(top)) router.replace('/welcome');
+    else if (session && top === '(auth)') router.replace(onboarding.pending ? '/onboarding' : '/');
   }, [session, loading, segments, router]);
 
   if (loading) {
@@ -27,25 +36,26 @@ function Gate() {
     );
   }
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerStyle: { backgroundColor: colors.bg }, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="profile/edit" options={{ title: 'Modifier le profil' }} />
-      <Stack.Screen name="trip/[id]" options={{ title: 'Voyage' }} />
-      <Stack.Screen name="user/[id]" options={{ title: 'Profil' }} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
     </Stack>
   );
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    BricolageGrotesque_600SemiBold, BricolageGrotesque_800ExtraBold,
+    Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
+  });
+  useEffect(() => { if (fontsLoaded) SplashScreen.hideAsync().catch(() => {}); }, [fontsLoaded]);
+  if (!fontsLoaded) return null;
+
   if (!isConfigured) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: space.xl, backgroundColor: colors.bg }}>
         <Text style={type.h2}>Configuration manquante</Text>
-        <Text style={[type.body, { marginTop: space.sm }]}>
-          Copiez le fichier .env.example en .env et renseignez l’adresse et la clé publique de votre projet Supabase
-          (voir README).
-        </Text>
+        <Text style={[type.body, { marginTop: space.sm }]}>Le projet Supabase n’est pas renseigné (voir README).</Text>
       </View>
     );
   }

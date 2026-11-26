@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Switch, Text, View } from 'react-native';
+import { BackHeader } from '@/components/Header';
 import { Avatar, Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { PhotoError, pickSquarePhoto, removeAvatar, uploadAvatar, type PickSource } from '@/lib/photos';
@@ -91,7 +92,7 @@ export default function EditProfile() {
   }
 
   return (
-    <Screen>
+    <Screen header={<BackHeader title="Modifier le profil" fallback="/profile" />}>
       <Card>
         <Text style={[type.label, { marginBottom: space.md }]}>Photo de profil</Text>
         <View style={{ alignItems: 'center', marginBottom: space.md }}>

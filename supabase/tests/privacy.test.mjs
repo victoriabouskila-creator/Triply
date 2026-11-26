@@ -341,3 +341,44 @@ test('fonctions de vérification : impossible d’espionner les relations des au
   assert.equal(o[0].x, false);
   await assert.rejects(as(null, `select public.are_friends($1,$2)`, [U.alice, U.bob]));
 });
+
+test('créateur certifié : impossible de se certifier soi-même', async () => {
+  await assert.rejects(as(U.dan, `update public.profiles set is_creator = true where id=$1`, [U.dan]));
+  await admin(`update public.profiles set is_creator = true, creator_verified_at = now() where id=$1`, [U.eve]);
+  const r = await rows(U.dan, `select is_creator from public.profiles where id=$1`, [U.eve]);
+  assert.equal(r[0].is_creator, true);
+  // la certification n'empêche pas l'utilisateur de modifier le reste de son profil
+  await as(U.eve, `update public.profiles set bio='Créatrice' where id=$1`, [U.eve]);
+});
+
+test('compteurs de profil : amis, abonnés, carnets visibles seulement', async () => {
+  const c = await newUser('counted');
+  await befriend(c, U.bob);
+  await as(U.chloe, `insert into public.follows (follower_id, followee_id) values ($1,$2)`, [U.chloe, c]);
+  await newTrip(c, 'public'); await newTrip(c, 'private'); await newTrip(c, 'friends');
+  const asChloe = (await rows(U.chloe, `select public.profile_counts($1) c`, [c]))[0].c;
+  assert.deepEqual(asChloe, { friends: 1, followers: 1, following: 0, trips: 1 });
+  const asBob = (await rows(U.bob, `select public.profile_counts($1) c`, [c]))[0].c;
+  assert.equal(asBob.trips, 2);
+});
+
+test('suggestions : amis de mes amis, sans les amis actuels ni les bloqués', async () => {
+  const a = await newUser('sugg_a'); const b = await newUser('sugg_b');
+  const x = await newUser('sugg_x'); const y = await newUser('sugg_y');
+  await befriend(a, b); await befriend(b, x); await befriend(b, y);
+  let r = await rows(a, `select username, mutual_count::int m from public.suggest_friends(10) order by username`);
+  assert.deepEqual(r, [{ username: 'sugg_x', m: 1 }, { username: 'sugg_y', m: 1 }]);
+  await as(y, `insert into public.blocks (blocker_id, blocked_id) values ($1,$2)`, [y, a]);
+  r = await rows(a, `select username from public.suggest_friends(10)`);
+  assert.deepEqual(r.map((z) => z.username), ['sugg_x']);
+});
+
+test('tableaux : on peut y ranger des adresses, toujours avec contrôle d’accès', async () => {
+  const place = (await as(U.alice, `insert into public.places (provider, name, created_by) values ('user','Da Enzo',$1) returning id`, [U.alice])).rows[0].id;
+  const b = (await as(U.alice, `insert into public.boards (owner_id, name) values ($1,'Rome') returning id`, [U.alice])).rows[0].id;
+  await as(U.alice, `insert into public.board_place_items (board_id, place_id) values ($1,$2)`, [b, place]);
+  assert.equal(await count(U.chloe, `select 1 from public.board_place_items where board_id=$1`, [b]), 0, 'tableau privé');
+  await assert.rejects(as(U.chloe, `insert into public.board_place_items (board_id, place_id) values ($1,$2)`, [b, place]));
+  const t = (await as(U.alice, `insert into public.trips (owner_id, title, kind) values ($1,'Souvenirs','past') returning kind`, [U.alice])).rows[0];
+  assert.equal(t.kind, 'past');
+});

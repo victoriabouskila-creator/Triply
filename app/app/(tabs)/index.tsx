@@ -1,72 +1,85 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
-import { Avatar, Button, Card, EmptyState, styles } from '@/components/ui';
+import { Button, Chip, EmptyState, IconButton, styles } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { myFollowing, myFriends, pendingCount } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
-import { colors, space, type } from '@/lib/theme';
-import type { Post, Trip } from '@/lib/types';
+import { colors, fonts, space, type } from '@/lib/theme';
+import type { Trip } from '@/lib/types';
 
-// Fil d'inspiration : UNIQUEMENT des données réelles, filtrées par la base
-// (la base ne renvoie que ce que l'utilisateur a le droit de voir).
+type Filter = 'all' | 'friends' | 'following' | 'creators';
+
+// Accueil : les carnets de voyage des amis, des abonnements et des créateurs.
+// Uniquement des données réelles, filtrées par la base selon les droits de chacun.
 export default function Home() {
-  const { session, profile } = useAuth();
+  const { session } = useAuth();
+  const me = session?.user.id;
   const router = useRouter();
-  const [posts, setPosts] = useState<Post[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [friends, setFriends] = useState<Set<string>>(new Set());
+  const [following, setFollowing] = useState<Set<string>>(new Set());
+  const [pending, setPending] = useState(0);
+  const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
-    const me = session?.user.id;
     if (!me) return;
-    const [p, t] = await Promise.all([
-      supabase.from('posts')
-        .select('id, author_id, trip_id, body, visibility, created_at, author:profiles!posts_author_id_fkey(id, username, display_name, avatar_path, updated_at)')
-        .neq('author_id', me).order('created_at', { ascending: false }).limit(30),
-      supabase.from('trips').select(TRIP_SELECT)
-        .neq('owner_id', me).neq('status', 'draft').order('created_at', { ascending: false }).limit(20),
+    const [t, f, fo, p] = await Promise.all([
+      supabase.from('trips').select(TRIP_SELECT).neq('owner_id', me).neq('status', 'draft').order('created_at', { ascending: false }).limit(40),
+      myFriends(me), myFollowing(me), pendingCount(me),
     ]);
-    setPosts((p.data as unknown as Post[]) ?? []);
     setTrips((t.data as unknown as Trip[]) ?? []);
-  }, [session]);
+    setFriends(new Set(f.map((x) => x.id)));
+    setFollowing(new Set(fo.map((x) => x.id)));
+    setPending(p);
+    setLoaded(true);
+  }, [me]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const empty = posts.length === 0 && trips.length === 0;
+  const shown = useMemo(() => trips.filter((tr) => {
+    if (filter === 'friends') return friends.has(tr.owner_id);
+    if (filter === 'following') return following.has(tr.owner_id);
+    if (filter === 'creators') return !!tr.owner?.is_creator;
+    return true;
+  }), [trips, filter, friends, following]);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: 6, height: 56 }}>
+        <Text accessibilityRole="header" accessibilityLabel="Triply" style={{ fontFamily: fonts.display, fontSize: 30, letterSpacing: -1, color: colors.ink }}>
+          trip<Text style={{ color: colors.coral }}>ly</Text>
+        </Text>
+        <View style={{ flexDirection: 'row' }}>
+          <IconButton icon="people-outline" label="Amis et communauté" onPress={() => router.push('/friends')} />
+          <IconButton icon="notifications-outline" label="Notifications" badge={pending} onPress={() => router.push('/requests')} />
+        </View>
+      </View>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 120 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
-        <Text style={type.title} accessibilityRole="header">Bonjour {profile?.display_name ?? ''}</Text>
-        <Text style={[type.body, { color: colors.muted, marginBottom: space.lg }]}>Les voyages de vos amis et des voyageurs que vous suivez.</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.sm, paddingHorizontal: 4 }}>
+          <Chip label="Tout" selected={filter === 'all'} onPress={() => setFilter('all')} />
+          <Chip label="Mes amis" selected={filter === 'friends'} onPress={() => setFilter('friends')} />
+          <Chip label="Abonnements" selected={filter === 'following'} onPress={() => setFilter('following')} />
+          <Chip label="Créateurs" selected={filter === 'creators'} onPress={() => setFilter('creators')} />
+        </ScrollView>
 
-        {empty ? (
+        {loaded && shown.length === 0 ? (
           <EmptyState
-            title="Votre fil est vide pour l’instant"
-            text="Ajoutez des amis pour découvrir leurs voyages et leurs adresses."
-            action={<Button label="Trouver des amis" onPress={() => router.push('/explore')} />}
+            icon="earth-outline"
+            title={trips.length ? 'Rien dans ce filtre' : 'Les carnets de vos amis arrivent ici'}
+            text={trips.length ? 'Essayez un autre filtre.' : 'Ajoutez des amis ou suivez des créateurs pour découvrir leurs voyages et leurs bonnes adresses.'}
+            action={trips.length ? undefined : <Button label="Trouver des amis" icon="people" onPress={() => router.push('/friends')} />}
           />
         ) : null}
-
-        {posts.map((p) => (
-          <Card key={p.id}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.sm }}>
-              <Avatar path={p.author?.avatar_path} name={p.author?.display_name ?? '?'} size={36} />
-              <View style={{ marginLeft: space.sm }}>
-                <Text style={type.label}>{p.author?.display_name}</Text>
-                <Text style={type.small}>{new Date(p.created_at).toLocaleDateString('fr-FR')}</Text>
-              </View>
-            </View>
-            <Text style={type.body} numberOfLines={6}>{p.body}</Text>
-          </Card>
-        ))}
-
-        {trips.length ? <Text style={[type.h2, { marginVertical: space.md }]}>Voyages récents</Text> : null}
-        {trips.map((t) => <TripCard key={t.id} trip={t} showOwner />)}
+        {shown.map((tr) => <TripCard key={tr.id} trip={tr} showOwner />)}
+        {!loaded ? <Text style={[type.small, { textAlign: 'center', marginTop: space.xl }]}>Chargement…</Text> : null}
       </ScrollView>
     </SafeAreaView>
   );
