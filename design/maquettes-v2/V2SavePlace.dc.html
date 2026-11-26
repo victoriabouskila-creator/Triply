@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply v2 — enregistrer une adresse</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#14213D}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFBF5; font-family: Inter, system-ui, sans-serif; color: #14213D">
+  <div aria-hidden="true">
+    <dc-import name="Photo" place="newyork" h="170" show-label="{{ false }}" hint-size="100%,170px"></dc-import>
+    <p style="margin: 16px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 25px">New York en 5 jours</p>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(20,33,61,.5)"></div>
+
+  <section role="dialog" aria-label="Enregistrer Levain Bakery" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFBF5; border-radius: 28px 28px 0 0; padding: 10px 18px 28px; box-shadow: 0 -10px 30px rgba(20,33,61,.25)">
+    <div style="width: 40px; height: 5px; border-radius: 3px; background: #D8CFC3; margin: 0 auto 14px"></div>
+    <div style="display: flex; gap: 12px; align-items: center">
+      <div style="width: 76px; height: 76px; border-radius: 16px; overflow: hidden; flex: none"><dc-import name="Photo" place="food" h="76" show-label="{{ false }}" hint-size="76px,76px"></dc-import></div>
+      <div style="flex: 1">
+        <p style="margin: 0; font-size: 12px; font-weight: 700; color: #B02E14">BRUNCH &amp; CAFÉ</p>
+        <h1 style="margin: 2px 0 2px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px">Levain Bakery</h1>
+        <p style="margin: 0; font-size: 13px; color: #4A5470">167 W 74th St · Upper West Side · <span style="color: #0B6B68; font-weight: 600">lieu vérifié</span></p>
+      </div>
+    </div>
+
+    <div style="margin-top: 14px; background: #E3F7F6; border-radius: 16px; padding: 12px 14px">
+      <p style="margin: 0; font-size: 12px; font-weight: 700; color: #0B6B68">L’AVIS DE SARAH · jour 1, 8 h 30</p>
+      <p style="margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: #12403F">« Le cookie chocolat-noix encore chaud, à ne pas rater. Arrivez avant 9 h, la file s’allonge vite. »</p>
+    </div>
+
+    <p style="margin: 16px 0 6px; font-size: 13px; font-weight: 700">Classé automatiquement dans</p>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 600">
+      <span style="background: #F4EEE6; padding: 6px 10px; border-radius: 999px">Amérique du Nord</span><span aria-hidden="true">›</span>
+      <span style="background: #F4EEE6; padding: 6px 10px; border-radius: 999px">États-Unis</span><span aria-hidden="true">›</span>
+      <span style="background: #F4EEE6; padding: 6px 10px; border-radius: 999px">New York</span><span aria-hidden="true">›</span>
+      <span style="background: #FFE6DF; color: #B02E14; padding: 6px 10px; border-radius: 999px">Brunchs &amp; cafés</span>
+    </div>
+
+    <p style="margin: 16px 0 6px; font-size: 13px; font-weight: 700">Ajouter aussi à un tableau <span style="font-weight: 500; color: #4A5470">(facultatif)</span></p>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <span style="background: #14213D; color: #FFFFFF; font-size: 13px; font-weight: 600; padding: 9px 13px; border-radius: 999px">NYC mars 2027 ✓</span>
+      <span style="background: #F4EEE6; font-size: 13px; font-weight: 600; padding: 9px 13px; border-radius: 999px">Brunchs du monde</span>
+      <span style="border: 1.5px dashed #D2371A; color: #B02E14; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px">+ Nouveau tableau</span>
+    </div>
+
+    <a href="V2Favorites.dc.html" style="margin-top: 18px; height: 52px; border-radius: 999px; background: #D2371A; color: #FFFFFF; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">Enregistrer cette adresse</a>
+
+    <p style="margin: 16px 0 6px; font-size: 13px; font-weight: 700">Ou enregistrer plus large</p>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button style="height: 48px; border-radius: 14px; border: 1.5px solid #EDE4D8; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #14213D">Toute la journée 1</button>
+      <button style="height: 48px; border-radius: 14px; border: 1.5px solid #EDE4D8; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #14213D">Tout le carnet</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

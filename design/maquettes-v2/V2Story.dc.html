@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply v2 — raconter un voyage à l’IA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#14213D}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFBF5; font-family: Inter, system-ui, sans-serif; color: #14213D; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #F1E9DE">
+    <a href="V2Create.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #14213D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="flex: 1"><p style="margin: 0; font-weight: 700; font-size: 16px">Raconter mon voyage</p><p style="margin: 0; font-size: 12px; color: #4A5470">Brouillon privé · rien n’est publié</p></div>
+  </header>
+
+  <div style="flex: 1; padding: 12px 14px 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden">
+    <div style="align-self: flex-end; width: 290px; background: #14213D; color: #FFFFFF; border-radius: 20px 20px 6px 20px; padding: 10px 12px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background: #F2542D; display: flex; align-items: center; justify-content: center; flex: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span>
+        <svg width="170" height="26" viewBox="0 0 170 26" aria-hidden="true"><g fill="#FFFFFF" fill-opacity=".8"><rect x="0" y="10" width="3" height="6" rx="1.5"/><rect x="7" y="6" width="3" height="14" rx="1.5"/><rect x="14" y="2" width="3" height="22" rx="1.5"/><rect x="21" y="8" width="3" height="10" rx="1.5"/><rect x="28" y="4" width="3" height="18" rx="1.5"/><rect x="35" y="9" width="3" height="8" rx="1.5"/><rect x="42" y="3" width="3" height="20" rx="1.5"/><rect x="49" y="7" width="3" height="12" rx="1.5"/><rect x="56" y="10" width="3" height="6" rx="1.5"/><rect x="63" y="5" width="3" height="16" rx="1.5"/><rect x="70" y="2" width="3" height="22" rx="1.5"/><rect x="77" y="8" width="3" height="10" rx="1.5"/><rect x="84" y="6" width="3" height="14" rx="1.5"/><rect x="91" y="10" width="3" height="6" rx="1.5"/><rect x="98" y="4" width="3" height="18" rx="1.5"/><rect x="105" y="7" width="3" height="12" rx="1.5"/><rect x="112" y="9" width="3" height="8" rx="1.5"/><rect x="119" y="3" width="3" height="20" rx="1.5"/><rect x="126" y="8" width="3" height="10" rx="1.5"/><rect x="133" y="10" width="3" height="6" rx="1.5"/><rect x="140" y="6" width="3" height="14" rx="1.5"/><rect x="147" y="9" width="3" height="8" rx="1.5"/><rect x="154" y="10" width="3" height="6" rx="1.5"/></g></svg>
+        <span style="font-size: 12px">1:42</span>
+      </div>
+      <p style="margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: #D7DCE8">« Cinq jours à New York. Le premier jour, Levain Bakery puis Central Park. Le deuxième, shopping à SoHo… »</p>
+    </div>
+    <div style="align-self: flex-end; display: flex; gap: 5px">
+      <div style="width: 66px; height: 66px; border-radius: 12px; overflow: hidden"><dc-import name="Photo" place="food" h="66" show-label="{{ false }}" hint-size="66px,66px"></dc-import></div>
+      <div style="width: 66px; height: 66px; border-radius: 12px; overflow: hidden"><dc-import name="Photo" place="newyork" h="66" show-label="{{ false }}" hint-size="66px,66px"></dc-import></div>
+      <div style="width: 66px; height: 66px; border-radius: 12px; overflow: hidden"><dc-import name="Photo" place="shop" h="66" show-label="{{ false }}" hint-size="66px,66px"></dc-import></div>
+      <div style="width: 66px; height: 66px; border-radius: 12px; background: #14213D; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">+39</div>
+    </div>
+
+    <div style="align-self: flex-start; width: 340px; background: #FFFFFF; border-radius: 20px 20px 20px 6px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(20,33,61,.07); box-sizing: border-box">
+      <p style="margin: 0 0 8px; font-size: 14px; line-height: 1.45">J’ai reconstitué <strong>5 jours et 17 lieux</strong> à partir de votre récit, de vos 42 photos et de votre réservation d’hôtel.</p>
+      <p style="margin: 0; font-size: 12px; font-weight: 800; color: #4A5470">JOUR 1 · 9 OCTOBRE</p>
+      <p style="margin: 4px 0 0; font-size: 14px"><span style="color: #0B6B68; font-weight: 800">✓</span> <strong>Levain Bakery</strong> <span style="color: #4A5470; font-size: 12px">· votre récit · 4 photos</span></p>
+      <p style="margin: 3px 0 0; font-size: 14px"><span style="color: #0B6B68; font-weight: 800">✓</span> <strong>Central Park</strong> <span style="color: #4A5470; font-size: 12px">· votre récit · 9 photos</span></p>
+      <p style="margin: 10px 0 0; font-size: 12px; font-weight: 800; color: #4A5470">JOUR 2 · 10 OCTOBRE</p>
+      <div style="margin-top: 5px; background: #F1EEF9; border-radius: 14px; padding: 10px 12px">
+        <p style="margin: 0; font-size: 14px; line-height: 1.4; color: #2E2560">Shopping à SoHo : quelles boutiques ? Sur 2 photos, je reconnais l’enseigne <strong>Kith</strong>.</p>
+        <div style="display: flex; gap: 8px; margin-top: 8px">
+          <button style="height: 38px; padding: 0 14px; border-radius: 999px; border: 0; background: #14213D; color: #FFFFFF; font: 600 13px Inter, sans-serif">Oui, Kith</button>
+          <button style="height: 38px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #14213D; background: #FFFFFF; color: #14213D; font: 600 13px Inter, sans-serif">Autre boutique</button>
+        </div>
+      </div>
+      <p style="margin: 10px 0 0; font-size: 13px; color: #4A5470">6 photos sans lieu identifié : je vous les montre pour les classer ?</p>
+      <p style="margin: 8px 0 0; font-size: 12px; color: #4B3C8C; font-weight: 600">Je n’ajoute que ce que vous avez raconté ou montré.</p>
+    </div>
+
+    <a href="V2TripBook.dc.html" style="align-self: flex-start; width: 340px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-radius: 18px; padding: 10px; text-decoration: none; box-shadow: 0 2px 10px rgba(20,33,61,.07)">
+      <div style="width: 52px; height: 52px; border-radius: 12px; overflow: hidden; flex: none"><dc-import name="Photo" place="newyork" h="52" show-label="{{ false }}" hint-size="52px,52px"></dc-import></div>
+      <div style="flex: 1"><p style="margin: 0; font-weight: 700; font-size: 14px">Aperçu du carnet généré</p><p style="margin: 2px 0 0; font-size: 12px; color: #4A5470">À vérifier et modifier avant publication</p></div>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+
+  <div style="padding: 10px 12px 26px; display: flex; align-items: center; gap: 8px">
+    <button aria-label="Ajouter photos, réservations, documents ou liens" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F4EEE6; color: #14213D; font-size: 24px">+</button>
+    <label style="flex: 1"><span style="position: absolute; left: -9999px">Message</span><input placeholder="Continuez votre récit…" style="width: 100%; height: 46px; box-sizing: border-box; border-radius: 23px; border: 1px solid #EDE4D8; background: #FFFFFF; padding: 0 16px; font: 15px Inter, sans-serif; color: #14213D"></label>
+    <button aria-label="Raconter à voix haute" style="width: 52px; height: 52px; border-radius: 50%; border: 0; background: #D2371A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(210,55,26,.35)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

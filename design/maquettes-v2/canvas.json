@@ -1,0 +1,268 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-11-26T22:40:00Z"
+},
+"title": "Triply — nouvelle identité visuelle et maquettes",
+"launch": {
+"view": "canvas",
+"page": "v2"
+},
+"pages": [
+{
+"id": "v1",
+"name": "Maquettes v1"
+},
+{
+"id": "v2",
+"name": "Maquettes v2 — carnets de voyage"
+}
+],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1240,
+"h": 900,
+"title": "Identité visuelle « Corail lagon »"
+},
+"Feed.dc.html": {
+"x": 0,
+"y": 1300,
+"w": 390,
+"h": 844,
+"title": "1. Accueil — fil d’actualité",
+"is_interactive": true
+},
+"Explore.dc.html": {
+"x": 470,
+"y": 1300,
+"w": 390,
+"h": 844,
+"title": "2. Explorer",
+"is_interactive": true
+},
+"ExploreSearch.dc.html": {
+"x": 940,
+"y": 1300,
+"w": 390,
+"h": 844,
+"title": "2b. Explorer — recherche « New »",
+"is_interactive": true
+},
+"Assistant.dc.html": {
+"x": 1410,
+"y": 1300,
+"w": 390,
+"h": 844,
+"title": "3. Assistant IA",
+"is_interactive": true
+},
+"Create.dc.html": {
+"x": 1880,
+"y": 1300,
+"w": 390,
+"h": 844,
+"title": "4. Créer un voyage",
+"is_interactive": true
+},
+"Itinerary.dc.html": {
+"x": 0,
+"y": 2560,
+"w": 390,
+"h": 844,
+"title": "5. Détail d’un itinéraire",
+"is_interactive": true
+},
+"Profile.dc.html": {
+"x": 470,
+"y": 2560,
+"w": 390,
+"h": 844,
+"title": "6. Profil",
+"is_interactive": true
+},
+"Saved.dc.html": {
+"x": 940,
+"y": 2560,
+"w": 390,
+"h": 844,
+"title": "7. Voyages enregistrés",
+"is_interactive": true
+},
+"Photo.dc.html": {
+"x": 1410,
+"y": 2560,
+"w": 390,
+"h": 260,
+"title": "Composant — emplacement photo"
+},
+"TabBar.dc.html": {
+"x": 1410,
+"y": 2900,
+"w": 390,
+"h": 84,
+"title": "Composant — barre d’onglets"
+},
+"V2Home.dc.html": {
+"x": 0,
+"y": 300,
+"w": 390,
+"h": 844,
+"title": "1. Accueil — carnets des amis",
+"page": "v2",
+"is_interactive": true
+},
+"V2TripBook.dc.html": {
+"x": 470,
+"y": 300,
+"w": 390,
+"h": 844,
+"title": "2. Carnet de voyage d’une amie",
+"page": "v2",
+"is_interactive": true
+},
+"V2SavePlace.dc.html": {
+"x": 940,
+"y": 300,
+"w": 390,
+"h": 844,
+"title": "3. Enregistrer une seule adresse",
+"page": "v2",
+"is_interactive": true
+},
+"V2Creator.dc.html": {
+"x": 1410,
+"y": 300,
+"w": 390,
+"h": 844,
+"title": "4. Profil d’une créatrice",
+"page": "v2",
+"is_interactive": true
+},
+"V2Favorites.dc.html": {
+"x": 1880,
+"y": 300,
+"w": 390,
+"h": 844,
+"title": "5. Mes favoris par destination",
+"page": "v2",
+"is_interactive": true
+},
+"V2Create.dc.html": {
+"x": 0,
+"y": 1560,
+"w": 390,
+"h": 844,
+"title": "6. Créer : futur ou passé",
+"page": "v2",
+"is_interactive": true
+},
+"V2Planner.dc.html": {
+"x": 470,
+"y": 1560,
+"w": 390,
+"h": 844,
+"title": "7. Questionnaire + amis + favoris",
+"page": "v2",
+"is_interactive": true
+},
+"V2Day.dc.html": {
+"x": 940,
+"y": 1560,
+"w": 390,
+"h": 1720,
+"title": "8. Journée complète (10 étapes)",
+"page": "v2",
+"is_interactive": true
+},
+"V2Story.dc.html": {
+"x": 1410,
+"y": 1560,
+"w": 390,
+"h": 844,
+"title": "9. Raconter un voyage à l’IA",
+"page": "v2",
+"is_interactive": true
+}
+},
+"order": [
+"Main.dc.html",
+"Feed.dc.html",
+"Explore.dc.html",
+"ExploreSearch.dc.html",
+"Assistant.dc.html",
+"Create.dc.html",
+"Itinerary.dc.html",
+"Profile.dc.html",
+"Saved.dc.html",
+"Photo.dc.html",
+"TabBar.dc.html",
+"V2Home.dc.html",
+"V2TripBook.dc.html",
+"V2SavePlace.dc.html",
+"V2Creator.dc.html",
+"V2Favorites.dc.html",
+"V2Create.dc.html",
+"V2Planner.dc.html",
+"V2Day.dc.html",
+"V2Story.dc.html"
+],
+"notes": {
+"t1": {
+"x": 0,
+"y": 1040,
+"text": "Écrans principaux",
+"kind": "title1",
+"maxW": 2270
+},
+"t2": {
+"x": 0,
+"y": 2300,
+"text": "Itinéraire, profil, bibliothèque",
+"kind": "title1",
+"maxW": 2270
+},
+"n1": {
+"x": 2360,
+"y": 1300,
+"w": 320,
+"text": "Contenu de démonstration : noms, voyages et chiffres sont fictifs. Les illustrations marquent l’emplacement des vraies photos (sous licence ou photos des voyageurs).",
+"fill": "orange"
+},
+"v2t1": {
+"x": 0,
+"y": 40,
+"text": "Découvrir et enregistrer",
+"kind": "title1",
+"maxW": 2270,
+"page": "v2"
+},
+"v2t2": {
+"x": 0,
+"y": 1300,
+"text": "Créer, planifier, raconter",
+"kind": "title1",
+"maxW": 2270,
+"page": "v2"
+},
+"v2n1": {
+"x": 2360,
+"y": 300,
+"w": 340,
+"page": "v2",
+"fill": "teal",
+"text": "v2 — ce qui change :\n• Le carnet de voyage remplace le simple post photo.\n• Chaque adresse s’enregistre seule.\n• Amis ≠ abonnés ≠ créateurs.\n• Créer = futur OU passé.\n• Questionnaire, amis, favoris et IA dans un seul parcours.\n• Journées de 6 à 10 étapes."
+},
+"v2n2": {
+"x": 2360,
+"y": 1560,
+"w": 340,
+"page": "v2",
+"fill": "orange",
+"text": "Contenu de démonstration : personnes et chiffres fictifs. Les noms d’établissements sont des exemples ; l’IA vérifiera chaque lieu et signalera les horaires non confirmés."
+}
+},
+"designSystems": []
+}
