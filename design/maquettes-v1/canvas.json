@@ -1,0 +1,21 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-26T22:40:00Z"},"title":"Triply — nouvelle identité visuelle et maquettes","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1240,"h":900,"title":"Identité visuelle « Corail lagon »"},
+"Feed.dc.html":{"x":0,"y":1300,"w":390,"h":844,"title":"1. Accueil — fil d’actualité","is_interactive":true},
+"Explore.dc.html":{"x":470,"y":1300,"w":390,"h":844,"title":"2. Explorer","is_interactive":true},
+"ExploreSearch.dc.html":{"x":940,"y":1300,"w":390,"h":844,"title":"2b. Explorer — recherche « New »","is_interactive":true},
+"Assistant.dc.html":{"x":1410,"y":1300,"w":390,"h":844,"title":"3. Assistant IA","is_interactive":true},
+"Create.dc.html":{"x":1880,"y":1300,"w":390,"h":844,"title":"4. Créer un voyage","is_interactive":true},
+"Itinerary.dc.html":{"x":0,"y":2560,"w":390,"h":844,"title":"5. Détail d’un itinéraire","is_interactive":true},
+"Profile.dc.html":{"x":470,"y":2560,"w":390,"h":844,"title":"6. Profil","is_interactive":true},
+"Saved.dc.html":{"x":940,"y":2560,"w":390,"h":844,"title":"7. Voyages enregistrés","is_interactive":true},
+"Photo.dc.html":{"x":1410,"y":2560,"w":390,"h":260,"title":"Composant — emplacement photo"},
+"TabBar.dc.html":{"x":1410,"y":2900,"w":390,"h":84,"title":"Composant — barre d’onglets"}
+},
+"order":["Main.dc.html","Feed.dc.html","Explore.dc.html","ExploreSearch.dc.html","Assistant.dc.html","Create.dc.html","Itinerary.dc.html","Profile.dc.html","Saved.dc.html","Photo.dc.html","TabBar.dc.html"],
+"notes":{
+"t1":{"x":0,"y":1040,"text":"Écrans principaux","kind":"title1","maxW":2270},
+"t2":{"x":0,"y":2300,"text":"Itinéraire, profil, bibliothèque","kind":"title1","maxW":2270},
+"n1":{"x":2360,"y":1300,"w":320,"text":"Contenu de démonstration : noms, voyages et chiffres sont fictifs. Les illustrations marquent l’emplacement des vraies photos (sous licence ou photos des voyageurs).","fill":"orange"}
+},
+"designSystems":[]}

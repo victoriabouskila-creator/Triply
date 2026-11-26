@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Triply — recherche</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#14213D}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFFBF5; font-family: Inter, system-ui, sans-serif; color: #14213D">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px 0">
+    <label for="q" style="flex: 1; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; background: #FFFFFF; border-radius: 16px; border: 2px solid #13B5B1; box-sizing: border-box">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" value="New" aria-label="Rechercher" style="flex: 1; border: 0; outline: none; font: 500 16px Inter, sans-serif; color: #14213D; background: transparent; min-width: 0">
+    </label>
+    <a href="Explore.dc.html" style="font-size: 15px; font-weight: 600; color: #0B7A77; text-decoration: none; padding: 12px 0">Annuler</a>
+  </div>
+  <div style="display: flex; gap: 8px; padding: 12px 16px 6px">
+    <span style="background: #14213D; color: #FFFFFF; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 999px">Tout</span>
+    <span style="background: #F4EEE6; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 999px">Lieux</span>
+    <span style="background: #F4EEE6; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 999px">Voyages</span>
+    <span style="background: #F4EEE6; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 999px">Voyageurs</span>
+  </div>
+
+  <section style="padding: 6px 16px 0">
+    <h2 style="margin: 8px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #4A5470">Destinations</h2>
+    <a href="Itinerary.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 8px 0; text-decoration: none">
+      <div style="width: 52px; height: 52px; border-radius: 14px; overflow: hidden; flex: none"><dc-import name="Photo" place="newyork" h="52" show-label="{{ false }}" hint-size="52px,52px"></dc-import></div>
+      <div style="flex: 1"><p style="margin: 0; font-size: 16px"><strong>New</strong> York</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470">États-Unis · <span style="color: #0B6B68; font-weight: 600">3 amis y sont allés</span></p></div>
+    </a>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0">
+      <div style="width: 52px; height: 52px; border-radius: 14px; background: #E3F7F6; display: flex; align-items: center; justify-content: center; flex: none; color: #0B6B68"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+      <div style="flex: 1"><p style="margin: 0; font-size: 16px"><strong>Nouv</strong>elle-Zélande</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470">Océanie · pays</p></div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0">
+      <div style="width: 52px; height: 52px; border-radius: 14px; background: #E3F7F6; display: flex; align-items: center; justify-content: center; flex: none; color: #0B6B68"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+      <div style="flex: 1"><p style="margin: 0; font-size: 16px"><strong>New</strong> Delhi</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470">Inde · ville</p></div>
+    </div>
+
+    <h2 style="margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #4A5470">Lieux</h2>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0">
+      <div style="width: 52px; height: 52px; border-radius: 14px; overflow: hidden; flex: none"><dc-import name="Photo" place="food" h="52" show-label="{{ false }}" hint-size="52px,52px"></dc-import></div>
+      <div style="flex: 1"><p style="margin: 0; font-size: 16px">Levain Bakery</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470"><strong>New</strong> York · boulangerie · <span style="color: #0B6B68; font-weight: 600">aimé par Nina</span></p></div>
+    </div>
+
+    <h2 style="margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #4A5470">Voyages et voyageurs</h2>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0">
+      <div style="width: 52px; height: 52px; border-radius: 14px; overflow: hidden; flex: none"><dc-import name="Photo" place="newyork" h="52" show-label="{{ false }}" hint-size="52px,52px"></dc-import></div>
+      <div style="flex: 1"><p style="margin: 0; font-size: 16px"><strong>New</strong> York en 5 jours entre amies</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470">Voyage de Nina · 31 étapes</p></div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0">
+      <div style="width: 52px; height: 52px; border-radius: 50%; background: #F2542D; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">NF</div>
+      <div style="flex: 1"><p style="margin: 0; font-size: 16px">@<strong>new</strong>yorkfoodie</p><p style="margin: 2px 0 0; font-size: 13px; color: #4A5470">Créatrice · 12 voyages publics</p></div>
+      <span style="background: #14213D; color: #FFFFFF; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px">Suivre</span>
+    </div>
+
+    <h2 style="margin: 14px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #4A5470">Recherches récentes</h2>
+    <div style="display: flex; gap: 8px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; background: #FFFFFF; border: 1px solid #EDE4D8; font-size: 13px; padding: 7px 12px; border-radius: 999px">Rome <span aria-hidden="true" style="color: #4A5470">×</span></span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; background: #FFFFFF; border: 1px solid #EDE4D8; font-size: 13px; padding: 7px 12px; border-radius: 999px">Brunch Londres <span aria-hidden="true" style="color: #4A5470">×</span></span>
+    </div>
+  </section>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0">
+    <dc-import name="TabBar" active="explore" hint-size="100%,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
