@@ -1,34 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, View, type ImageSourcePropType } from 'react-native';
+import { View, type ColorValue } from 'react-native';
 import { t } from '@/lib/i18n';
 import { fonts } from '@/lib/theme';
-
-// Icônes illustrées de la maquette (assets/tabs). Le + est le bouton central.
-const ICON = {
-  home: require('../../assets/tabs/home.png') as ImageSourcePropType,
-  explore: require('../../assets/tabs/explore.png') as ImageSourcePropType,
-  create: require('../../assets/tabs/create.png') as ImageSourcePropType,
-  trips: require('../../assets/tabs/trips.png') as ImageSourcePropType,
-  profile: require('../../assets/tabs/profile.png') as ImageSourcePropType,
-};
 
 const ACTIVE = '#E0412F';
 const INACTIVE = '#15595A';
 
-function tabIcon(src: ImageSourcePropType) {
-  return ({ focused }: { focused: boolean }) => (
-    <View style={{
-      width: 64, height: 50, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-      backgroundColor: focused ? '#F9DCD3' : 'transparent',
-    }}>
-      <Image
-        source={src}
-        style={{ width: 46, height: 46, shadowColor: '#5A2E20', shadowOpacity: 0.35, shadowRadius: 5, shadowOffset: { width: 0, height: 4 } }}
-        resizeMode="contain"
-      />
-    </View>
+type IconName = 'home' | 'compass' | 'briefcase' | 'person-circle';
+
+// Icônes nettes et sans fond : on ne réutilise plus les découpes de la maquette.
+function tabIcon(name: IconName) {
+  return ({ focused, color }: { focused: boolean; color: ColorValue }) => (
+    <Ionicons name={focused ? name : (`${name}-outline` as IconName)} size={26} color={color as string} />
   );
 }
 
@@ -58,8 +43,8 @@ export default function TabsLayout() {
         tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t.tabs.home, tabBarIcon: tabIcon(ICON.home) }} />
-      <Tabs.Screen name="explore" options={{ title: t.tabs.explore, tabBarIcon: tabIcon(ICON.explore) }} />
+      <Tabs.Screen name="index" options={{ title: t.tabs.home, tabBarIcon: tabIcon('home') }} />
+      <Tabs.Screen name="explore" options={{ title: t.tabs.explore, tabBarIcon: tabIcon('compass') }} />
       <Tabs.Screen
         name="create"
         options={{
@@ -81,8 +66,8 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen name="trips" options={{ title: t.tabs.trips, tabBarIcon: tabIcon(ICON.trips) }} />
-      <Tabs.Screen name="profile" options={{ title: t.tabs.profile, tabBarIcon: tabIcon(ICON.profile) }} />
+      <Tabs.Screen name="trips" options={{ title: t.tabs.trips, tabBarIcon: tabIcon('briefcase') }} />
+      <Tabs.Screen name="profile" options={{ title: t.tabs.profile, tabBarIcon: tabIcon('person-circle') }} />
     </Tabs>
   );
 }
