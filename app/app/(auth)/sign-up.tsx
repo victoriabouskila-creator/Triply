@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Check, Steps } from '@/components/Form';
 import { BackHeader } from '@/components/Header';
-import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { Button, Chip, ErrorText, Field, Screen } from '@/components/ui';
 import { onboarding } from '@/lib/auth';
 import { siteUrl } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, space, type } from '@/lib/theme';
 
 const USERNAME_RE = /^[a-z0-9_.]{3,30}$/;
+const AGE_RANGES = ['15-17', '18-24', '25-34', '35-44', '45-54', '55+'];
 
 function strength(p: string) {
   let s = 0;
@@ -38,6 +39,7 @@ export default function SignUp() {
   const [password, setPassword] = useState('');
   const [ageOk, setAgeOk] = useState(false);
   const [termsOk, setTermsOk] = useState(false);
+  const [ageRange, setAgeRange] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -82,7 +84,7 @@ export default function SignUp() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { username: uname, display_name: displayName.trim() }, emailRedirectTo: siteUrl() },
+      options: { data: { username: uname, display_name: displayName.trim(), age_range: ageRange }, emailRedirectTo: siteUrl() },
     });
     setLoading(false);
     if (error) { onboarding.pending = false; setError(frError(error.message)); return; }
@@ -132,6 +134,12 @@ export default function SignUp() {
           <Text style={[type.small, { color: score >= 3 ? colors.certifiedInk : colors.sunInk, fontFamily: fonts.semibold }]}>{STRENGTH[score]}</Text>
         </View>
       ) : null}
+      <Text style={[type.small, { color: colors.muted, marginTop: space.sm }]}>Ta tranche d’âge (facultatif, privée, utilisée seulement pour des statistiques anonymes)</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space.sm }}>
+        {AGE_RANGES.map((r) => (
+          <Chip key={r} label={r} selected={ageRange === r} onPress={() => setAgeRange(ageRange === r ? null : r)} />
+        ))}
+      </View>
       <Check checked={ageOk} onToggle={() => setAgeOk(!ageOk)}>J’ai 15 ans ou plus.</Check>
       <Check checked={termsOk} onToggle={() => setTermsOk(!termsOk)}>J’accepte les conditions d’utilisation et la politique de confidentialité.</Check>
       <ErrorText>{error}</ErrorText>
