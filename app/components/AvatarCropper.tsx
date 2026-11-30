@@ -47,10 +47,21 @@ export function AvatarCropper({ photo, onCancel, onConfirm }: {
     },
   }), [geo, pos.dx, pos.dy]);
 
+  // Le zoom garde le point visible au centre du cadre (ex. le visage) au lieu de revenir au milieu de la photo.
   function changeZoom(z: number) {
+    if (!photo) return;
     const nz = Math.max(1, Math.min(MAX_ZOOM, z));
+    const ratio = nz / zoom;
+    const s0 = Math.max(F / photo.width, F / photo.height);
+    const W = photo.width * s0 * nz;
+    const H = photo.height * s0 * nz;
+    const maxDx = Math.max(0, (W - F) / 2);
+    const maxDy = Math.max(0, (H - F) / 2);
+    setPos({
+      dx: clamp(pos.dx * ratio, maxDx),
+      dy: clamp(pos.dy * ratio, maxDy),
+    });
     setZoom(nz);
-    setPos({ dx: 0, dy: 0 });
   }
 
   function confirm() {
