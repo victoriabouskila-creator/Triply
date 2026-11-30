@@ -37,10 +37,10 @@ export default function Requests() {
   }
 
   return (
-    <Screen header={<BackHeader title="Mes messages 💌" subtitle="Invitations, demandes et petits mots de vos amis" fallback="/" />}>
+    <Screen header={<BackHeader title="Messages" subtitle="Invitations, demandes et petits mots de vos amis" fallback="/" />}>
       <Segmented label="Demandes d’amitié" value={tab} onChange={setTab} options={[
-        { value: 'received', label: `Reçues 📥 ${req.received.length}` },
-        { value: 'sent', label: `Envoyées 📤 ${req.sent.length}` },
+        { value: 'received', label: `Reçues ${req.received.length}` },
+        { value: 'sent', label: `Envoyées ${req.sent.length}` },
       ]} />
       {error ? <Text style={[type.small, { color: colors.danger, marginTop: 8 }]}>{error}</Text> : null}
 
@@ -55,7 +55,7 @@ export default function Requests() {
               </View>
               <Button label="Bloquer" variant="ghost" small onPress={() => run(social.block(me, person.id))} />
             </Card>
-          )) : <EmptyState icon="mail-open-outline" title="Rien pour l’instant ✨" text="Quand un ami vous invite à voyager avec lui, ça apparaît ici." />
+          )) : <EmptyState icon="mail-open-outline" title="Aucun message pour l’instant" text="Quand un ami vous invite à voyager avec lui, ça apparaît ici." />
         ) : (
           req.sent.length ? req.sent.map(({ person, created_at }) => (
             <PersonRow key={person.id} person={person} subtitle={`En attente ${since(created_at)}`}

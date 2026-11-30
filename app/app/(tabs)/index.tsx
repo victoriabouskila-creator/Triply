@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -57,13 +58,13 @@ export default function Home() {
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Mes amis" onPress={() => router.push('/friends')}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: colors.lagoonSoft, opacity: pressed ? 0.7 : 1 })}>
-            <Text style={{ fontSize: 16 }}>👋</Text>
+            <Ionicons name="people-outline" size={18} color={colors.lagoonInk} />
             <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.lagoonInk }}>Amis</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={pending ? `Mes messages, ${pending} nouveau${pending > 1 ? 'x' : ''}` : 'Mes messages'} onPress={() => router.push('/requests')}
+          <Pressable accessibilityRole="button" accessibilityLabel={pending ? `Messages, ${pending} nouveau${pending > 1 ? 'x' : ''}` : 'Messages'} onPress={() => router.push('/requests')}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: colors.sunSoft, opacity: pressed ? 0.7 : 1 })}>
-            <Text style={{ fontSize: 16 }}>💌</Text>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.sunInk }}>Mes messages</Text>
+            <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.sunInk} />
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.sunInk }}>Messages</Text>
             {pending ? (
               <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{pending}</Text>
