@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Image, View, type ImageSourcePropType } from 'react-native';
 import { t } from '@/lib/i18n';
 import { fonts } from '@/lib/theme';
@@ -19,10 +20,14 @@ const INACTIVE = '#15595A';
 function tabIcon(src: ImageSourcePropType) {
   return ({ focused }: { focused: boolean }) => (
     <View style={{
-      width: 60, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+      width: 64, height: 50, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
       backgroundColor: focused ? '#F9DCD3' : 'transparent',
     }}>
-      <Image source={src} style={{ width: 36, height: 36 }} resizeMode="contain" />
+      <Image
+        source={src}
+        style={{ width: 46, height: 46, shadowColor: '#5A2E20', shadowOpacity: 0.35, shadowRadius: 5, shadowOffset: { width: 0, height: 4 } }}
+        resizeMode="contain"
+      />
     </View>
   );
 }
@@ -62,11 +67,16 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: 'Créer un voyage',
           tabBarLabel: () => null,
           tabBarIcon: () => (
-            <View style={{
-              width: 56, height: 56, borderRadius: 18, marginTop: -14, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: '#E0412F', shadowColor: '#E0412F', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4,
-            }}>
-              <Ionicons name="add" size={34} color="#FFFFFF" />
+            <View style={{ marginTop: -16, borderRadius: 20, shadowColor: '#7A1A0E', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+              <LinearGradient
+                colors={['#FF8A6E', '#E0412F']}
+                start={{ x: 0.2, y: 0 }}
+                end={{ x: 0.8, y: 1 }}
+                style={{ width: 62, height: 62, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderTopWidth: 0 }}
+              >
+                <View style={{ position: 'absolute', top: 3, left: 6, right: 6, height: 14, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+                <Ionicons name="add" size={36} color="#FFFFFF" />
+              </LinearGradient>
             </View>
           ),
         }}
