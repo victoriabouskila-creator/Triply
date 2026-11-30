@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { Steps } from '@/components/Form';
 import { BackHeader } from '@/components/Header';
+import { AvatarCropper, type PickedPhoto } from '@/components/AvatarCropper';
 import { Avatar, Button, ErrorText, Field, Screen } from '@/components/ui';
 import { onboarding, useAuth } from '@/lib/auth';
-import { PhotoError, pickSquarePhoto, uploadAvatar } from '@/lib/photos';
+import { PhotoError, cropToSquare, pickPhoto, uploadAvatar } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { colors, radius, space, type } from '@/lib/theme';
 
@@ -34,9 +35,11 @@ export default function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [picked, setPicked] = useState<PickedPhoto | null>(null);
+
   async function choosePhoto() {
     setError(null);
-    try { const p = await pickSquarePhoto('library'); if (p) setPreview(p); }
+    try { const p = await pickPhoto('library'); if (p) setPicked(p); }
     catch (e) { setError(e instanceof PhotoError ? e.message : 'Impossible d’ouvrir les photos.'); }
   }
 
@@ -56,6 +59,17 @@ export default function Onboarding() {
   }
 
   return (
+    <>
+    <AvatarCropper
+      photo={picked}
+      onCancel={() => setPicked(null)}
+      onConfirm={async (crop) => {
+        if (!picked) return;
+        try { setPreview(await cropToSquare(picked, crop)); }
+        catch (e) { setError(e instanceof Error ? e.message : 'Impossible de préparer la photo.'); }
+        finally { setPicked(null); }
+      }}
+    />
     <Screen header={<><BackHeader subtitle="Étape 2 sur 2" /><Steps current={2} total={2} /></>} bottomPad={40}>
       <Text accessibilityRole="header" style={type.title}>Votre profil de voyageur</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: space.lg }}>
@@ -80,5 +94,6 @@ export default function Onboarding() {
       <Button label="Trouver mes amis" onPress={() => finish('/friends')} loading={busy} />
       <Button label="Plus tard" variant="ghost" onPress={() => finish('/')} disabled={busy} />
     </Screen>
+    </>
   );
 }

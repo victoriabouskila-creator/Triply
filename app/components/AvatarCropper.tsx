@@ -1,0 +1,106 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useMemo, useRef, useState } from 'react';
+import { Image, Modal, PanResponder, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Button } from '@/components/ui';
+import { colors, fonts, space } from '@/lib/theme';
+
+export type PickedPhoto = { uri: string; width: number; height: number };
+export type CropRect = { originX: number; originY: number; side: number };
+
+const MAX_ZOOM = 3;
+
+/**
+ * Cadrage de la photo de profil : la photo ne change pas, vous la déplacez
+ * et la zoomez sous un cercle. Renvoie le carré à recadrer dans la photo d'origine.
+ */
+export function AvatarCropper({ photo, onCancel, onConfirm }: {
+  photo: PickedPhoto | null;
+  onCancel: () => void;
+  onConfirm: (crop: CropRect) => void;
+}) {
+  const { width: screenW } = useWindowDimensions();
+  const F = Math.min(screenW - 48, 320); // taille du cadre circulaire
+  const [zoom, setZoom] = useState(1);
+  const [pos, setPos] = useState({ dx: 0, dy: 0 });
+  const start = useRef({ dx: 0, dy: 0 });
+
+  const geo = useMemo(() => {
+    if (!photo) return null;
+    const s0 = Math.max(F / photo.width, F / photo.height); // couverture minimale du cadre
+    const k = s0 * zoom;
+    const W = photo.width * k;
+    const H = photo.height * k;
+    return { k, W, H, maxDx: Math.max(0, (W - F) / 2), maxDy: Math.max(0, (H - F) / 2) };
+  }, [photo, F, zoom]);
+
+  const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
+
+  const responder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderGrant: () => { start.current = { dx: pos.dx, dy: pos.dy }; },
+    onPanResponderMove: (_, g) => {
+      if (!geo) return;
+      setPos({
+        dx: clamp(start.current.dx + g.dx, geo.maxDx),
+        dy: clamp(start.current.dy + g.dy, geo.maxDy),
+      });
+    },
+  }), [geo, pos.dx, pos.dy]);
+
+  function changeZoom(z: number) {
+    const nz = Math.max(1, Math.min(MAX_ZOOM, z));
+    setZoom(nz);
+    setPos({ dx: 0, dy: 0 });
+  }
+
+  function confirm() {
+    if (!photo || !geo) return;
+    const left = F / 2 - geo.W / 2 + pos.dx; // position de l'image dans le cadre
+    const top = F / 2 - geo.H / 2 + pos.dy;
+    const side = F / geo.k;
+    const originX = Math.max(0, Math.min(photo.width - side, -left / geo.k));
+    const originY = Math.max(0, Math.min(photo.height - side, -top / geo.k));
+    onConfirm({ originX: Math.round(originX), originY: Math.round(originY), side: Math.round(side) });
+  }
+
+  return (
+    <Modal visible={!!photo} animationType="slide" transparent={false} onRequestClose={onCancel}>
+      <View style={{ flex: 1, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <Text style={{ color: '#FFFFFF', fontFamily: fonts.display, fontSize: 22, marginBottom: 6 }}>Cadrez votre photo</Text>
+        <Text style={{ color: '#D8D8D8', fontFamily: fonts.medium, fontSize: 14, marginBottom: space.lg, textAlign: 'center' }}>
+          Glissez la photo avec le doigt pour la placer dans le cercle.
+        </Text>
+
+        {photo && geo ? (
+          <View style={{ width: F, height: F, borderRadius: F / 2, overflow: 'hidden', backgroundColor: '#000' }} {...responder.panHandlers}>
+            <Image
+              source={{ uri: photo.uri }}
+              style={{ position: 'absolute', width: geo.W, height: geo.H, left: F / 2 - geo.W / 2 + pos.dx, top: F / 2 - geo.H / 2 + pos.dy }}
+              resizeMode="cover"
+            />
+          </View>
+        ) : null}
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: space.lg }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Zoom arrière" onPress={() => changeZoom(zoom - 0.25)}
+            style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="remove" size={28} color="#FFFFFF" />
+          </Pressable>
+          <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 15, minWidth: 56, textAlign: 'center' }}>{Math.round(zoom * 100)} %</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Zoom avant" onPress={() => changeZoom(zoom + 0.25)}
+            style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="add" size={28} color="#FFFFFF" />
+          </Pressable>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: space.xl, width: F }}>
+          <Button label="Annuler" variant="outlineLight" onPress={onCancel} style={{ flex: 1 }} />
+          <Button label="Valider" onPress={confirm} style={{ flex: 1 }} />
+        </View>
+        <Text style={{ color: colors.muted, fontFamily: fonts.medium, fontSize: 12, marginTop: space.md }}>
+          Votre photo n’est pas déformée : seule la partie dans le cercle est gardée.
+        </Text>
+      </View>
+    </Modal>
+  );
+}

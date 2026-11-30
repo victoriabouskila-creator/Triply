@@ -3,9 +3,10 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Switch, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
+import { AvatarCropper, type PickedPhoto } from '@/components/AvatarCropper';
 import { Avatar, Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { PhotoError, pickSquarePhoto, removeAvatar, uploadAvatar, type PickSource } from '@/lib/photos';
+import { PhotoError, cropToSquare, pickPhoto, removeAvatar, uploadAvatar, type PickSource } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { colors, space, type } from '@/lib/theme';
 
@@ -34,11 +35,13 @@ export default function EditProfile() {
 
   if (!profile) return null;
 
+  const [picked, setPicked] = useState<PickedPhoto | null>(null);
+
   async function choose(source: PickSource) {
     setError(null);
     try {
-      const p = await pickSquarePhoto(source);
-      if (p) setPreview(p);
+      const p = await pickPhoto(source);
+      if (p) setPicked(p);
     } catch (e) {
       setError(e instanceof PhotoError ? e.message : 'Impossible d’ouvrir les photos.');
     }
@@ -92,6 +95,17 @@ export default function EditProfile() {
   }
 
   return (
+    <>
+    <AvatarCropper
+      photo={picked}
+      onCancel={() => setPicked(null)}
+      onConfirm={async (crop) => {
+        if (!picked) return;
+        try { setPreview(await cropToSquare(picked, crop)); }
+        catch (e) { setError(e instanceof Error ? e.message : 'Impossible de préparer la photo.'); }
+        finally { setPicked(null); }
+      }}
+    />
     <Screen header={<BackHeader title="Modifier le profil" fallback="/profile" />}>
       <Card>
         <Text style={[type.label, { marginBottom: space.md }]}>Photo de profil</Text>
@@ -137,5 +151,6 @@ export default function EditProfile() {
       <Button label="Enregistrer" onPress={save} loading={busy === 'save'} />
       <Button label="Supprimer mon compte" variant="danger" onPress={deleteAccount} loading={busy === 'delete'} style={{ marginTop: space.xxl }} />
     </Screen>
+    </>
   );
 }

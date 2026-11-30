@@ -15,16 +15,16 @@ export class PhotoError extends Error {}
  * (zoom + repositionnement par le sélecteur natif ; affichage en cercle),
  * la redimensionne et la compresse en JPEG.
  */
-export async function pickSquarePhoto(source: PickSource, size = 512): Promise<{ uri: string; base64: string } | null> {
+export async function pickPhoto(source: PickSource): Promise<{ uri: string; width: number; height: number } | null> {
   const perm = source === 'camera'
     ? await ImagePicker.requestCameraPermissionsAsync()
     : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) throw new PhotoError('Autorisation refusée. Vous pouvez l’activer dans les réglages du téléphone.');
 
+  // Pas de recadrage natif : la photo reste intacte, l'utilisateur la cadre lui-même.
   const opts: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],
-    allowsEditing: true,
-    aspect: [1, 1],
+    allowsEditing: false,
     quality: 1,
   };
   const res = source === 'camera'
@@ -40,9 +40,18 @@ export async function pickSquarePhoto(source: PickSource, size = 512): Promise<{
     throw new PhotoError('Photo trop lourde (15 Mo maximum).');
   }
 
+  return { uri: asset.uri, width: asset.width, height: asset.height };
+}
+
+/** Découpe le carré choisi par l'utilisateur, redimensionne et compresse en JPEG. */
+export async function cropToSquare(
+  photo: { uri: string },
+  crop: { originX: number; originY: number; side: number },
+  size = 512,
+): Promise<{ uri: string; base64: string }> {
   const out = await ImageManipulator.manipulateAsync(
-    asset.uri,
-    [{ resize: { width: size, height: size } }],
+    photo.uri,
+    [{ crop: { originX: crop.originX, originY: crop.originY, width: crop.side, height: crop.side } }, { resize: { width: size, height: size } }],
     { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
   );
   if (!out.base64) throw new PhotoError('Impossible de préparer la photo.');
