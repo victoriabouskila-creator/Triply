@@ -34,7 +34,7 @@ export default function TabsLayout() {
               <Ionicons name="add" size={30} color="#FFFFFF" />
             </View>
           ),
-          tabBarLabelStyle: { fontSize: 11, fontFamily: fonts.bold, color: colors.primary },
+          tabBarLabel: () => null,
         }}
       />
       <Tabs.Screen name="trips" options={{ title: t.tabs.trips, tabBarIcon: icon('briefcase-outline', 'briefcase') }} />
