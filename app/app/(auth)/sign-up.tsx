@@ -41,6 +41,25 @@ export default function SignUp() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
+  const [resendWait, setResendWait] = useState(0);
+
+  useEffect(() => {
+    if (resendWait <= 0) return;
+    const t = setTimeout(() => setResendWait(resendWait - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendWait]);
+
+  async function resend() {
+    setResendMsg(null);
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: siteUrl() } });
+    if (error) {
+      setResendMsg(/rate limit/i.test(error.message) ? 'Trop d’envois. Réessayez dans quelques minutes.' : 'Le message n’a pas pu être renvoyé. Réessayez plus tard.');
+      return;
+    }
+    setResendMsg('Un nouveau lien a été envoyé. Pensez aux courriers indésirables.');
+    setResendWait(60);
+  }
 
   const uname = username.trim().toLowerCase();
   const score = strength(password);
@@ -76,6 +95,14 @@ export default function SignUp() {
         <Text style={type.title}>Vérifiez vos e-mails</Text>
         <Text style={[type.body, { marginTop: space.sm }]}>Un lien de confirmation a été envoyé à {email.trim()}. Ouvrez-le (pensez aux courriers indésirables) : vous serez connecté automatiquement.</Text>
         <Button label="Aller à la connexion" onPress={() => router.replace('/sign-in')} style={{ marginTop: space.xl }} />
+        <Button
+          label={resendWait > 0 ? `Renvoyer l’e-mail (${resendWait} s)` : 'Renvoyer l’e-mail'}
+          variant="secondary"
+          onPress={resend}
+          disabled={resendWait > 0}
+          style={{ marginTop: space.sm }}
+        />
+        {resendMsg ? <Text style={[type.small, { marginTop: space.sm, color: colors.muted }]}>{resendMsg}</Text> : null}
       </Screen>
     );
   }
