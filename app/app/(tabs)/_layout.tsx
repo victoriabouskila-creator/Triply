@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { Image, View, type ImageSourcePropType } from 'react-native';
 import { t } from '@/lib/i18n';
@@ -61,7 +62,12 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: 'Créer un voyage',
           tabBarLabel: () => null,
           tabBarIcon: () => (
-            <Image source={ICON.create} style={{ width: 62, height: 62, marginTop: -14 }} resizeMode="contain" />
+            <View style={{
+              width: 56, height: 56, borderRadius: 18, marginTop: -14, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: '#E0412F', shadowColor: '#E0412F', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4,
+            }}>
+              <Ionicons name="add" size={34} color="#FFFFFF" />
+            </View>
           ),
         }}
       />
