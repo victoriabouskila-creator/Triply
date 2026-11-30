@@ -30,7 +30,7 @@ export default function TabsLayout() {
           title: t.tabs.create,
           tabBarAccessibilityLabel: 'Créer un voyage',
           tabBarIcon: () => (
-            <View style={{ width: 50, height: 50, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: -18, shadowColor: colors.primary, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 4 }}>
+            <View style={{ width: 44, height: 40, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', shadowColor: colors.primary, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
               <Ionicons name="add" size={30} color="#FFFFFF" />
             </View>
           ),
