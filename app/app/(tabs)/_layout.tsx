@@ -1,44 +1,72 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import { View, type ColorValue } from 'react-native';
+import { Image, View, type ImageSourcePropType } from 'react-native';
 import { t } from '@/lib/i18n';
-import { colors, fonts } from '@/lib/theme';
+import { fonts } from '@/lib/theme';
 
-type IconName = keyof typeof Ionicons.glyphMap;
-const icon = (off: IconName, on: IconName) => ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
-  <Ionicons name={focused ? on : off} color={color as string} size={size} />
-);
+// Icônes illustrées de la maquette (assets/tabs). Le + est le bouton central.
+const ICON = {
+  home: require('../../assets/tabs/home.png') as ImageSourcePropType,
+  explore: require('../../assets/tabs/explore.png') as ImageSourcePropType,
+  create: require('../../assets/tabs/create.png') as ImageSourcePropType,
+  trips: require('../../assets/tabs/trips.png') as ImageSourcePropType,
+  profile: require('../../assets/tabs/profile.png') as ImageSourcePropType,
+};
 
-// Toujours 5 onglets. Amis, notifications et messages sont en haut de l'accueil.
+const ACTIVE = '#E0412F';
+const INACTIVE = '#15595A';
+
+function tabIcon(src: ImageSourcePropType) {
+  return ({ focused }: { focused: boolean }) => (
+    <View style={{
+      width: 60, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: focused ? '#F9DCD3' : 'transparent',
+    }}>
+      <Image source={src} style={{ width: 36, height: 36 }} resizeMode="contain" />
+    </View>
+  );
+}
+
+// Toujours 5 onglets. Amis et messages sont en haut de l'accueil.
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: '#5B6478',
-        tabBarStyle: { backgroundColor: 'rgba(255,255,255,0.97)', borderTopColor: '#EFE7DC', height: 84, paddingTop: 8 },
-        tabBarLabelStyle: { fontSize: 10.5, fontFamily: fonts.semibold },
+        tabBarActiveTintColor: ACTIVE,
+        tabBarInactiveTintColor: INACTIVE,
+        tabBarStyle: {
+          backgroundColor: '#FBF1EC',
+          borderRadius: 36,
+          borderTopWidth: 0,
+          marginHorizontal: 12,
+          marginBottom: 10,
+          height: 84,
+          paddingTop: 6,
+          shadowColor: '#7A4B3A',
+          shadowOpacity: 0.12,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 6,
+        },
+        tabBarLabelStyle: { fontSize: 12, fontFamily: fonts.bold },
         tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t.tabs.home, tabBarIcon: icon('home-outline', 'home') }} />
-      <Tabs.Screen name="explore" options={{ title: t.tabs.explore, tabBarIcon: icon('compass-outline', 'compass') }} />
+      <Tabs.Screen name="index" options={{ title: t.tabs.home, tabBarIcon: tabIcon(ICON.home) }} />
+      <Tabs.Screen name="explore" options={{ title: t.tabs.explore, tabBarIcon: tabIcon(ICON.explore) }} />
       <Tabs.Screen
         name="create"
         options={{
           title: t.tabs.create,
           tabBarAccessibilityLabel: 'Créer un voyage',
-          tabBarIcon: () => (
-            <View style={{ width: 44, height: 40, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', shadowColor: colors.primary, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
-              <Ionicons name="add" size={30} color="#FFFFFF" />
-            </View>
-          ),
           tabBarLabel: () => null,
+          tabBarIcon: () => (
+            <Image source={ICON.create} style={{ width: 62, height: 62, marginTop: -14 }} resizeMode="contain" />
+          ),
         }}
       />
-      <Tabs.Screen name="trips" options={{ title: t.tabs.trips, tabBarIcon: icon('briefcase-outline', 'briefcase') }} />
-      <Tabs.Screen name="profile" options={{ title: t.tabs.profile, tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
+      <Tabs.Screen name="trips" options={{ title: t.tabs.trips, tabBarIcon: tabIcon(ICON.trips) }} />
+      <Tabs.Screen name="profile" options={{ title: t.tabs.profile, tabBarIcon: tabIcon(ICON.profile) }} />
     </Tabs>
   );
 }
