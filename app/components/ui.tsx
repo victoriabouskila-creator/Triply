@@ -197,13 +197,36 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   );
 }
 
+const VISIBILITY_ICON: Record<Visibility, IconName> = { private: 'lock-closed-outline', friends: 'people-outline', public: 'globe-outline' };
+const VISIBILITY_TITLE: Record<Visibility, string> = { private: 'Privé', friends: 'Amis seulement', public: 'Public' };
+
 export function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v: Visibility) => void }) {
   return (
-    <View style={{ marginBottom: space.lg }}>
+    <View style={{ marginBottom: space.lg }} accessibilityRole="radiogroup">
       <Text style={[type.label, { marginBottom: space.sm }]}>Qui peut voir ce voyage ?</Text>
-      <Segmented label="Visibilité" value={value} onChange={onChange}
-        options={(['private', 'friends', 'public'] as Visibility[]).map((v) => ({ value: v, label: t.visibility[v] }))} />
-      <Text style={[type.small, { marginTop: 6 }]}>{t.visibilityHint[value]}</Text>
+      {(['private', 'friends', 'public'] as Visibility[]).map((v) => {
+        const on = v === value;
+        return (
+          <Pressable
+            key={v}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${VISIBILITY_TITLE[v]}. ${t.visibilityHint[v]}`}
+            onPress={() => onChange(v)}
+            style={{
+              flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 8, borderRadius: radius.md,
+              borderWidth: 2, borderColor: on ? colors.primary : colors.line, backgroundColor: on ? colors.coralSoft : colors.card,
+            }}
+          >
+            <Ionicons name={VISIBILITY_ICON[v]} size={22} color={on ? colors.primary : colors.muted} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{VISIBILITY_TITLE[v]}</Text>
+              <Text style={[type.small, { marginTop: 2 }]}>{t.visibilityHint[v]}</Text>
+            </View>
+            <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.primary : colors.muted} />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

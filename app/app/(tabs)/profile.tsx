@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -68,9 +69,13 @@ export default function MyProfile() {
       </View>
       {profile.bio ? <Text style={[type.body, { marginTop: space.md }]}>{profile.bio}</Text> : null}
 
+      <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, marginTop: space.md, ...shadow, shadowOpacity: 0.05 }}>
+        {stat(counts?.trips, 'Carnets')}
+      </View>
       <Pressable accessibilityRole="link" accessibilityLabel="Voir mes amis, abonnés et abonnements" onPress={() => router.push('/friends')}
-        style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, marginTop: space.md, ...shadow, shadowOpacity: 0.05 }}>
-        {stat(counts?.trips, 'Carnets')}{stat(counts?.friends, 'Amis')}{stat(counts?.followers, 'Abonnés')}{stat(counts?.following, 'Abonnements')}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: space.md, marginTop: space.sm, ...shadow, shadowOpacity: 0.05 }}>
+        {stat(counts?.friends, 'Amis')}{stat(counts?.followers, 'Abonnés')}{stat(counts?.following, 'Abonnements')}
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>
       <Button label="Modifier le profil" variant="secondary" onPress={() => router.push('/profile/edit')} style={{ marginTop: space.md }} />
 
