@@ -1,9 +1,9 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
-import { Button, Chip, EmptyState, IconButton, styles } from '@/components/ui';
+import { Button, Chip, EmptyState, styles } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { myFollowing, myFriends, pendingCount } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
@@ -54,9 +54,22 @@ export default function Home() {
         <Text accessibilityRole="header" accessibilityLabel="Triply" style={{ fontFamily: fonts.display, fontSize: 30, letterSpacing: -1, color: colors.ink }}>
           trip<Text style={{ color: colors.coral }}>ly</Text>
         </Text>
-        <View style={{ flexDirection: 'row' }}>
-          <IconButton icon="people-outline" label="Amis et communauté" onPress={() => router.push('/friends')} />
-          <IconButton icon="notifications-outline" label="Notifications" badge={pending} onPress={() => router.push('/requests')} />
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Mes amis" onPress={() => router.push('/friends')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: colors.lagoonSoft, opacity: pressed ? 0.7 : 1 })}>
+            <Text style={{ fontSize: 16 }}>👋</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.lagoonInk }}>Amis</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={pending ? `Mes messages, ${pending} nouveau${pending > 1 ? 'x' : ''}` : 'Mes messages'} onPress={() => router.push('/requests')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: colors.sunSoft, opacity: pressed ? 0.7 : 1 })}>
+            <Text style={{ fontSize: 16 }}>💌</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.sunInk }}>Mes messages</Text>
+            {pending ? (
+              <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{pending}</Text>
+              </View>
+            ) : null}
+          </Pressable>
         </View>
       </View>
       <ScrollView
