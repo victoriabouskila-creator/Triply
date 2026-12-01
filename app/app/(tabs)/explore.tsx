@@ -1,24 +1,62 @@
 import { Link, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useCountries } from '@/components/CountryPicker';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
-import { Avatar, Button, EmptyState, Field, Screen } from '@/components/ui';
+import { Avatar, Button, Chip, EmptyState, Field, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { colors, HIT, space, type } from '@/lib/theme';
-import type { Profile, Trip } from '@/lib/types';
+import type { Continent, Profile, Trip } from '@/lib/types';
 
-// Phase 1 : recherche de voyageurs + voyages publics par destination.
-// Les voyages des amis sont affichés sans recherche ; la RLS ne renvoie que ceux auxquels l'utilisateur a accès.
-// Phase 7 : filtres (continent, budget, type…), « Les adresses de mes amis », collections éditoriales.
+// Voyages affichés dans Explorer : le même select que partout, plus les voyageurs (type de groupe).
+const EXPLORE_SELECT = `${TRIP_SELECT}, travelers`;
+
+const CONTINENTS: Continent[] = ['europe', 'asia', 'africa', 'north_america', 'south_america', 'oceania', 'antarctica'];
+const GROUP_TYPES: { value: string; label: string }[] = [
+  { value: 'solo', label: 'Seul·e' },
+  { value: 'couple', label: 'En couple' },
+  { value: 'friends', label: 'Entre amis' },
+  { value: 'family', label: 'En famille' },
+  { value: 'other', label: 'Autre' },
+];
+
+interface FriendAddress {
+  id: string;
+  comment: string | null;
+  created_at: string;
+  author: { id: string; display_name: string; avatar_path: string | null } | null;
+  place: { id: string; name: string; address: string | null; category: string | null; verified_at: string | null } | null;
+  source: { id: string; title: string } | null;
+}
+
+// Explorer : recherche de voyageurs et de voyages, filtres (continent, type de groupe), et « Les adresses de mes amis ».
+// La RLS ne renvoie que ce à quoi l'utilisateur a droit ; les filtres ne sont qu'un affichage.
 export default function Explore() {
   const { session } = useAuth();
   const me = session?.user.id;
   const router = useRouter();
+  const countries = useCountries();
   const [q, setQ] = useState('');
   const [people, setPeople] = useState<Profile[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [friendTrips, setFriendTrips] = useState<Trip[]>([]);
+  const [addresses, setAddresses] = useState<FriendAddress[]>([]);
+  const [continent, setContinent] = useState<Continent | null>(null);
+  const [groupType, setGroupType] = useState<string | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
+
+  const continentByCode = useMemo(() => new Map(countries.map((c) => [c.code, c.continent])), [countries]);
+
+  // Continents d'un voyage, calculés à partir de ses étapes.
+  const continentsOf = (tr: Trip) => new Set((tr.trip_stops ?? []).map((s) => continentByCode.get(s.country_code)).filter(Boolean) as Continent[]);
+
+  function keepTrip(tr: Trip) {
+    if (continent && !continentsOf(tr).has(continent)) return false;
+    if (groupType && (tr as Trip & { travelers?: { type?: string } }).travelers?.type !== groupType) return false;
+    return true;
+  }
 
   useEffect(() => {
     if (!me) return;
@@ -28,10 +66,16 @@ export default function Explore() {
         .eq('status', 'accepted').or(`requester_id.eq.${me},addressee_id.eq.${me}`);
       const friendIds = ((rows ?? []) as { requester_id: string; addressee_id: string }[])
         .map((r) => (r.requester_id === me ? r.addressee_id : r.requester_id));
-      if (!friendIds.length) { if (active) setFriendTrips([]); return; }
-      const t = await supabase.from('trips').select(TRIP_SELECT).in('owner_id', friendIds)
-        .neq('status', 'draft').order('updated_at', { ascending: false }).limit(30);
-      if (active) setFriendTrips((t.data as unknown as Trip[]) ?? []);
+      if (!friendIds.length) { if (active) { setFriendTrips([]); setAddresses([]); } return; }
+      const [tr, ad] = await Promise.all([
+        supabase.from('trips').select(EXPLORE_SELECT).in('owner_id', friendIds).neq('status', 'draft').order('updated_at', { ascending: false }).limit(30),
+        supabase.from('recommendations')
+          .select('id, comment, created_at, author:profiles!recommendations_author_id_fkey(id, display_name, avatar_path), place:places!recommendations_place_id_fkey(id, name, address, category, verified_at), source:trips!recommendations_source_trip_id_fkey(id, title)')
+          .in('author_id', friendIds).order('created_at', { ascending: false }).limit(60),
+      ]);
+      if (!active) return;
+      setFriendTrips((tr.data as unknown as Trip[]) ?? []);
+      setAddresses((ad.data as unknown as FriendAddress[]) ?? []);
     })();
     return () => { active = false; };
   }, [me]);
@@ -48,18 +92,37 @@ export default function Explore() {
       setPeople((p.data as Profile[]) ?? []);
       const ids = [...new Set(((s.data as { trip_id: string }[]) ?? []).map((x) => x.trip_id))];
       if (ids.length) {
-        const t = await supabase.from('trips').select(TRIP_SELECT).in('id', ids).neq('status', 'draft').limit(20);
-        setTrips((t.data as unknown as Trip[]) ?? []);
+        const r = await supabase.from('trips').select(EXPLORE_SELECT).in('id', ids).neq('status', 'draft').limit(20);
+        setTrips((r.data as unknown as Trip[]) ?? []);
       } else setTrips([]);
     }, 300);
     return () => clearTimeout(h);
   }, [q]);
 
+  const searching = q.trim().length >= 2;
+  const shownFriendTrips = friendTrips.filter(keepTrip);
+  const shownSearchTrips = trips.filter(keepTrip);
+  const categories = [...new Set(addresses.map((a) => a.place?.category).filter(Boolean) as string[])];
+  const shownAddresses = addresses.filter((a) => !category || a.place?.category === category);
+
   return (
     <Screen title="Explorer">
       <Button label="Mes idées ♡" variant="secondary" onPress={() => router.push('/ideas')} />
       <Field label="Rechercher" value={q} onChangeText={setQ} placeholder="Une ville, un pays, un ami…" autoCapitalize="none" returnKeyType="search" />
-      {q.trim().length >= 2 && !people.length && !trips.length ? (
+
+      <Text style={[type.label, { marginTop: space.sm }]}>Continent</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: space.sm }}>
+        <Chip label="Tous" selected={!continent} onPress={() => setContinent(null)} />
+        {CONTINENTS.map((c) => <Chip key={c} label={t.continents[c]} selected={continent === c} onPress={() => setContinent(c)} />)}
+      </ScrollView>
+
+      <Text style={type.label}>Type de voyage</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: space.sm }}>
+        <Chip label="Tous" selected={!groupType} onPress={() => setGroupType(null)} />
+        {GROUP_TYPES.map((g) => <Chip key={g.value} label={g.label} selected={groupType === g.value} onPress={() => setGroupType(g.value)} />)}
+      </ScrollView>
+
+      {searching && !people.length && !trips.length ? (
         <EmptyState title="Aucun résultat" text="Essayez un autre nom de ville ou d’utilisateur." />
       ) : null}
 
@@ -76,13 +139,41 @@ export default function Explore() {
         </Link>
       ))}
 
-      {trips.length ? <Text style={[type.h2, { marginVertical: space.md }]}>Voyages</Text> : null}
-      {trips.map((t) => <TripCard key={t.id} trip={t} showOwner />)}
+      {searching && shownSearchTrips.length ? <Text style={[type.h2, { marginVertical: space.md }]}>Voyages</Text> : null}
+      {searching ? shownSearchTrips.map((tr) => <TripCard key={tr.id} trip={tr} showOwner />) : null}
 
-      {q.trim().length < 2 && friendTrips.length ? (
+      {!searching && addresses.length ? (
+        <>
+          <Text style={[type.h2, { marginTop: space.md }]}>Les adresses de mes amis</Text>
+          {categories.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: space.sm }}>
+              <Chip label="Tous" selected={!category} onPress={() => setCategory(null)} />
+              {categories.map((c) => <Chip key={c} label={c} selected={category === c} onPress={() => setCategory(c)} />)}
+            </ScrollView>
+          ) : null}
+          {shownAddresses.map((a) => (
+            <View key={a.id} style={{ paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+              <Text style={type.label}>{a.place?.name ?? 'Lieu'}</Text>
+              {a.place?.address ? <Text style={type.small}>{a.place.address}</Text> : null}
+              {a.place?.category ? <Text style={type.small}>{a.place.category}</Text> : null}
+              <Text style={[type.small, { marginTop: 2 }]}>
+                Recommandé par {a.author?.display_name ?? 'un ami'}{a.source ? ' · ' : ''}
+                {a.source ? <Text onPress={() => router.push(`/trip/${a.source!.id}`)} style={{ color: colors.primary }}>{a.source.title}</Text> : null}
+              </Text>
+              {a.comment ? <Text style={[type.small, { marginTop: 2 }]}>{a.comment}</Text> : null}
+              {a.place && !a.place.verified_at ? <Text style={[type.small, { color: colors.muted, marginTop: 2 }]}>Adresse non vérifiée</Text> : null}
+            </View>
+          ))}
+        </>
+      ) : null}
+
+      {!searching && shownFriendTrips.length ? (
         <Text style={[type.h2, { marginVertical: space.md }]}>Les voyages de mes amis</Text>
       ) : null}
-      {q.trim().length < 2 ? friendTrips.map((t) => <TripCard key={t.id} trip={t} showOwner />) : null}
+      {!searching ? shownFriendTrips.map((tr) => <TripCard key={tr.id} trip={tr} showOwner />) : null}
+      {!searching && (continent || groupType) && !shownFriendTrips.length ? (
+        <EmptyState title="Aucun voyage dans ce filtre" text="Essayez un autre continent ou un autre type de voyage." />
+      ) : null}
     </Screen>
   );
 }
