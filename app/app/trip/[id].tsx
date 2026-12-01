@@ -1,10 +1,10 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Platform, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Platform, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
 import { Scene, Shade } from '@/components/Scene';
 import { TRIP_SELECT, tripScene } from '@/components/TripCard';
-import { TripMap, type MapPoint } from '@/components/TripMap';
+import { MODE_STYLE, TripMap, type Leg, type MapPoint } from '@/components/TripMap';
 import { ideasFor } from '@/lib/ideas';
 import { Avatar, Button, Card, Certified, Chip, EmptyState, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -45,7 +45,8 @@ export default function TripDetail() {
   const [newTitle, setNewTitle] = useState('');
   const [newSlot, setNewSlot] = useState<Slot>('morning');
   const [newPlace, setNewPlace] = useState('');
-  const [mapDay, setMapDay] = useState<string>('all');
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [showRoad, setShowRoad] = useState(false);
   const [ideaDay, setIdeaDay] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
 
@@ -144,18 +145,49 @@ export default function TripDetail() {
   // Points de la carte : tous les jours, ou un jour choisi. Un road trip affiche ses étapes.
   const slotRank = (s: Slot) => SLOTS.findIndex((x) => x.value === s);
   const dayRank = (dayId: string) => days.find((d) => d.id === dayId)?.day_index ?? 0;
-  const located = activities
-    .filter((a) => a.places?.lat != null && a.places?.lng != null)
-    .sort((a, b) => dayRank(a.day_id) - dayRank(b.day_id) || slotRank(a.slot) - slotRank(b.slot) || a.position - b.position);
-  const stopPoints: MapPoint[] = (trip?.trip_stops ?? [])
-    .filter((s) => s.lat != null && s.lng != null)
-    .sort((a, b) => a.position - b.position)
-    .map((s) => ({ key: s.id, lat: s.lat as number, lng: s.lng as number, label: s.label }));
-  const dayPoints: MapPoint[] = located
-    .filter((a) => mapDay === 'all' || a.day_id === mapDay)
-    .map((a) => ({ key: a.id, lat: a.places!.lat as number, lng: a.places!.lng as number, label: `${a.title} — ${a.places!.name}` }));
+  const stops = (trip?.trip_stops ?? []).slice().sort((a, b) => a.position - b.position);
   const isRoadTrip = (trip?.trip_stops?.length ?? 0) > 1;
-  const mapPoints = mapDay === 'all' && isRoadTrip && stopPoints.length > 1 ? stopPoints : dayPoints;
+  const currentDay = days.find((d) => d.id === (selectedDay ?? days[0]?.id)) ?? null;
+  // Activités du jour, dans l'ordre affiché : matin, déjeuner, après-midi, dîner, soirée.
+  const dayActs = activities
+    .filter((a) => a.day_id === currentDay?.id)
+    .sort((a, b) => slotRank(a.slot) - slotRank(b.slot) || a.position - b.position);
+  // Le numéro d'une activité est le même sur la liste et sur la carte.
+  const dayPoints: MapPoint[] = dayActs
+    .map((a, i) => ({ a, n: i + 1 }))
+    .filter(({ a }) => a.places?.lat != null && a.places?.lng != null)
+    .map(({ a, n }) => ({ key: a.id, lat: a.places!.lat as number, lng: a.places!.lng as number, label: `${a.title} — ${a.places!.name}`, n }));
+  const stopPoints: MapPoint[] = stops
+    .filter((s) => s.lat != null && s.lng != null)
+    .map((s, i) => ({ key: s.id, lat: s.lat as number, lng: s.lng as number, label: s.label, n: i + 1 }));
+  // Trajets du road trip : un segment par paire d'étapes, avec le moyen de transport choisi.
+  const legs: Leg[] = stops.slice(0, -1).flatMap((s, i) => {
+    const next = stops[i + 1];
+    if (s.lat == null || s.lng == null || next.lat == null || next.lng == null) return [];
+    return [{ lat1: s.lat, lng1: s.lng, lat2: next.lat, lng2: next.lng, mode: s.transport_to_next ?? null }];
+  });
+
+  // Réordonner : on échange la place (moment de la journée et rang) avec la voisine.
+  async function moveActivity(a: Activity, dir: -1 | 1) {
+    const i = dayActs.findIndex((x) => x.id === a.id);
+    const n = dayActs[i + dir];
+    if (!n) return;
+    setError(null);
+    const [r1, r2] = await Promise.all([
+      supabase.from('activities').update({ slot: n.slot, position: n.position }).eq('id', a.id),
+      supabase.from('activities').update({ slot: a.slot, position: a.position }).eq('id', n.id),
+    ]);
+    if (r1.error || r2.error) { setError((r1.error ?? r2.error)!.message); return; }
+    setActivities((list) => list.map((x) =>
+      x.id === a.id ? { ...x, slot: n.slot, position: n.position } : x.id === n.id ? { ...x, slot: a.slot, position: a.position } : x));
+  }
+
+  function openInMaps(lat: number, lng: number, name: string) {
+    const url = Platform.OS === 'ios'
+      ? `http://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(name)}`
+      : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    Linking.openURL(url);
+  }
 
   async function removeActivity(activityId: string) {
     setError(null);
@@ -200,7 +232,6 @@ export default function TripDetail() {
   }
   if (!trip) return <Screen header={<BackHeader />}><Text style={type.small}>Chargement…</Text></Screen>;
 
-  const stops = (trip.trip_stops ?? []).slice().sort((a, b) => a.position - b.position);
 
   return (
     <Screen header={<BackHeader title={trip.title} fallback="/trips" />}>
@@ -271,78 +302,90 @@ export default function TripDetail() {
       </Card>
 
       <Card>
-        <Text style={type.label}>Carte</Text>
+        <Text style={type.label}>Jours et carte</Text>
         {days.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space.sm }}>
-            <Chip label="Tout le voyage" selected={mapDay === 'all'} onPress={() => setMapDay('all')} />
             {days.map((d) => (
-              <Chip key={d.id} label={`Jour ${d.day_index}`} selected={mapDay === d.id} onPress={() => setMapDay(d.id)} />
+              <Chip key={d.id} label={`Jour ${d.day_index}`} selected={currentDay?.id === d.id} onPress={() => setSelectedDay(d.id)} />
             ))}
           </View>
         ) : null}
-        <TripMap
-          points={mapPoints}
-          connect
-          emptyText="Ajoutez un lieu (ville ou adresse) à une activité : il apparaîtra ici sur la carte."
-        />
+        {isRoadTrip ? (
+          <Button label="🗺️ Voir tout le road trip" variant="secondary" onPress={() => setShowRoad(true)} />
+        ) : null}
+        <View style={{ marginTop: space.sm }}>
+          <TripMap
+            points={dayPoints}
+            emptyText="Ajoutez un lieu (ville ou adresse) à une activité : il apparaîtra ici sur la carte."
+          />
+        </View>
       </Card>
 
       <Card>
-        <Text style={type.label}>Programme</Text>
+        <Text style={type.label}>{currentDay ? `Jour ${currentDay.day_index}${stops.find((s) => s.id === currentDay.stop_id) ? ` — ${stops.find((s) => s.id === currentDay.stop_id)!.label}` : ''}` : 'Programme'}</Text>
         {isOwner && days.length > 0 && activities.length === 0 ? (
-          <View style={{ gap: space.sm, marginBottom: space.md }}>
+          <View style={{ gap: space.sm, marginTop: space.sm, marginBottom: space.md }}>
             <Button label={generating ? 'Génération en cours…' : 'Proposer un programme avec l’IA'} onPress={generateProgram} />
             <Text style={type.small}>Propositions à vérifier : horaires, disponibilités et prix ne sont pas garantis.</Text>
           </View>
         ) : null}
         {error ? <ErrorText>{error}</ErrorText> : null}
-        {days.length ? days.map((d) => {
-          const dayActs = activities.filter((x) => x.day_id === d.id);
-          const stopLabel = stops.find((s) => s.id === d.stop_id)?.label;
-          return (
-            <View key={d.id} style={{ marginTop: space.md }}>
-              <Text style={[type.label, { color: colors.coralInk }]}>
-                Jour {d.day_index}{stopLabel ? ` — ${stopLabel}` : ''}{d.date ? ` — ${new Date(d.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}
-              </Text>
-              {dayActs.length ? SLOTS.map((slot) => {
-                const items = dayActs.filter((x) => x.slot === slot.value);
-                if (!items.length) return null;
-                return (
-                  <View key={slot.value} style={{ marginTop: 6 }}>
-                    <Text style={[type.small, { fontFamily: fonts.bold }]}>{slot.label}</Text>
-                    {items.map((x) => (
-                      <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
-                        <Text style={[type.body, { flex: 1 }]}>• {x.title}{x.places?.name ? ` — ${x.places.name}` : ''}</Text>
-                        {isOwner ? (
-                          <Button label="Retirer" variant="ghost" small onPress={() => removeActivity(x.id)} />
-                        ) : null}
-                      </View>
-                    ))}
+        {currentDay ? (
+          <View style={{ marginTop: space.sm }}>
+            {dayActs.length ? dayActs.map((x, i) => (
+              <View key={x.id} style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.line }}>
+                <Text style={[type.small, { fontFamily: fonts.bold }]}>{SLOTS.find((s) => s.value === x.slot)?.label}</Text>
+                <Text style={[type.body, { marginTop: 2 }]}>{i + 1}. {x.title}{x.places?.name ? ` — ${x.places.name}` : ''}</Text>
+                {x.places?.lat != null && x.places?.lng != null ? (
+                  <View style={{ flexDirection: 'row', gap: space.sm, marginTop: 4 }}>
+                    <Button label="Google Maps" variant="ghost" small onPress={() => openInMaps(x.places!.lat as number, x.places!.lng as number, x.places!.name)} />
+                    <Button label="Apple Maps" variant="ghost" small onPress={() => openInMaps(x.places!.lat as number, x.places!.lng as number, x.places!.name)} />
                   </View>
-                );
-              }) : <Text style={[type.small, { marginTop: 4 }]}>Aucune activité pour ce jour.</Text>}
+                ) : null}
+                {isOwner ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: 4 }}>
+                    <Button label="Monter" variant="ghost" small onPress={() => moveActivity(x, -1)} disabled={i === 0} />
+                    <Button label="Descendre" variant="ghost" small onPress={() => moveActivity(x, 1)} disabled={i === dayActs.length - 1} />
+                    <Button label="Supprimer" variant="ghost" small onPress={() => removeActivity(x.id)} />
+                  </View>
+                ) : null}
+              </View>
+            )) : <Text style={[type.small, { marginTop: 4 }]}>Aucune activité pour ce jour.</Text>}
 
-              {isOwner && addingDay !== d.id ? (
-                <Button label="Ajouter une activité" icon="add" variant="secondary" small onPress={() => { setAddingDay(d.id); setNewTitle(''); setError(null); }} />
-              ) : null}
-              {isOwner && addingDay === d.id ? (
-                <View style={{ marginTop: space.sm }}>
-                  <Field label="Activité" value={newTitle} onChangeText={setNewTitle} placeholder="Visite du Colisée" />
-                  <Field label="Lieu (ville ou adresse, facultatif)" hint="Sert à placer l’activité sur la carte" value={newPlace} onChangeText={setNewPlace} placeholder="Piazza del Colosseo, Rome" />
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: space.sm }}>
-                    {SLOTS.map((s) => (
-                      <Chip key={s.value} label={s.label} selected={newSlot === s.value} onPress={() => setNewSlot(s.value)} />
-                    ))}
-                  </View>
-                  <Button label="Ajouter" onPress={() => addActivity(d.id)} />
-                  <Button label="Annuler" variant="ghost" onPress={() => setAddingDay(null)} />
+            {isOwner && addingDay !== currentDay.id ? (
+              <Button label="Ajouter une activité" icon="add" variant="secondary" small onPress={() => { setAddingDay(currentDay.id); setNewTitle(''); setError(null); }} />
+            ) : null}
+            {isOwner && addingDay === currentDay.id ? (
+              <View style={{ marginTop: space.sm }}>
+                <Field label="Activité" value={newTitle} onChangeText={setNewTitle} placeholder="Visite du Colisée" />
+                <Field label="Lieu (ville ou adresse, facultatif)" hint="Sert à placer l’activité sur la carte" value={newPlace} onChangeText={setNewPlace} placeholder="Piazza del Colosseo, Rome" />
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: space.sm }}>
+                  {SLOTS.map((s) => (
+                    <Chip key={s.value} label={s.label} selected={newSlot === s.value} onPress={() => setNewSlot(s.value)} />
+                  ))}
                 </View>
-              ) : null}
-            </View>
-          );
-        }) : <Text style={type.small}>Les journées apparaîtront une fois les dates fixées.</Text>}
-        <Text style={[type.small, { marginTop: space.md }]}>Vous ajoutez vos activités à la main. La suggestion par l’IA viendra ensuite.</Text>
+                <Button label="Ajouter" onPress={() => addActivity(currentDay.id)} />
+                <Button label="Annuler" variant="ghost" onPress={() => setAddingDay(null)} />
+              </View>
+            ) : null}
+          </View>
+        ) : <Text style={type.small}>Les journées apparaîtront une fois les dates fixées.</Text>}
       </Card>
+
+      <Modal visible={showRoad} animationType="slide" onRequestClose={() => setShowRoad(false)}>
+        <View style={{ flex: 1, padding: space.lg, paddingTop: 56, backgroundColor: colors.bg }}>
+          <Button label="Fermer" variant="secondary" onPress={() => setShowRoad(false)} />
+          <Text style={[type.h2, { marginVertical: space.md }]}>Tout le road trip</Text>
+          <TripMap points={stopPoints} legs={legs} height={520} emptyText="Ajoutez des villes à vos étapes pour voir le trajet." />
+          <View style={{ marginTop: space.md, gap: 6 }}>
+            {legs.map((l, i) => (
+              <Text key={i} style={type.small}>
+                Étape {i + 1} → {i + 2} : {l.mode ? `${MODE_STYLE[l.mode]?.emoji ?? ''} ${MODE_STYLE[l.mode]?.label ?? l.mode}` : 'moyen non précisé'}
+              </Text>
+            ))}
+          </View>
+        </View>
+      </Modal>
 
       {isOwner ? (
         <>

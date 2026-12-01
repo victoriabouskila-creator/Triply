@@ -30,6 +30,7 @@ export interface TripStop {
   lng?: number | null;
   arrive_on: string | null;
   leave_on: string | null;
+  transport_to_next?: 'plane' | 'car' | 'train' | 'bus' | 'boat' | 'walk' | null;
 }
 
 export interface Trip {

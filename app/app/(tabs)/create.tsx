@@ -16,7 +16,12 @@ import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
 import type { Country, Visibility } from '@/lib/types';
 
-interface StopDraft { label: string; country: Country | null }
+type Transport = 'plane' | 'car' | 'train' | 'bus' | 'boat' | 'walk';
+const TRANSPORTS: { value: Transport; label: string }[] = [
+  { value: 'plane', label: '✈️ Avion' }, { value: 'car', label: '🚗 Voiture' }, { value: 'train', label: '🚆 Train' },
+  { value: 'bus', label: '🚌 Bus' }, { value: 'boat', label: '⛴️ Bateau' }, { value: 'walk', label: '🚶 À pied' },
+];
+interface StopDraft { label: string; country: Country | null; transport?: Transport | null }
 type Kind = 'future' | 'past';
 
 const splitList = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
@@ -290,6 +295,7 @@ export default function Create() {
       stops.map((s, i) => ({
         trip_id: trip.id, position: i + 1, label: s.label.trim(), country_code: s.country!.code,
         lat: geo[i]?.lat ?? null, lng: geo[i]?.lng ?? null,
+        transport_to_next: i < stops.length - 1 ? (s.transport ?? null) : null,
       })),
     );
     let e3 = null;
@@ -391,6 +397,16 @@ export default function Create() {
                   <Ionicons name="flag-outline" size={18} color={st.country ? colors.ink : colors.lagoonDark} />
                   <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: st.country ? colors.ink : colors.lagoonDark }}>{st.country ? `Pays : ${st.country.name_fr}` : 'Choisir le pays'}</Text>
                 </Pressable>
+                {answers.roadTrip === true && i < stops.length - 1 ? (
+                  <>
+                    <Text style={[type.small, { marginTop: space.sm }]}>Comment aller à l’étape suivante ?</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space.xs }}>
+                      {TRANSPORTS.map((t) => (
+                        <Chip key={t.value} label={t.label} selected={st.transport === t.value} onPress={() => setStop(i, { transport: t.value })} />
+                      ))}
+                    </View>
+                  </>
+                ) : null}
                 {stops.length > 1 ? <Button label="Retirer cette étape" variant="ghost" small onPress={() => setStops(stops.filter((_, j) => j !== i))} /> : null}
               </Card>
             ))}
