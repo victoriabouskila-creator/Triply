@@ -33,7 +33,7 @@ function tabIcon(name: IconName) {
     <Image
       source={TAB_IMAGES[name]}
       accessibilityIgnoresInvertColors
-      style={{ width: 32, height: 32 }}
+      style={{ width: 32, height: 32, opacity: 1 }}
       resizeMode="contain"
     />
   );
@@ -60,7 +60,8 @@ function TabButton({ onPress, onLongPress, accessibilityState, accessibilityLabe
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
-      style={[style, { alignItems: 'center', justifyContent: 'center' }]}
+      style={[style, { alignItems: 'center', justifyContent: 'center', opacity: 1 }]}
+      android_ripple={null}
     >
       <View
         style={{
@@ -71,6 +72,7 @@ function TabButton({ onPress, onLongPress, accessibilityState, accessibilityLabe
           paddingVertical: 4,
           borderRadius: 22,
           backgroundColor: selected ? '#F8DCD2' : 'transparent',
+          opacity: 1,
         }}
       >
         {children}
