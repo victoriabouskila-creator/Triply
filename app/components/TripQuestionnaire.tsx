@@ -26,6 +26,7 @@ export interface TripAnswers {
   avoid: string;
   restrictions: string;
   friendTripIds: string[];
+  roadTrip: boolean | null;
 }
 
 export const EMPTY_ANSWERS: TripAnswers = {
@@ -33,7 +34,7 @@ export const EMPTY_ANSWERS: TripAnswers = {
   budgetAmount: '', budgetPer: null, budgetFlexible: null, included: [],
   interests: [], interestsOther: '', pace: null,
   trending: null, trendingOther: '', mustDo: '', avoid: '',
-  restrictions: '', friendTripIds: [],
+  restrictions: '', friendTripIds: [], roadTrip: null,
 };
 
 interface FriendTrip { id: string; title: string; owner_id: string }
@@ -120,7 +121,8 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // Questionnaire unique, en un seul écran, pour ne pas multiplier les étapes.
-export function TripQuestionnaire({ value, onChange }: { value: TripAnswers; onChange: (v: TripAnswers) => void }) {
+export function TripQuestionnaire({ value, onChange, section = 'all' }: { value: TripAnswers; onChange: (v: TripAnswers) => void; section?: 'general' | 'prefs' | 'all' }) {
+  const show = (s: 'general' | 'prefs') => section === 'all' || section === s;
   const set = (patch: Partial<TripAnswers>) => onChange({ ...value, ...patch });
   const isFamily = value.travelerType === 'family';
 
@@ -130,7 +132,7 @@ export function TripQuestionnaire({ value, onChange }: { value: TripAnswers; onC
 
   return (
     <>
-      <Card>
+      {show('general') && (<Card>
         <Group label="Qui voyage ?">
           {TRAVELERS.map((o) => (
             <Chip key={o.value} label={o.label} selected={value.travelerType === o.value}
@@ -149,9 +151,9 @@ export function TripQuestionnaire({ value, onChange }: { value: TripAnswers; onC
           <Field label="Âges des enfants (facultatif)" hint="Ex. 4, 9" value={value.childAges} onChangeText={(v) => set({ childAges: v })} />
         ) : null}
         <Field label="Besoins particuliers (facultatif)" hint="Accessibilité, régime, rythme de sommeil…" value={value.needs} onChangeText={(v) => set({ needs: v })} />
-      </Card>
+      </Card>)}
 
-      <Card>
+      {show('general') && (<Card>
         <Group label="Budget">
           {[{ v: 'total', l: 'Total' }, { v: 'person', l: 'Par personne' }].map((o) => (
             <Chip key={o.v} label={o.l} selected={value.budgetPer === o.v} onPress={() => set({ budgetPer: o.v as 'total' | 'person' })} />
@@ -167,9 +169,9 @@ export function TripQuestionnaire({ value, onChange }: { value: TripAnswers; onC
             <Chip key={o.value} label={o.label} selected={value.included.includes(o.value)} onPress={() => set({ included: toggle(value.included, o.value) })} />
           ))}
         </Group>
-      </Card>
+      </Card>)}
 
-      <Card>
+      {show('prefs') && (<Card>
         <Group label="Préférences (plusieurs choix possibles)">
           {INTERESTS.map((i) => (
             <Chip key={i} label={i} selected={value.interests.includes(i)} onPress={() => set({ interests: toggle(value.interests, i) })} />
@@ -192,23 +194,23 @@ export function TripQuestionnaire({ value, onChange }: { value: TripAnswers; onC
         {value.trending === 'other' ? (
           <Field label="Précisez" value={value.trendingOther} onChangeText={(v) => set({ trendingOther: v })} />
         ) : null}
-      </Card>
+      </Card>)}
 
-      <Card>
+      {show('prefs') && (<Card>
         <Field label="Y a-t-il quelque chose que vous souhaitez absolument faire pendant ce voyage ?" hint="Plusieurs souhaits possibles, séparés par des virgules"
           value={value.mustDo} onChangeText={(v) => set({ mustDo: v })} multiline />
         <Field label="Des activités à éviter ?" value={value.avoid} onChangeText={(v) => set({ avoid: v })} />
-      </Card>
+      </Card>)}
 
-      <Card>
+      {show('prefs') && (<Card>
         <Field label="Restrictions (facultatif)" hint="Quartier ou type d’hôtel, régime alimentaire, lieux à éviter…"
           value={value.restrictions} onChangeText={(v) => set({ restrictions: v })} multiline />
-      </Card>
+      </Card>)}
 
-      <Card>
+      {show('prefs') && (<Card>
         <Text style={[type.label, { marginBottom: space.sm }]}>Inspirez-vous de vos idées (voyages rangés dans Mes idées)</Text>
         <FriendInspiration value={value} onChange={onChange} />
-      </Card>
+      </Card>)}
     </>
   );
 }

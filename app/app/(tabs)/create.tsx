@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CountryPicker } from '@/components/CountryPicker';
 import { EMPTY_ANSWERS, TripQuestionnaire, type TripAnswers } from '@/components/TripQuestionnaire';
@@ -9,7 +9,7 @@ import { Scene } from '@/components/Scene';
 import type { SceneKey } from '@/lib/scenes';
 import { CalendarField } from '@/components/CalendarField';
 import { geocode } from '@/lib/mapbox';
-import { Button, Card, ErrorText, Field, Screen, Segmented, VisibilityPicker } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, Screen, Segmented, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
@@ -46,6 +46,7 @@ function answersPayload(a: TripAnswers) {
       must_do: splitList(a.mustDo), avoid: splitList(a.avoid),
       restrictions: a.restrictions.trim() || null,
       friend_trip_ids: a.friendTripIds,
+      road_trip: a.roadTrip,
     },
   };
 }
@@ -83,6 +84,32 @@ function PathCard({ scene, badge, badgeColor, title, text, tags, onPress }: {
   );
 }
 
+// Idées tirées des étapes des voyages visibles par l'utilisateur (RLS) : les plus fréquentes d'abord.
+function CommunityIdeas({ onPick }: { onPick: (label: string, code: string) => void }) {
+  const [ideas, setIdeas] = useState<{ label: string; code: string; n: number }[]>([]);
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.from('trip_stops').select('label, country_code').limit(500);
+      const count = new Map<string, { label: string; code: string; n: number }>();
+      for (const r of (data ?? []) as { label: string; country_code: string }[]) {
+        const key = `${r.label.trim().toLowerCase()}|${r.country_code}`;
+        const cur = count.get(key);
+        if (cur) cur.n += 1; else count.set(key, { label: r.label.trim(), code: r.country_code, n: 1 });
+      }
+      setIdeas([...count.values()].sort((a, b) => b.n - a.n).slice(0, 8));
+    })();
+  }, []);
+  if (!ideas.length) return null;
+  return (
+    <Card>
+      <Text style={[type.label, { marginBottom: space.sm }]}>Pas encore d’idée ? Ces destinations sont populaires sur Triply</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {ideas.map((i) => <Chip key={`${i.label}-${i.code}`} label={i.label} onPress={() => onPick(i.label, i.code)} />)}
+      </View>
+    </Card>
+  );
+}
+
 // Deux parcours : organiser un prochain voyage, ou raconter un voyage réalisé.
 // Phase 1 : saisie manuelle des étapes. L'IA (questionnaire, récit vocal) arrive en phase 2.
 export default function Create() {
@@ -101,13 +128,13 @@ export default function Create() {
   const [flexDays, setFlexDays] = useState('');
   const [flexPeriod, setFlexPeriod] = useState('');
   const [answers, setAnswers] = useState<TripAnswers>(EMPTY_ANSWERS);
-  const [step, setStep] = useState<'form' | 'questions'>('form');
+  const [wizard, setWizard] = useState<'general' | 'destinations' | 'prefs'>('general');
 
   const setStop = (i: number, patch: Partial<StopDraft>) => setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
-  function validate(): string | null {
+  function validate(generalOnly = false): string | null {
     if (!title.trim()) return 'Donnez un nom à votre voyage.';
-    if (stops.some((s) => !s.label.trim() || !s.country)) return 'Chaque étape doit avoir une ville ou région et un pays.';
+    if (!generalOnly && stops.some((s) => !s.label.trim() || !s.country)) return 'Chaque étape doit avoir une ville ou région et un pays.';
     if (dateMode === 'fixed') {
       if ((start && !isDate(start)) || (end && !isDate(end))) return 'Dates invalides.';
       if (start && end && end < start) return 'La date de retour doit suivre la date de départ.';
@@ -158,26 +185,111 @@ export default function Create() {
     setSaving(false);
     setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd(''); setKind(null);
     setDateMode('fixed'); setFlexDays(''); setFlexPeriod('');
-    setAnswers(EMPTY_ANSWERS); setStep('form');
+    setAnswers(EMPTY_ANSWERS); setWizard('general');
     router.push(`/trip/${trip.id}`);
   }
 
-  // Passe au questionnaire après les infos de base (même validation).
-  function next() {
-    const v = validate();
-    if (v) { setError(v); return; }
-    setError(null);
-    setStep('questions');
+  // Validation d'une page du parcours « voyage à venir ».
+  function nextPage() {
+    if (wizard === 'general') {
+      if (!title.trim()) { setError('Donnez un nom à votre voyage.'); return; }
+      const v = validate(true);
+      if (v) { setError(v); return; }
+      setError(null); setWizard('destinations');
+    } else if (wizard === 'destinations') {
+      if (stops.some((x) => !x.label.trim() || !x.country)) { setError('Chaque étape doit avoir une ville ou région et un pays.'); return; }
+      setError(null); setWizard('prefs');
+    }
   }
 
-  if (kind === 'future' && step === 'questions') {
+  // Ajoute une idée de la communauté comme première étape (le pays est pris dans la base).
+  async function pickIdea(label: string, code: string) {
+    const { data } = await supabase.from('countries').select('code, name_fr, continent').eq('code', code).maybeSingle();
+    setStops([{ label, country: (data as Country) ?? null }]);
+    setError(null);
+  }
+
+  function setRoadTrip(v: boolean) {
+    setAnswers((a) => ({ ...a, roadTrip: v }));
+    if (!v) setStops((st) => st.slice(0, 1));
+  }
+
+  const DatesBlock = (
+    <>
+        <Segmented label="Type de dates" value={dateMode}
+          options={[{ value: 'fixed', label: 'Dates précises' }, { value: 'flex', label: 'Je suis flexible' }]}
+          onChange={setDateMode} />
+        <View style={{ marginTop: space.md }} />
+        {dateMode === 'fixed' ? (
+          <>
+            <CalendarField label="Départ" value={start} onChange={(v) => { setStart(v); if (end && v && end < v) setEnd(''); }} />
+            <CalendarField label="Retour" value={end} onChange={setEnd} minDate={start || undefined} />
+          </>
+        ) : (
+          <>
+            <Field label="Nombre de jours" value={flexDays} onChangeText={(v) => setFlexDays(v.replace(/\D/g, ''))} keyboardType="number-pad" hint="Ex. 10" />
+            <Field label="Période possible (facultatif)" value={flexPeriod} onChangeText={setFlexPeriod} hint="Ex. juin 2027, cet été, un week-end" />
+          </>
+        )}
+    </>
+  );
+
+  if (kind === 'future') {
+    const pageTitle = wizard === 'general' ? 'Général' : wizard === 'destinations' ? 'Destinations' : 'Préférences';
+    const number = wizard === 'general' ? '1' : wizard === 'destinations' ? '2' : '3';
+    const back = wizard === 'general' ? () => setKind(null) : () => setWizard(wizard === 'prefs' ? 'destinations' : 'general');
     return (
-      <Screen header={<BackHeader title="Votre voyage" subtitle="Quelques questions, rapides" onBack={() => setStep('form')} />}>
-        <Text style={[type.small, { marginBottom: space.md }]}>Vos réponses concernent ce voyage seulement. Vous pouvez en sauter une.</Text>
-        <TripQuestionnaire value={answers} onChange={setAnswers} />
-        <ErrorText>{error}</ErrorText>
-        <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
-        <Button label="Retour aux étapes" variant="ghost" onPress={() => setStep('form')} />
+      <Screen header={<BackHeader title="Votre voyage" subtitle={`Étape ${number} sur 3 · ${pageTitle}`} onBack={back} />}>
+        {wizard === 'general' ? (
+          <>
+            <Field label="Nom du voyage" value={title} onChangeText={setTitle} placeholder="Week-end à Londres entre amis" />
+            <TripQuestionnaire value={answers} onChange={setAnswers} section="general" />
+            <Text style={[type.label, { marginBottom: space.sm }]}>Dates</Text>
+            {DatesBlock}
+            <ErrorText>{error}</ErrorText>
+            <Button label="Suivant : destinations" onPress={nextPage} />
+          </>
+        ) : null}
+
+        {wizard === 'destinations' ? (
+          <>
+            <Segmented label="Type de voyage" value={answers.roadTrip === true ? 'road' : 'single'}
+              options={[{ value: 'single', label: 'Un seul lieu' }, { value: 'road', label: 'Road trip' }]}
+              onChange={(v) => setRoadTrip(v === 'road')} />
+            <View style={{ marginTop: space.md }} />
+            {stops.map((st, i) => (
+              <Card key={i} style={{ paddingBottom: space.sm }}>
+                <Field label={`Étape ${i + 1} — ville ou région`} value={st.label} onChangeText={(v) => setStop(i, { label: v })} placeholder="Rome" />
+                <Pressable accessibilityRole="button" accessibilityLabel={`Pays de l’étape ${i + 1} : ${st.country?.name_fr ?? 'non choisi'}`} onPress={() => setPickerFor(i)}
+                  style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="flag-outline" size={18} color={st.country ? colors.ink : colors.lagoonDark} />
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: st.country ? colors.ink : colors.lagoonDark }}>{st.country ? `Pays : ${st.country.name_fr}` : 'Choisir le pays'}</Text>
+                </Pressable>
+                {stops.length > 1 ? <Button label="Retirer cette étape" variant="ghost" small onPress={() => setStops(stops.filter((_, j) => j !== i))} /> : null}
+              </Card>
+            ))}
+            {answers.roadTrip === true ? (
+              <Button label="Ajouter une étape" icon="add" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
+            ) : null}
+
+            <CommunityIdeas onPick={pickIdea} />
+            <ErrorText>{error}</ErrorText>
+            <Button label="Suivant : préférences" onPress={nextPage} />
+          </>
+        ) : null}
+
+        {wizard === 'prefs' ? (
+          <>
+            <Text style={[type.small, { marginBottom: space.md }]}>Vos réponses concernent ce voyage seulement. Vous pouvez en sauter une.</Text>
+            <TripQuestionnaire value={answers} onChange={setAnswers} section="prefs" />
+            <VisibilityPicker value={visibility} onChange={setVisibility} />
+            <ErrorText>{error}</ErrorText>
+            <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
+          </>
+        ) : null}
+
+        <CountryPicker visible={pickerFor !== null} onClose={() => setPickerFor(null)}
+          onPick={(c) => { if (pickerFor !== null) setStop(pickerFor, { country: c }); setPickerFor(null); }} />
       </Screen>
     );
   }
@@ -198,14 +310,14 @@ export default function Create() {
   }
 
   return (
-    <Screen header={<BackHeader title={kind === 'future' ? 'Prochain voyage' : 'Voyage réalisé'} subtitle="Étapes et dates" onBack={() => setKind(null)} />}>
+    <Screen header={<BackHeader title="Voyage réalisé" subtitle="Étapes et dates" onBack={() => setKind(null)} />}>
       <Card style={{ backgroundColor: colors.sunSoft, shadowOpacity: 0, flexDirection: 'row', gap: 10 }}>
         <Ionicons name="sparkles-outline" size={20} color={colors.sunInk} />
         <Text style={[type.small, { flex: 1, color: '#3D2600' }]}>
-          {kind === 'future' ? 'L’assistant IA complétera ce voyage en phase 2. Pour l’instant, il est enregistré en brouillon.' : 'Le récit vocal et le tri des photos par l’IA arrivent en phase 2.'}
+          Le récit vocal et le tri des photos par l’IA arrivent en phase 2.
         </Text>
       </Card>
-      <Field label="Nom du voyage" value={title} onChangeText={setTitle} placeholder={kind === 'future' ? 'Week-end à Londres entre amis' : 'Nos 5 jours à New York'} />
+      <Field label="Nom du voyage" value={title} onChangeText={setTitle} placeholder="Nos 5 jours à New York" />
 
       <Text style={[type.label, { marginBottom: space.sm }]}>Destinations</Text>
       {stops.map((s, i) => (
@@ -223,28 +335,10 @@ export default function Create() {
 
       <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
       </View>
-      <Segmented label="Type de dates" value={dateMode}
-        options={[{ value: 'fixed', label: 'Dates précises' }, { value: 'flex', label: 'Je suis flexible' }]}
-        onChange={setDateMode} />
-      <View style={{ marginTop: space.md }} />
-      {dateMode === 'fixed' ? (
-        <>
-          <CalendarField label="Départ" value={start} onChange={(v) => { setStart(v); if (end && v && end < v) setEnd(''); }} />
-          <CalendarField label="Retour" value={end} onChange={setEnd} minDate={start || undefined} />
-        </>
-      ) : (
-        <>
-          <Field label="Nombre de jours" value={flexDays} onChangeText={(v) => setFlexDays(v.replace(/\D/g, ''))} keyboardType="number-pad" hint="Ex. 10" />
-          <Field label="Période possible (facultatif)" value={flexPeriod} onChangeText={setFlexPeriod} hint="Ex. juin 2027, cet été, un week-end" />
-        </>
-      )}
+      {DatesBlock}
       <VisibilityPicker value={visibility} onChange={setVisibility} />
       <ErrorText>{error}</ErrorText>
-      {kind === 'future' ? (
-        <Button label="Continuer vers le questionnaire" onPress={next} />
-      ) : (
-        <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
-      )}
+      <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
       <Button label="Changer de parcours" variant="ghost" onPress={() => setKind(null)} />
 
       <CountryPicker visible={pickerFor !== null} onClose={() => setPickerFor(null)}
