@@ -168,3 +168,15 @@ export async function listMyPosts(me: string): Promise<Post[]> {
     post_photos: (p.post_photos ?? []).slice().sort((a, b) => a.position - b.position),
   }));
 }
+
+/** Met en forme le texte de l'auteur par l'IA. Le résultat reste un brouillon à relire. */
+export async function formatPost(body: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('format-post', { body: { body } });
+  if (error) {
+    let msg = 'La mise en forme n’a pas pu être faite. Réessayez plus tard.';
+    try { const j = await (error as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.(); if (j?.error) msg = j.error; } catch { /* message par défaut */ }
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error as string);
+  return String(data?.text ?? '');
+}

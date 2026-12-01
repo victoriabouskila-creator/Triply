@@ -5,7 +5,7 @@ import { BackHeader } from '@/components/Header';
 import { Button, Card, Chip, ErrorText, Field, Screen } from '@/components/ui';
 import { PhotoError, pickPhoto } from '@/lib/photos';
 import { useAuth } from '@/lib/auth';
-import { createPost, MAX_POST_BODY, MAX_POST_PHOTOS, preparePostPhoto, type PreparedPhoto } from '@/lib/posts';
+import { createPost, formatPost, MAX_POST_BODY, MAX_POST_PHOTOS, preparePostPhoto, type PreparedPhoto } from '@/lib/posts';
 import { supabase } from '@/lib/supabase';
 import { colors, space, type } from '@/lib/theme';
 import type { Visibility } from '@/lib/types';
@@ -32,6 +32,8 @@ export default function NewPost() {
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiText, setAiText] = useState<string | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
 
   useEffect(() => {
     if (!me) return;
@@ -54,6 +56,19 @@ export default function NewPost() {
       setError(e instanceof PhotoError || e instanceof Error ? e.message : 'Photo impossible à ajouter.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  // Mise en forme par l'IA : une proposition à accepter ou refuser, le texte d'origine ne bouge pas tant qu'on ne l'accepte pas.
+  async function formatWithAi() {
+    setError(null); setAiText(null);
+    setAiBusy(true);
+    try {
+      setAiText(await formatPost(text));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Mise en forme impossible.');
+    } finally {
+      setAiBusy(false);
     }
   }
 
@@ -115,6 +130,20 @@ export default function NewPost() {
         maxLength={MAX_POST_BODY}
         accessibilityLabel="Votre récit"
       />
+
+      <View style={{ marginTop: space.sm }}>
+        <Button label={aiBusy ? 'Mise en forme…' : 'Mettre en forme avec l’IA'} variant="secondary" small onPress={formatWithAi} disabled={text.length < 20 || aiBusy} />
+      </View>
+      {aiText ? (
+        <Card>
+          <Text style={[type.small, { marginBottom: space.sm }]}>Proposition de l’IA : elle ne change pas vos faits. Relisez-la avant de l’accepter.</Text>
+          <Text style={type.body}>{aiText}</Text>
+          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
+            <Button label="Utiliser cette version" small onPress={() => { setBody(aiText); setAiText(null); }} />
+            <Button label="Garder mon texte" variant="ghost" small onPress={() => setAiText(null)} />
+          </View>
+        </Card>
+      ) : null}
 
       <Text style={[type.label, { marginTop: space.md }]}>Photos ({photos.length}/{MAX_POST_PHOTOS})</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: space.sm }}>
