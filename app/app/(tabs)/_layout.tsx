@@ -1,7 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, View, type ColorValue } from 'react-native';
+import { type ReactNode } from 'react';
+import {
+  Image,
+  Pressable,
+  View,
+  type ColorValue,
+  type GestureResponderEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { t } from '@/lib/i18n';
 import { fonts } from '@/lib/theme';
 
@@ -18,26 +27,55 @@ const TAB_IMAGES = {
 
 type IconName = keyof typeof TAB_IMAGES;
 
-// Icône 3D toujours nette ; l'onglet actif reçoit un rond de couleur très pâle derrière.
+// Icône 3D toujours nette, sans transparence.
 function tabIcon(name: IconName) {
-  return ({ focused }: { focused: boolean; color: ColorValue }) => (
-    <View
-      style={{
-        width: 52,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: focused ? '#F8DCD2' : 'transparent',
-      }}
+  return () => (
+    <Image
+      source={TAB_IMAGES[name]}
+      accessibilityIgnoresInvertColors
+      style={{ width: 32, height: 32 }}
+      resizeMode="contain"
+    />
+  );
+}
+
+// Bouton d'onglet : l'onglet actif (icône + titre) reçoit un fond de couleur très pâle.
+type TabButtonProps = {
+  onPress?: (event: GestureResponderEvent) => void;
+  onLongPress?: (event: GestureResponderEvent) => void;
+  accessibilityState?: { selected?: boolean };
+  accessibilityLabel?: string;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+};
+
+function TabButton({ onPress, onLongPress, accessibilityState, accessibilityLabel, testID, style, children }: TabButtonProps) {
+  const selected = !!accessibilityState?.selected;
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+      style={[style, { alignItems: 'center', justifyContent: 'center' }]}
     >
-      <Image
-        source={TAB_IMAGES[name]}
-        accessibilityIgnoresInvertColors
-        style={{ width: 32, height: 32 }}
-        resizeMode="contain"
-      />
-    </View>
+      <View
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          minWidth: 76,
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+          borderRadius: 22,
+          backgroundColor: selected ? '#F8DCD2' : 'transparent',
+        }}
+      >
+        {children}
+      </View>
+    </Pressable>
   );
 }
 
@@ -50,6 +88,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: ACTIVE,
         tabBarInactiveTintColor: INACTIVE,
         tabBarShowLabel: true,
+        tabBarButton: (props) => <TabButton {...props} />,
         tabBarStyle: {
           backgroundColor: '#FBF1EC',
           borderRadius: 36,
