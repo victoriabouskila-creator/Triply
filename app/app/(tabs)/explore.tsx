@@ -5,6 +5,7 @@ import { useCountries } from '@/components/CountryPicker';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Avatar, Button, Chip, EmptyState, Field, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { estimateFor, fmtEur, nightsBetween, perPersonEur as pricePerPerson, type RecPrice } from '@/lib/pricing';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { colors, HIT, space, type } from '@/lib/theme';
@@ -35,6 +36,7 @@ interface FriendAddress {
   author: { id: string; display_name: string; avatar_path: string | null } | null;
   place: { id: string; name: string; address: string | null; category: string | null; verified_at: string | null } | null;
   source: { id: string; title: string } | null;
+  price: RecPrice | null;
 }
 
 // Explorer : recherche de voyageurs et de voyages, filtres (continent, type de groupe), et « Les adresses de mes amis ».
@@ -55,7 +57,7 @@ export default function Explore() {
   const [category, setCategory] = useState<string | null>(null);
   // « Ajouter à mon voyage » : adresse choisie, mes voyages, message et état d'envoi.
   const [pickFor, setPickFor] = useState<string | null>(null);
-  const [myTrips, setMyTrips] = useState<{ id: string; title: string }[]>([]);
+  const [myTrips, setMyTrips] = useState<{ id: string; title: string; start_date: string | null; end_date: string | null; travelers: { count?: number } | null }[]>([]);
   const [addMsg, setAddMsg] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -64,8 +66,8 @@ export default function Explore() {
     setAddMsg(null);
     setPickFor(addressId === pickFor ? null : addressId);
     if (!me || addressId === pickFor) return;
-    const { data } = await supabase.from('trips').select('id, title').eq('owner_id', me).order('created_at', { ascending: false }).limit(50);
-    setMyTrips((data ?? []) as { id: string; title: string }[]);
+    const { data } = await supabase.from('trips').select('id, title, start_date, end_date, travelers').eq('owner_id', me).order('created_at', { ascending: false }).limit(50);
+    setMyTrips((data ?? []) as typeof myTrips);
   }
 
   // Copie le lieu recommandé dans le premier jour du voyage choisi (matin), en gardant la provenance.
@@ -133,7 +135,7 @@ export default function Explore() {
       const [tr, ad] = await Promise.all([
         supabase.from('trips').select(EXPLORE_SELECT).in('owner_id', friendIds).neq('status', 'draft').order('updated_at', { ascending: false }).limit(30),
         supabase.from('recommendations')
-          .select('id, comment, created_at, author:profiles!recommendations_author_id_fkey(id, display_name, avatar_path), place:places!recommendations_place_id_fkey(id, name, address, category, verified_at), source:trips!recommendations_source_trip_id_fkey(id, title)')
+          .select('id, comment, created_at, author:profiles!recommendations_author_id_fkey(id, display_name, avatar_path), place:places!recommendations_place_id_fkey(id, name, address, category, verified_at), source:trips!recommendations_source_trip_id_fkey(id, title), price')
           .in('author_id', friendIds).order('created_at', { ascending: false }).limit(60),
       ]);
       if (!active) return;
@@ -231,12 +233,23 @@ export default function Explore() {
               </Text>
               {a.comment ? <Text style={[type.small, { marginTop: 2 }]}>{a.comment}</Text> : null}
               {a.place && !a.place.verified_at ? <Text style={[type.small, { color: colors.muted, marginTop: 2 }]}>Adresse non vérifiée</Text> : null}
+              {a.price ? (
+                <Text style={[type.small, { marginTop: 2 }]}>
+                  Prix indicatif donné par {a.author?.display_name ?? 'un ami'} : {fmtEur(pricePerPerson(a.price))} par personne{a.price.unit === 'night' ? ' et par nuit' : ''}
+                </Text>
+              ) : null}
               {me && a.place && a.author?.id !== me ? (
                 <View style={{ marginTop: space.sm }}>
                   <Button label={pickFor === a.id ? 'Fermer' : 'Ajouter à mon voyage'} variant="secondary" small onPress={() => openPick(a.id)} />
                   {pickFor === a.id ? (
                     myTrips.length ? myTrips.map((tr) => (
-                      <Button key={tr.id} label={tr.title} variant="ghost" small disabled={adding} onPress={() => addToTrip(a, tr.id)} />
+                      <Button
+                        key={tr.id}
+                        label={a.price
+                          ? `${tr.title} · env. ${fmtEur(estimateFor(a.price, Math.max(1, tr.travelers?.count ?? 1), nightsBetween(tr.start_date, tr.end_date)))}`
+                          : tr.title}
+                        variant="ghost" small disabled={adding} onPress={() => addToTrip(a, tr.id)}
+                      />
                     )) : <Text style={type.small}>Vous n’avez pas encore de voyage.</Text>
                   ) : null}
                 </View>

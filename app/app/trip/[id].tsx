@@ -13,18 +13,29 @@ import { geocode } from '@/lib/mapbox';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, space, type } from '@/lib/theme';
+import { fmtEur, type PriceUnit } from '@/lib/pricing';
 import type { Continent, Trip, Visibility } from '@/lib/types';
 
 interface Day { id: string; day_index: number; date: string | null; title: string | null; stop_id: string | null }
 type Slot = 'morning' | 'lunch' | 'afternoon' | 'dinner' | 'evening';
 interface Activity {
   id: string; day_id: string; slot: Slot; position: number; title: string;
-  origin?: string | null; notes?: string | null;
+  origin?: string | null; notes?: string | null; place_id?: string | null;
+  est_cost?: { min?: number | null; max?: number | null } | null;
+  actual_cost?: { amount: number } | null;
   places?: { name: string; lat: number | null; lng: number | null } | null;
   // Recommandation d'un ami : visible seulement si l'utilisateur peut lire le voyage source (RLS).
   recommendation?: { id: string; source_trip_id: string | null; author: { display_name: string } | null } | null;
 }
-const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, places(name, lat, lng), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
+const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, est_cost, actual_cost, places(name, lat, lng), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
+
+// Estimation IA d'une activité (moyenne min/max) ; 0 si aucune estimation.
+function estimateOf(a: Activity): number {
+  const c = a.est_cost;
+  if (!c) return 0;
+  if (c.min != null && c.max != null) return (c.min + c.max) / 2;
+  return c.max ?? c.min ?? 0;
+}
 
 const SLOTS: { value: Slot; label: string }[] = [
   { value: 'morning', label: 'Matin' },
@@ -55,13 +66,21 @@ export default function TripDetail() {
   const [showRoad, setShowRoad] = useState(false);
   const [ideaDay, setIdeaDay] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [priceFor, setPriceFor] = useState<string | null>(null);
+  const [priceText, setPriceText] = useState('');
+  const [recFor, setRecFor] = useState<string | null>(null);
+  const [recAmount, setRecAmount] = useState('');
+  const [recUnit, setRecUnit] = useState<PriceUnit>('total');
+  const [recComment, setRecComment] = useState('');
+  const [recMsg, setRecMsg] = useState<string | null>(null);
 
   const me = session?.user.id;
   const isOwner = trip?.owner_id === me;
+  const travelersCount = Math.max(1, (trip as unknown as { travelers?: { count?: number } | null } | null)?.travelers?.count ?? 1);
 
   const load = useCallback(async () => {
     // La base ne renvoie le voyage QUE si on a le droit de le voir.
-    const { data } = await supabase.from('trips').select(TRIP_SELECT).eq('id', id).maybeSingle();
+    const { data } = await supabase.from('trips').select(`${TRIP_SELECT}, travelers`).eq('id', id).maybeSingle();
     if (!data) { setState('denied'); return; }
     setTrip(data as unknown as Trip);
     const [d, c, s, a] = await Promise.all([
@@ -196,6 +215,38 @@ export default function TripDetail() {
   }
 
   // Ajoute plus tard une adresse à une activité sans lieu : elle apparaît alors sur la carte.
+  // Prix réel payé par le groupe, saisi par le propriétaire après réservation.
+  async function saveActual(a: Activity) {
+    const amount = Number(priceText);
+    if (!priceText || !Number.isFinite(amount) || amount < 0) { setError('Saisissez un montant en euros.'); return; }
+    setError(null);
+    const actual = { amount };
+    const { error: ue } = await supabase.from('activities').update({ actual_cost: actual }).eq('id', a.id);
+    if (ue) { setError(ue.message); return; }
+    setActivities((list) => list.map((x) => (x.id === a.id ? { ...x, actual_cost: actual } : x)));
+    setPriceFor(null);
+    setPriceText('');
+  }
+
+  // Recommande l'activité à mes amis, avec le prix indicatif saisi (total du groupe + nombre de voyageurs).
+  async function recommendActivity(a: Activity) {
+    if (!me || !a.place_id) { setError('Localisez d’abord cette activité pour la recommander.'); return; }
+    const amount = Number(recAmount);
+    const price = recAmount && Number.isFinite(amount) && amount > 0
+      ? { amount, unit: recUnit, group_size: travelersCount }
+      : null;
+    setError(null);
+    const { error: re } = await supabase.from('recommendations').insert({
+      author_id: me, place_id: a.place_id, source_trip_id: id,
+      comment: recComment.trim() || null, visibility: 'friends', price,
+    });
+    if (re) { setError(re.message); return; }
+    setRecFor(null);
+    setRecAmount('');
+    setRecComment('');
+    setRecMsg('Recommandation publiée pour vos amis.');
+  }
+
   async function saveAddress(a: Activity) {
     const text = addrText.trim();
     if (!text) { setError('Saisissez une adresse ou un lieu.'); return; }
@@ -283,6 +334,20 @@ export default function TripDetail() {
         ) : null}
       </Card>
 
+      {activities.length ? (() => {
+        const real = activities.reduce((sum, a) => sum + (a.actual_cost?.amount ?? 0), 0);
+        const realCount = activities.filter((a) => a.actual_cost).length;
+        const planned = activities.reduce((sum, a) => (a.actual_cost ? sum : sum + estimateOf(a)), 0);
+        if (real <= 0 && planned <= 0) return null;
+        return (
+          <Card>
+            <Text style={type.label}>Bilan du budget</Text>
+            <Text style={[type.small, { marginTop: 2 }]}>Réel saisi : {fmtEur(real)} ({realCount} activité{realCount > 1 ? 's' : ''} renseignée{realCount > 1 ? 's' : ''})</Text>
+            <Text style={[type.small, { marginTop: 2 }]}>Prévu sur les autres activités (estimations à vérifier) : {fmtEur(planned)}</Text>
+            <Text style={[type.small, { marginTop: 2 }]}>Par personne ({travelersCount} voyageur{travelersCount > 1 ? 's' : ''}) : {fmtEur(real / travelersCount)} réel</Text>
+          </Card>
+        );
+      })() : null}
       <Card>
         <Text style={type.label}>Idées pour ce voyage</Text>
         <Text style={[type.small, { marginTop: 2 }]}>Classées selon vos envies. Prix et horaires à confirmer sur le site du lieu.</Text>
@@ -356,6 +421,7 @@ export default function TripDetail() {
           </View>
         ) : null}
         {error ? <ErrorText>{error}</ErrorText> : null}
+        {recMsg ? <Text style={[type.small, { marginTop: space.sm }]}>{recMsg}</Text> : null}
         {currentDay ? (
           <View style={{ marginTop: space.sm }}>
             {dayActs.length ? dayActs.map((x, i) => (
@@ -397,6 +463,36 @@ export default function TripDetail() {
                     <Button label="Monter" variant="ghost" small onPress={() => moveActivity(x, -1)} disabled={i === 0} />
                     <Button label="Descendre" variant="ghost" small onPress={() => moveActivity(x, 1)} disabled={i === dayActs.length - 1} />
                     <Button label="Supprimer" variant="ghost" small onPress={() => removeActivity(x.id)} />
+                  </View>
+                ) : null}
+                {x.actual_cost ? <Text style={[type.small, { marginTop: 4 }]}>Prix payé : {fmtEur(x.actual_cost.amount)} (groupe)</Text> : null}
+                {isOwner ? (
+                  <View style={{ marginTop: space.sm }}>
+                    {priceFor === x.id ? (
+                      <View>
+                        <Field label="Prix réel payé pour le groupe (€)" value={priceText} onChangeText={(v) => setPriceText(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
+                        <Button label="Enregistrer le prix" onPress={() => saveActual(x)} />
+                        <Button label="Annuler" variant="ghost" onPress={() => { setPriceFor(null); setPriceText(''); }} />
+                      </View>
+                    ) : (
+                      <Button label={x.actual_cost ? 'Modifier le prix payé' : 'Saisir le prix payé'} variant="ghost" small onPress={() => { setPriceFor(x.id); setPriceText(x.actual_cost ? String(x.actual_cost.amount) : ''); setError(null); }} />
+                    )}
+                    {x.place_id ? (
+                      recFor === x.id ? (
+                        <View>
+                          <Field label="Prix pour votre groupe (€, facultatif)" value={recAmount} onChangeText={(v) => setRecAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: space.sm }}>
+                            <Chip label="Par nuit" selected={recUnit === 'night'} onPress={() => setRecUnit('night')} />
+                            <Chip label="Au total" selected={recUnit === 'total'} onPress={() => setRecUnit('total')} />
+                          </View>
+                          <Field label="Commentaire (facultatif)" value={recComment} onChangeText={setRecComment} />
+                          <Button label="Publier la recommandation" onPress={() => recommendActivity(x)} />
+                          <Button label="Annuler" variant="ghost" onPress={() => setRecFor(null)} />
+                        </View>
+                      ) : (
+                        <Button label="Recommander à mes amis" variant="ghost" small onPress={() => { setRecFor(x.id); setRecMsg(null); setError(null); }} />
+                      )
+                    ) : null}
                   </View>
                 ) : null}
               </View>
