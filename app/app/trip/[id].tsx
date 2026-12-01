@@ -1,10 +1,11 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
 import { Scene, Shade } from '@/components/Scene';
 import { TRIP_SELECT, tripScene } from '@/components/TripCard';
 import { TripMap, type MapPoint } from '@/components/TripMap';
+import { ideasFor } from '@/lib/ideas';
 import { Avatar, Button, Card, Certified, Chip, EmptyState, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatDateRange, t } from '@/lib/i18n';
@@ -44,6 +45,7 @@ export default function TripDetail() {
   const [newSlot, setNewSlot] = useState<Slot>('morning');
   const [newPlace, setNewPlace] = useState('');
   const [mapDay, setMapDay] = useState<string>('all');
+  const [ideaDay, setIdeaDay] = useState<string | null>(null);
 
   const me = session?.user.id;
   const isOwner = trip?.owner_id === me;
@@ -86,31 +88,43 @@ export default function TripDetail() {
     if (error) setError(error.message); else setSaved(!saved);
   }
 
-  async function addActivity(dayId: string) {
-    const title = newTitle.trim();
-    if (!title) { setError('Donnez un nom à l’activité.'); return; }
-    const placeText = newPlace.trim();
+  // Ajoute une activité à une journée. Le lieu est localisé ; s'il est introuvable, on ne l'enregistre pas.
+  async function insertActivity(dayId: string, title: string, slot: Slot, placeText: string, notes: string | null): Promise<boolean> {
     setError(null);
     let placeId: string | null = null;
     if (placeText) {
-      // Lieu localisé par Mapbox ; si rien n'est trouvé, on demande de préciser plutôt que de deviner.
       const geo = await geocode(placeText);
-      if (!geo) { setError('Lieu introuvable : précisez la ville ou l’adresse.'); return; }
+      if (!geo) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${placeText} »).`); return false; }
       const { data: place, error: pe } = await supabase.from('places').insert({
         provider: 'user', name: placeText, lat: geo.lat, lng: geo.lng, created_by: me,
       }).select('id').single();
-      if (pe) { setError(pe.message); return; }
+      if (pe) { setError(pe.message); return false; }
       placeId = place.id as string;
     }
     const position = activities.filter((x) => x.day_id === dayId).length + 1;
     const { data, error } = await supabase.from('activities').insert({
-      trip_id: id, day_id: dayId, slot: newSlot, position, title, origin: 'user', place_id: placeId,
+      trip_id: id, day_id: dayId, slot, position, title, notes, origin: 'user', place_id: placeId,
     }).select('id, day_id, slot, position, title, places(name, lat, lng)').single();
-    if (error) { setError(error.message); return; }
+    if (error) { setError(error.message); return false; }
     const raw = data as unknown as Omit<Activity, 'places'> & { places: Activity['places'] | Activity['places'][] };
     const normalized: Activity = { ...raw, places: Array.isArray(raw.places) ? raw.places[0] ?? null : raw.places ?? null };
     setActivities((list) => [...list, normalized]);
-    setNewTitle(''); setNewPlace(''); setAddingDay(null);
+    return true;
+  }
+
+  async function addActivity(dayId: string) {
+    const title = newTitle.trim();
+    if (!title) { setError('Donnez un nom à l’activité.'); return; }
+    if (await insertActivity(dayId, title, newSlot, newPlace.trim(), null)) {
+      setNewTitle(''); setNewPlace(''); setAddingDay(null);
+    }
+  }
+
+  // Idée éditoriale ajoutée au jour choisi ; la note rappelle qu'elle est à vérifier.
+  async function addIdea(city: string, idea: { title: string; slot: Slot; note: string }) {
+    const dayId = ideaDay ?? days[0]?.id;
+    if (!dayId) { setError('Ajoutez d’abord des dates ou une formule de jours.'); return; }
+    await insertActivity(dayId, idea.title, idea.slot, `${idea.title}, ${city}`, `Idée Triply (à vérifier) : ${idea.note}`);
   }
 
   // Points de la carte : tous les jours, ou un jour choisi. Un road trip affiche ses étapes.
@@ -183,6 +197,47 @@ export default function TripDetail() {
         ))}
         {continents.length ? (
           <Text style={[type.small, { marginTop: space.sm }]}>{continents.map((c) => t.continents[c]).join(' · ')}</Text>
+        ) : null}
+      </Card>
+
+      <Card>
+        <Text style={type.label}>Idées pour ce voyage</Text>
+        <Text style={[type.small, { marginTop: 2 }]}>Classées selon vos envies. Prix et horaires à confirmer sur le site du lieu.</Text>
+        {stops.map((s) => {
+          const found = ideasFor(s.label, trip.preferences?.interests ?? []);
+          if (!found) return (
+            <Text key={s.id} style={[type.small, { marginTop: space.md }]}>Pas encore d’idées pour {s.label}.</Text>
+          );
+          return (
+            <View key={s.id} style={{ marginTop: space.md }}>
+              <Text style={[type.label, { color: colors.coralInk }]}>{found.city}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+                <Chip label="Hôtels sur Booking" onPress={() => Linking.openURL(`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(found.city)}`)} />
+                <Chip label="Activités sur GetYourGuide" onPress={() => Linking.openURL(`https://www.getyourguide.fr/s/?q=${encodeURIComponent(found.city)}`)} />
+              </View>
+              {found.ideas.slice(0, 4).map((idea) => (
+                <View key={idea.title} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text style={type.body}>• {idea.title}</Text>
+                    <Text style={type.small}>{idea.note}</Text>
+                  </View>
+                  {isOwner && days.length ? (
+                    <Button label="Ajouter" variant="secondary" small onPress={() => addIdea(found.city, idea)} />
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          );
+        })}
+        {isOwner && days.length ? (
+          <>
+            <Text style={[type.small, { marginTop: space.md }]}>Ajouter au jour :</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+              {days.map((d) => (
+                <Chip key={d.id} label={`Jour ${d.day_index}`} selected={(ideaDay ?? days[0].id) === d.id} onPress={() => setIdeaDay(d.id)} />
+              ))}
+            </View>
+          </>
         ) : null}
       </Card>
 

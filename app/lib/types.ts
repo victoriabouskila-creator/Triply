@@ -40,6 +40,7 @@ export interface Trip {
   start_date: string | null;
   end_date: string | null;
   date_flexibility?: string | null;
+  preferences?: { interests?: string[] } | null;
   visibility: Visibility;
   status: TripStatus;
   kind?: 'future' | 'past';
