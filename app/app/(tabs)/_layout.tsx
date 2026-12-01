@@ -1,19 +1,32 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { View, type ColorValue } from 'react-native';
+import { Image, View, type ColorValue } from 'react-native';
 import { t } from '@/lib/i18n';
 import { fonts } from '@/lib/theme';
 
 const ACTIVE = '#E0412F';
 const INACTIVE = '#15595A';
 
-type IconName = 'home' | 'compass' | 'briefcase' | 'person-circle';
+// Icônes 3D découpées sur fond transparent (maquette validée par le gérant).
+const TAB_IMAGES = {
+  home: require('../../assets/tabs/home.png'),
+  compass: require('../../assets/tabs/compass.png'),
+  briefcase: require('../../assets/tabs/trips.png'),
+  'person-circle': require('../../assets/tabs/profile.png'),
+} as const;
 
-// Icônes nettes et sans fond : on ne réutilise plus les découpes de la maquette.
+type IconName = keyof typeof TAB_IMAGES;
+
+// Icône 3D : pleine opacité quand l'onglet est actif, estompée sinon.
 function tabIcon(name: IconName) {
-  return ({ focused, color }: { focused: boolean; color: ColorValue }) => (
-    <Ionicons name={focused ? name : (`${name}-outline` as IconName)} size={26} color={color as string} />
+  return ({ focused }: { focused: boolean; color: ColorValue }) => (
+    <Image
+      source={TAB_IMAGES[name]}
+      accessibilityIgnoresInvertColors
+      style={{ width: 34, height: 34, opacity: focused ? 1 : 0.6 }}
+      resizeMode="contain"
+    />
   );
 }
 
