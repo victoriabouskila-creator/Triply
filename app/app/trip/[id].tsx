@@ -45,6 +45,8 @@ export default function TripDetail() {
   const [newTitle, setNewTitle] = useState('');
   const [newSlot, setNewSlot] = useState<Slot>('morning');
   const [newPlace, setNewPlace] = useState('');
+  const [addrFor, setAddrFor] = useState<string | null>(null);
+  const [addrText, setAddrText] = useState('');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [showRoad, setShowRoad] = useState(false);
   const [ideaDay, setIdeaDay] = useState<string | null>(null);
@@ -187,6 +189,23 @@ export default function TripDetail() {
       ? `http://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(name)}`
       : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
     Linking.openURL(url);
+  }
+
+  // Ajoute plus tard une adresse à une activité sans lieu : elle apparaît alors sur la carte.
+  async function saveAddress(a: Activity) {
+    const text = addrText.trim();
+    if (!text) { setError('Saisissez une adresse ou un lieu.'); return; }
+    setError(null);
+    const geo = await geocode(text);
+    if (!geo) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${text} »).`); return; }
+    const { data: place, error: pe } = await supabase.from('places').insert({
+      provider: 'user', name: text, lat: geo.lat, lng: geo.lng, created_by: me,
+    }).select('id').single();
+    if (pe) { setError(pe.message); return; }
+    const { error: ue } = await supabase.from('activities').update({ place_id: place.id }).eq('id', a.id);
+    if (ue) { setError(ue.message); return; }
+    setActivities((list) => list.map((x) => (x.id === a.id ? { ...x, places: { name: text, lat: geo.lat, lng: geo.lng } } : x)));
+    setAddrFor(null); setAddrText('');
   }
 
   async function removeActivity(activityId: string) {
@@ -340,6 +359,19 @@ export default function TripDetail() {
                   <View style={{ flexDirection: 'row', gap: space.sm, marginTop: 4 }}>
                     <Button label="Google Maps" variant="ghost" small onPress={() => openInMaps(x.places!.lat as number, x.places!.lng as number, x.places!.name)} />
                     <Button label="Apple Maps" variant="ghost" small onPress={() => openInMaps(x.places!.lat as number, x.places!.lng as number, x.places!.name)} />
+                  </View>
+                ) : isOwner ? (
+                  <View style={{ marginTop: 4 }}>
+                    <Text style={type.small}>Pas encore sur la carte : ajoutez une adresse pour la localiser.</Text>
+                    {addrFor === x.id ? (
+                      <View style={{ marginTop: space.sm }}>
+                        <Field label="Adresse ou lieu" value={addrText} onChangeText={setAddrText} placeholder="Piazza del Colosseo, Rome" />
+                        <Button label="Localiser" onPress={() => saveAddress(x)} />
+                        <Button label="Annuler" variant="ghost" onPress={() => { setAddrFor(null); setAddrText(''); }} />
+                      </View>
+                    ) : (
+                      <Button label="Ajouter une adresse" variant="ghost" small onPress={() => { setAddrFor(x.id); setAddrText(''); setError(null); }} />
+                    )}
                   </View>
                 ) : null}
                 {isOwner ? (
