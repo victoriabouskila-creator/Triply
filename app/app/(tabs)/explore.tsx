@@ -3,16 +3,37 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Avatar, EmptyState, Field, Screen } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, HIT, space, type } from '@/lib/theme';
 import type { Profile, Trip } from '@/lib/types';
 
 // Phase 1 : recherche de voyageurs + voyages publics par destination.
+// Les voyages des amis sont affichés sans recherche ; la RLS ne renvoie que ceux auxquels l'utilisateur a accès.
 // Phase 7 : filtres (continent, budget, type…), « Les adresses de mes amis », collections éditoriales.
 export default function Explore() {
+  const { session } = useAuth();
+  const me = session?.user.id;
   const [q, setQ] = useState('');
   const [people, setPeople] = useState<Profile[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [friendTrips, setFriendTrips] = useState<Trip[]>([]);
+
+  useEffect(() => {
+    if (!me) return;
+    let active = true;
+    (async () => {
+      const { data: rows } = await supabase.from('friendships').select('requester_id, addressee_id')
+        .eq('status', 'accepted').or(`requester_id.eq.${me},addressee_id.eq.${me}`);
+      const friendIds = ((rows ?? []) as { requester_id: string; addressee_id: string }[])
+        .map((r) => (r.requester_id === me ? r.addressee_id : r.requester_id));
+      if (!friendIds.length) { if (active) setFriendTrips([]); return; }
+      const t = await supabase.from('trips').select(TRIP_SELECT).in('owner_id', friendIds)
+        .neq('status', 'draft').order('updated_at', { ascending: false }).limit(30);
+      if (active) setFriendTrips((t.data as unknown as Trip[]) ?? []);
+    })();
+    return () => { active = false; };
+  }, [me]);
 
   useEffect(() => {
     const term = q.trim();
@@ -55,6 +76,11 @@ export default function Explore() {
 
       {trips.length ? <Text style={[type.h2, { marginVertical: space.md }]}>Voyages</Text> : null}
       {trips.map((t) => <TripCard key={t.id} trip={t} showOwner />)}
+
+      {q.trim().length < 2 && friendTrips.length ? (
+        <Text style={[type.h2, { marginVertical: space.md }]}>Les voyages de mes amis</Text>
+      ) : null}
+      {q.trim().length < 2 ? friendTrips.map((t) => <TripCard key={t.id} trip={t} showOwner />) : null}
     </Screen>
   );
 }
