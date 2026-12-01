@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { PostCard } from '@/components/PostCard';
 import { Scene, Shade } from '@/components/Scene';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Avatar, Button, Certified, EmptyState, IconButton, Screen, Segmented } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { t } from '@/lib/i18n';
+import { deletePost, listMyPosts, type Post } from '@/lib/posts';
 import type { SceneKey } from '@/lib/scenes';
 import { profileCounts, type Counts } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
@@ -21,23 +23,45 @@ export default function MyProfile() {
   const me = session?.user.id;
   const router = useRouter();
   const [counts, setCounts] = useState<Counts | null>(null);
-  const [tab, setTab] = useState<'trips' | 'saved'>('trips');
+  const [tab, setTab] = useState<'trips' | 'posts' | 'saved'>('trips');
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [continents, setContinents] = useState<ContinentRow[]>([]);
+  const [postError, setPostError] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
     if (!me) return;
     (async () => {
-      const [c, tr, cont] = await Promise.all([
+      const [c, tr, cont, ps] = await Promise.all([
         profileCounts(me),
         supabase.from('trips').select(TRIP_SELECT).eq('owner_id', me).neq('status', 'draft').order('created_at', { ascending: false }),
         supabase.rpc('my_saved_trips_by_continent'),
+        listMyPosts(me).catch(() => []),
       ]);
       setCounts(c);
       setTrips((tr.data as unknown as Trip[]) ?? []);
       setContinents((cont.data as ContinentRow[]) ?? []);
+      setPosts(ps);
     })();
   }, [me]));
+
+  // Supprime un de mes récits (texte, photos et réactions) après confirmation.
+  async function removePost(post: Post) {
+    const go = Platform.OS === 'web'
+      ? window.confirm('Supprimer ce récit ? Cette action est irréversible.')
+      : await new Promise<boolean>((res) => Alert.alert('Supprimer ce récit ?', 'Cette action est irréversible.', [
+          { text: 'Annuler', style: 'cancel', onPress: () => res(false) },
+          { text: 'Supprimer', style: 'destructive', onPress: () => res(true) },
+        ]));
+    if (!go) return;
+    try {
+      await deletePost(post);
+      setPosts((list) => list.filter((p) => p.id !== post.id));
+      setPostError(null);
+    } catch (e) {
+      setPostError(e instanceof Error ? e.message : 'Suppression impossible.');
+    }
+  }
 
   if (!profile) return <Screen><Text style={type.body}>Chargement…</Text></Screen>;
 
@@ -80,13 +104,23 @@ export default function MyProfile() {
       <Button label="Modifier le profil" variant="secondary" onPress={() => router.push('/profile/edit')} style={{ marginTop: space.md }} />
 
       <View style={{ marginTop: space.lg }}>
-        <Segmented label="Contenu du profil" value={tab} onChange={setTab} options={[{ value: 'trips', label: 'Mes carnets' }, { value: 'saved', label: 'Enregistrés ❤️' }]} />
+        <Segmented label="Contenu du profil" value={tab} onChange={setTab} options={[{ value: 'trips', label: 'Carnets' }, { value: 'posts', label: 'Récits' }, { value: 'saved', label: 'Enregistrés ❤️' }]} />
       </View>
       <View style={{ marginTop: space.md }}>
         {tab === 'trips' ? (
           trips.length ? trips.map((tr) => <TripCard key={tr.id} trip={tr} />) : (
             <EmptyState icon="book-outline" title="Aucun carnet publié" text="Créez un voyage ou racontez un voyage réalisé." action={<Button label="Créer" onPress={() => router.push('/create')} />} />
           )
+        ) : tab === 'posts' ? (
+          <View style={{ gap: space.md }}>
+            <Button label="Écrire un récit" icon="create-outline" onPress={() => router.push('/post/new')} />
+            {postError ? <Text style={[type.small, { color: colors.primary }]}>{postError}</Text> : null}
+            {posts.length ? posts.map((p) => (
+              <PostCard key={p.id} post={p} onDelete={() => removePost(p)} />
+            )) : (
+              <EmptyState icon="create-outline" title="Aucun récit" text="Racontez un voyage, avec vos photos et vos bonnes adresses." />
+            )}
+          </View>
         ) : continents.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {continents.map((c) => (

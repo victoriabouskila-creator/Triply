@@ -5,6 +5,7 @@ import type { Visibility } from './types';
 
 export const MAX_POST_PHOTOS = 5;
 export const MAX_POST_BODY = 10000;
+export const MAX_COMMENT = 2000;
 
 export interface PostPhoto {
   id: string;
@@ -24,10 +25,20 @@ export interface Post {
   post_photos: PostPhoto[];
   author: { id: string; username: string; display_name: string; avatar_path: string | null; is_creator?: boolean; updated_at: string } | null;
   trip: { id: string; title: string } | null;
+  likes: { user_id: string }[];
+  comments: { id: string }[];
+}
+
+export interface Comment {
+  id: string;
+  body: string;
+  created_at: string;
+  author: { id: string; username: string; display_name: string; avatar_path: string | null } | null;
 }
 
 export const POST_SELECT =
   'id, author_id, trip_id, body, visibility, created_at, ' +
+  'likes(user_id), comments(id), ' +
   'post_photos(id, path, position, width, height), ' +
   'author:profiles!posts_author_id_fkey(id, username, display_name, avatar_path, is_creator, updated_at), ' +
   'trip:trips!posts_trip_id_fkey(id, title)';
@@ -106,4 +117,54 @@ export async function deletePost(post: Post): Promise<void> {
 export async function postPhotoUrl(path: string): Promise<string | null> {
   const { data } = await supabase.storage.from('post-photos').createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
+}
+
+/** Ajoute ou retire un « J'aime ». La base refuse si le récit n'est pas accessible. */
+export async function setLike(postId: string, me: string, liked: boolean): Promise<void> {
+  const q = liked
+    ? supabase.from('likes').insert({ post_id: postId, user_id: me })
+    : supabase.from('likes').delete().eq('post_id', postId).eq('user_id', me);
+  const { error } = await q;
+  if (error) throw new Error(error.message);
+}
+
+export async function listComments(postId: string): Promise<Comment[]> {
+  const { data, error } = await supabase
+    .from('comments')
+    .select('id, body, created_at, author:profiles!comments_author_id_fkey(id, username, display_name, avatar_path)')
+    .eq('post_id', postId)
+    .order('created_at', { ascending: true })
+    .limit(200);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as Comment[];
+}
+
+export async function addComment(postId: string, me: string, body: string): Promise<Comment> {
+  const { data, error } = await supabase
+    .from('comments')
+    .insert({ post_id: postId, author_id: me, body })
+    .select('id, body, created_at, author:profiles!comments_author_id_fkey(id, username, display_name, avatar_path)')
+    .single();
+  if (error) throw new Error(error.message);
+  return data as unknown as Comment;
+}
+
+export async function deleteComment(commentId: string): Promise<void> {
+  const { error } = await supabase.from('comments').delete().eq('id', commentId);
+  if (error) throw new Error(error.message);
+}
+
+/** Mes propres récits, du plus récent au plus ancien. */
+export async function listMyPosts(me: string): Promise<Post[]> {
+  const { data, error } = await supabase
+    .from('posts')
+    .select(POST_SELECT)
+    .eq('author_id', me)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as Post[]).map((p) => ({
+    ...p,
+    post_photos: (p.post_photos ?? []).slice().sort((a, b) => a.position - b.position),
+  }));
 }
