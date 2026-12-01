@@ -6,7 +6,8 @@ import { CountryPicker } from '@/components/CountryPicker';
 import { EMPTY_ANSWERS, TripQuestionnaire, type TripAnswers } from '@/components/TripQuestionnaire';
 import { BackHeader } from '@/components/Header';
 import { Scene } from '@/components/Scene';
-import { Button, Card, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
+import { CalendarField } from '@/components/CalendarField';
+import { Button, Card, ErrorText, Field, Screen, Segmented, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
@@ -92,6 +93,9 @@ export default function Create() {
   const [visibility, setVisibility] = useState<Visibility>('private');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [dateMode, setDateMode] = useState<'fixed' | 'flex'>('fixed');
+  const [flexDays, setFlexDays] = useState('');
+  const [flexPeriod, setFlexPeriod] = useState('');
   const [answers, setAnswers] = useState<TripAnswers>(EMPTY_ANSWERS);
   const [step, setStep] = useState<'form' | 'questions'>('form');
 
@@ -100,8 +104,13 @@ export default function Create() {
   function validate(): string | null {
     if (!title.trim()) return 'Donnez un nom à votre voyage.';
     if (stops.some((s) => !s.label.trim() || !s.country)) return 'Chaque étape doit avoir une ville ou région et un pays.';
-    if ((start && !isDate(start)) || (end && !isDate(end))) return 'Dates au format AAAA-MM-JJ.';
-    if (start && end && end < start) return 'La date de retour doit suivre la date de départ.';
+    if (dateMode === 'fixed') {
+      if ((start && !isDate(start)) || (end && !isDate(end))) return 'Dates invalides.';
+      if (start && end && end < start) return 'La date de retour doit suivre la date de départ.';
+    } else {
+      const n = Number(flexDays);
+      if (!Number.isInteger(n) || n < 1 || n > 60) return 'Indiquez un nombre de jours entre 1 et 60.';
+    }
     return null;
   }
 
@@ -113,7 +122,11 @@ export default function Create() {
     const { data: trip, error: e1 } = await supabase.from('trips').insert({
       owner_id: me, title: title.trim(), visibility, kind,
       status: kind === 'past' ? 'planned' : 'draft',
-      start_date: start || null, end_date: end || null,
+      start_date: dateMode === 'fixed' ? (start || null) : null,
+      end_date: dateMode === 'fixed' ? (end || null) : null,
+      date_flexibility: dateMode === 'flex'
+        ? `${flexDays} jours${flexPeriod.trim() ? ' — ' + flexPeriod.trim() : ''}`
+        : null,
       ...(kind === 'future' ? answersPayload(answers) : {}),
     }).select('id').single();
     if (e1 || !trip) { setSaving(false); setError(e1?.message ?? 'Erreur'); return; }
@@ -121,12 +134,17 @@ export default function Create() {
       stops.map((s, i) => ({ trip_id: trip.id, position: i + 1, label: s.label.trim(), country_code: s.country!.code })),
     );
     let e3 = null;
-    if (!e2 && start && end) {
+    if (!e2 && dateMode === 'fixed' && start && end) {
       ({ error: e3 } = await supabase.from('trip_days').insert(daysBetween(start, end).map((date, i) => ({ trip_id: trip.id, day_index: i + 1, date }))));
+    }
+    // Dates flexibles : on crée quand même les jours, sans date, pour pouvoir ajouter des activités.
+    if (!e2 && dateMode === 'flex') {
+      ({ error: e3 } = await supabase.from('trip_days').insert(Array.from({ length: Number(flexDays) }, (_, i) => ({ trip_id: trip.id, day_index: i + 1, date: null }))));
     }
     setSaving(false);
     if (e2 || e3) { await supabase.from('trips').delete().eq('id', trip.id); setError((e2 ?? e3)!.message); return; }
     setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd(''); setKind(null);
+    setDateMode('fixed'); setFlexDays(''); setFlexPeriod('');
     setAnswers(EMPTY_ANSWERS); setStep('form');
     router.push(`/trip/${trip.id}`);
   }
@@ -191,9 +209,22 @@ export default function Create() {
       <Button label="Ajouter une étape (road trip)" icon="add" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
 
       <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
-        <View style={{ flex: 1 }}><Field label="Départ" value={start} onChangeText={setStart} placeholder="2027-06-12" keyboardType="numbers-and-punctuation" /></View>
-        <View style={{ flex: 1 }}><Field label="Retour" value={end} onChangeText={setEnd} placeholder="2027-06-15" keyboardType="numbers-and-punctuation" /></View>
       </View>
+      <Segmented label="Type de dates" value={dateMode}
+        options={[{ value: 'fixed', label: 'Dates précises' }, { value: 'flex', label: 'Je suis flexible' }]}
+        onChange={setDateMode} />
+      <View style={{ marginTop: space.md }} />
+      {dateMode === 'fixed' ? (
+        <>
+          <CalendarField label="Départ" value={start} onChange={(v) => { setStart(v); if (end && v && end < v) setEnd(''); }} />
+          <CalendarField label="Retour" value={end} onChange={setEnd} minDate={start || undefined} />
+        </>
+      ) : (
+        <>
+          <Field label="Nombre de jours" value={flexDays} onChangeText={(v) => setFlexDays(v.replace(/\D/g, ''))} keyboardType="number-pad" hint="Ex. 10" />
+          <Field label="Période possible (facultatif)" value={flexPeriod} onChangeText={setFlexPeriod} hint="Ex. juin 2027, cet été, un week-end" />
+        </>
+      )}
       <VisibilityPicker value={visibility} onChange={setVisibility} />
       <ErrorText>{error}</ErrorText>
       {kind === 'future' ? (
