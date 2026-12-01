@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CountryPicker } from '@/components/CountryPicker';
+import { EMPTY_ANSWERS, TripQuestionnaire, type TripAnswers } from '@/components/TripQuestionnaire';
 import { BackHeader } from '@/components/Header';
 import { Scene } from '@/components/Scene';
 import { Button, Card, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
@@ -13,6 +14,36 @@ import type { Country, Visibility } from '@/lib/types';
 
 interface StopDraft { label: string; country: Country | null }
 type Kind = 'future' | 'past';
+
+const splitList = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
+const numOrNull = (s: string) => (s.trim() === '' ? null : Number(s));
+
+// Réponses du questionnaire -> colonnes JSON du voyage (propres à ce voyage uniquement).
+function answersPayload(a: TripAnswers) {
+  return {
+    travelers: {
+      type: a.travelerType, type_other: a.travelerType === 'other' ? a.travelerTypeOther.trim() || null : null,
+      count: Math.max(1, Number(a.count) || 1),
+      child_ages: a.childAges.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n >= 0 && n < 18),
+      needs: a.needs.trim() || null,
+    },
+    budget: {
+      amount: numOrNull(a.budgetAmount), currency: 'EUR', per: a.budgetPer, flexible: a.budgetFlexible,
+      included: {
+        transport: a.included.includes('transport'),
+        lodging: a.included.includes('lodging'),
+        food_activities: a.included.includes('food_activities'),
+      },
+    },
+    preferences: {
+      interests: a.interests.filter((x) => x !== 'Autre'),
+      interests_other: a.interests.includes('Autre') ? a.interestsOther.trim() || null : null,
+      pace: a.pace,
+      trending: a.trending, trending_other: a.trending === 'other' ? a.trendingOther.trim() || null : null,
+      must_do: splitList(a.mustDo), avoid: splitList(a.avoid),
+    },
+  };
+}
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (s: string) => DATE_RE.test(s) && !Number.isNaN(new Date(s + 'T12:00:00').getTime());
@@ -61,6 +92,8 @@ export default function Create() {
   const [visibility, setVisibility] = useState<Visibility>('private');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [answers, setAnswers] = useState<TripAnswers>(EMPTY_ANSWERS);
+  const [step, setStep] = useState<'form' | 'questions'>('form');
 
   const setStop = (i: number, patch: Partial<StopDraft>) => setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
@@ -81,6 +114,7 @@ export default function Create() {
       owner_id: me, title: title.trim(), visibility, kind,
       status: kind === 'past' ? 'planned' : 'draft',
       start_date: start || null, end_date: end || null,
+      ...(kind === 'future' ? answersPayload(answers) : {}),
     }).select('id').single();
     if (e1 || !trip) { setSaving(false); setError(e1?.message ?? 'Erreur'); return; }
     const { error: e2 } = await supabase.from('trip_stops').insert(
@@ -93,7 +127,28 @@ export default function Create() {
     setSaving(false);
     if (e2 || e3) { await supabase.from('trips').delete().eq('id', trip.id); setError((e2 ?? e3)!.message); return; }
     setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd(''); setKind(null);
+    setAnswers(EMPTY_ANSWERS); setStep('form');
     router.push(`/trip/${trip.id}`);
+  }
+
+  // Passe au questionnaire après les infos de base (même validation).
+  function next() {
+    const v = validate();
+    if (v) { setError(v); return; }
+    setError(null);
+    setStep('questions');
+  }
+
+  if (kind === 'future' && step === 'questions') {
+    return (
+      <Screen header={<BackHeader title="Votre voyage" subtitle="Quelques questions, rapides" onBack={() => setStep('form')} />}>
+        <Text style={[type.small, { marginBottom: space.md }]}>Vos réponses concernent ce voyage seulement. Vous pouvez en sauter une.</Text>
+        <TripQuestionnaire value={answers} onChange={setAnswers} />
+        <ErrorText>{error}</ErrorText>
+        <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
+        <Button label="Retour aux étapes" variant="ghost" onPress={() => setStep('form')} />
+      </Screen>
+    );
   }
 
   if (!kind) {
@@ -102,7 +157,7 @@ export default function Create() {
         <Text accessibilityRole="header" style={type.title}>Créer</Text>
         <Text style={[type.body, { color: colors.muted, marginBottom: space.lg, marginTop: 2 }]}>Un voyage à venir, ou un voyage à raconter ?</Text>
         <PathCard scene="tokyo" badge="VOYAGE À VENIR" badgeColor={colors.coralInk} title="Organiser mon prochain voyage"
-          text="Destination, dates et étapes. Bientôt : questionnaire, adresses de vos amis et itinéraire par l’IA."
+          text="Destination, dates, étapes et un court questionnaire. Vous ajoutez vos activités jour par jour."
           tags={['Questionnaire', 'Amis + favoris', 'Assistant IA']} onPress={() => { setKind('future'); setTitle(''); }} />
         <PathCard scene="bali" badge="VOYAGE RÉALISÉ" badgeColor={colors.lagoonInk} title="Raconter un voyage réalisé"
           text="Gardez la trace de vos étapes. Bientôt : racontez-le à voix haute avec vos photos, l’IA en fera un carnet."
@@ -141,7 +196,11 @@ export default function Create() {
       </View>
       <VisibilityPicker value={visibility} onChange={setVisibility} />
       <ErrorText>{error}</ErrorText>
-      <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
+      {kind === 'future' ? (
+        <Button label="Continuer vers le questionnaire" onPress={next} />
+      ) : (
+        <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
+      )}
       <Button label="Changer de parcours" variant="ghost" onPress={() => setKind(null)} />
 
       <CountryPicker visible={pickerFor !== null} onClose={() => setPickerFor(null)}

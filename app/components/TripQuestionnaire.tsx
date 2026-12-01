@@ -1,0 +1,154 @@
+import { useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import { Card, Chip, Field } from '@/components/ui';
+import { space, type } from '@/lib/theme';
+
+// Réponses du questionnaire, propres à CE voyage (non imposées aux voyages suivants).
+export interface TripAnswers {
+  travelerType: string | null;
+  travelerTypeOther: string;
+  count: string;
+  childAges: string;
+  needs: string;
+  budgetAmount: string;
+  budgetPer: 'total' | 'person' | null;
+  budgetFlexible: boolean | null;
+  included: string[];
+  interests: string[];
+  interestsOther: string;
+  pace: 'calm' | 'balanced' | 'intense' | null;
+  trending: 'yes' | 'some' | 'no' | 'mix' | 'other' | null;
+  trendingOther: string;
+  mustDo: string;
+  avoid: string;
+}
+
+export const EMPTY_ANSWERS: TripAnswers = {
+  travelerType: null, travelerTypeOther: '', count: '1', childAges: '', needs: '',
+  budgetAmount: '', budgetPer: null, budgetFlexible: null, included: [],
+  interests: [], interestsOther: '', pace: null,
+  trending: null, trendingOther: '', mustDo: '', avoid: '',
+};
+
+const TRAVELERS = [
+  { value: 'solo', label: 'Seul·e' },
+  { value: 'couple', label: 'En couple' },
+  { value: 'friends', label: 'Entre amis' },
+  { value: 'family', label: 'En famille' },
+  { value: 'other', label: 'Autre' },
+];
+const INCLUDED = [
+  { value: 'transport', label: 'Transport' },
+  { value: 'lodging', label: 'Hébergement' },
+  { value: 'food_activities', label: 'Restaurants et activités' },
+];
+const INTERESTS = [
+  'Culture et monuments', 'Nature', 'Gastronomie', 'Brunchs et cafés', 'Shopping', 'Vie nocturne',
+  'Détente', 'Sport', 'Aventure', 'Activités familiales', 'Expériences authentiques',
+  'Lieux tendance', 'Activités originales', 'Luxe', 'Petits budgets',
+];
+const PACES = [
+  { value: 'calm', label: 'Tranquille' },
+  { value: 'balanced', label: 'Équilibré' },
+  { value: 'intense', label: 'Intense' },
+];
+const TRENDING = [
+  { value: 'yes', label: 'Oui' },
+  { value: 'some', label: 'Quelques incontournables' },
+  { value: 'no', label: 'Non' },
+  { value: 'mix', label: 'Un mélange' },
+  { value: 'other', label: 'Autre' },
+];
+
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={{ marginBottom: space.lg }}>
+      <Text style={[type.label, { marginBottom: space.sm }]}>{label}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>
+    </View>
+  );
+}
+
+// Questionnaire unique, en un seul écran, pour ne pas multiplier les étapes.
+export function TripQuestionnaire({ value, onChange }: { value: TripAnswers; onChange: (v: TripAnswers) => void }) {
+  const set = (patch: Partial<TripAnswers>) => onChange({ ...value, ...patch });
+  const isFamily = value.travelerType === 'family';
+
+  function toggle(list: string[], item: string): string[] {
+    return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
+  }
+
+  return (
+    <>
+      <Card>
+        <Group label="Qui voyage ?">
+          {TRAVELERS.map((o) => (
+            <Chip key={o.value} label={o.label} selected={value.travelerType === o.value}
+              onPress={() => set({ travelerType: o.value })} />
+          ))}
+        </Group>
+        {value.travelerType === 'other' ? (
+          <Field label="Précisez" value={value.travelerTypeOther} onChangeText={(v) => set({ travelerTypeOther: v })} />
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: space.md }}>
+          <View style={{ flex: 1 }}>
+            <Field label="Nombre de voyageurs" value={value.count} onChangeText={(v) => set({ count: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+          </View>
+        </View>
+        {isFamily ? (
+          <Field label="Âges des enfants (facultatif)" hint="Ex. 4, 9" value={value.childAges} onChangeText={(v) => set({ childAges: v })} />
+        ) : null}
+        <Field label="Besoins particuliers (facultatif)" hint="Accessibilité, régime, rythme de sommeil…" value={value.needs} onChangeText={(v) => set({ needs: v })} />
+      </Card>
+
+      <Card>
+        <Group label="Budget">
+          {[{ v: 'total', l: 'Total' }, { v: 'person', l: 'Par personne' }].map((o) => (
+            <Chip key={o.v} label={o.l} selected={value.budgetPer === o.v} onPress={() => set({ budgetPer: o.v as 'total' | 'person' })} />
+          ))}
+        </Group>
+        <Field label="Montant en euros (facultatif)" value={value.budgetAmount} onChangeText={(v) => set({ budgetAmount: v.replace(/[^\d]/g, '') })} keyboardType="number-pad" />
+        <Group label="Budget fixe ou flexible ?">
+          <Chip label="Fixe" selected={value.budgetFlexible === false} onPress={() => set({ budgetFlexible: false })} />
+          <Chip label="Flexible" selected={value.budgetFlexible === true} onPress={() => set({ budgetFlexible: true })} />
+        </Group>
+        <Group label="Déjà inclus dans le budget ?">
+          {INCLUDED.map((o) => (
+            <Chip key={o.value} label={o.label} selected={value.included.includes(o.value)} onPress={() => set({ included: toggle(value.included, o.value) })} />
+          ))}
+        </Group>
+      </Card>
+
+      <Card>
+        <Group label="Préférences (plusieurs choix possibles)">
+          {INTERESTS.map((i) => (
+            <Chip key={i} label={i} selected={value.interests.includes(i)} onPress={() => set({ interests: toggle(value.interests, i) })} />
+          ))}
+          <Chip label="Autre" selected={value.interests.includes('Autre')} onPress={() => set({ interests: toggle(value.interests, 'Autre') })} />
+        </Group>
+        {value.interests.includes('Autre') ? (
+          <Field label="Précisez" value={value.interestsOther} onChangeText={(v) => set({ interestsOther: v })} />
+        ) : null}
+        <Group label="Rythme souhaité">
+          {PACES.map((o) => (
+            <Chip key={o.value} label={o.label} selected={value.pace === o.value} onPress={() => set({ pace: o.value as TripAnswers['pace'] })} />
+          ))}
+        </Group>
+        <Group label="Souhaitez-vous découvrir les endroits tendance sur les réseaux sociaux ?">
+          {TRENDING.map((o) => (
+            <Chip key={o.value} label={o.label} selected={value.trending === o.value} onPress={() => set({ trending: o.value as TripAnswers['trending'] })} />
+          ))}
+        </Group>
+        {value.trending === 'other' ? (
+          <Field label="Précisez" value={value.trendingOther} onChangeText={(v) => set({ trendingOther: v })} />
+        ) : null}
+      </Card>
+
+      <Card>
+        <Field label="Y a-t-il quelque chose que vous souhaitez absolument faire pendant ce voyage ?" hint="Plusieurs souhaits possibles, séparés par des virgules"
+          value={value.mustDo} onChangeText={(v) => set({ mustDo: v })} multiline />
+        <Field label="Des activités à éviter ?" value={value.avoid} onChangeText={(v) => set({ avoid: v })} />
+      </Card>
+    </>
+  );
+}
