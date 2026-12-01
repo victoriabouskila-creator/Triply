@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Text, View, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { SCENES, type SceneKey } from '@/lib/scenes';
 import { colors, fonts } from '@/lib/theme';
@@ -15,10 +15,14 @@ const BY_CITY: [RegExp, SceneKey][] = [
   [/londres|london/i, 'london'],
   [/tokyo|kyoto|osaka|fuji/i, 'tokyo'],
   [/lisbonne|lisboa|lisbon|porto/i, 'lisbon'],
+  [/hong ?kong/i, 'hongkong'],
+  [/bangkok|krung thep/i, 'bangkok'],
+  [/macau|macao/i, 'macau'],
 ];
 const BY_COUNTRY: Record<string, SceneKey> = {
   US: 'newyork', FR: 'paris', IT: 'rome', ID: 'bali', GB: 'london', JP: 'tokyo', PT: 'lisbon',
-  MV: 'beach', SC: 'beach', MU: 'beach', PF: 'beach', TH: 'beach', GP: 'beach', MQ: 'beach', RE: 'beach',
+  HK: 'hongkong', TH: 'bangkok', MO: 'macau',
+  MV: 'beach', SC: 'beach', MU: 'beach', PF: 'beach', GP: 'beach', MQ: 'beach', RE: 'beach',
 };
 
 export function sceneFor(label?: string | null, countryCode?: string | null): SceneKey | null {
@@ -45,7 +49,9 @@ export function Scene({
       style={[{ height, borderRadius: radius, overflow: 'hidden' }, style]}
     >
       <LinearGradient colors={s ? s.sky : fb} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-      {s ? (
+      {s?.image ? (
+        <Image source={s.image} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
+      ) : s?.svg ? (
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
           <SvgXml xml={s.svg} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
         </View>
