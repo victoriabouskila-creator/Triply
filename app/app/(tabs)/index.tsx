@@ -3,9 +3,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PostCard } from '@/components/PostCard';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
-import { Button, Chip, EmptyState, styles } from '@/components/ui';
+import { Button, Chip, EmptyState, IconButton, styles } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { listFeedPosts, type Post } from '@/lib/posts';
 import { myFollowing, myFriends, pendingCount } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, space, type } from '@/lib/theme';
@@ -13,13 +15,16 @@ import type { Trip } from '@/lib/types';
 
 type Filter = 'all' | 'friends' | 'following' | 'creators';
 
-// Accueil : les carnets de voyage des amis, des abonnements et des créateurs.
+type FeedItem = { kind: 'trip'; at: string; trip: Trip } | { kind: 'post'; at: string; post: Post };
+
+// Accueil : les récits et les carnets de voyage des amis, des abonnements et des créateurs.
 // Uniquement des données réelles, filtrées par la base selon les droits de chacun.
 export default function Home() {
   const { session } = useAuth();
   const me = session?.user.id;
   const router = useRouter();
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [friends, setFriends] = useState<Set<string>>(new Set());
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(0);
@@ -29,25 +34,36 @@ export default function Home() {
 
   const load = useCallback(async () => {
     if (!me) return;
-    const [t, f, fo, p] = await Promise.all([
+    const [t, f, fo, p, ps] = await Promise.all([
       supabase.from('trips').select(TRIP_SELECT).neq('owner_id', me).neq('status', 'draft').order('created_at', { ascending: false }).limit(40),
       myFriends(me), myFollowing(me), pendingCount(me),
+      listFeedPosts(me).catch(() => null),
     ]);
     setTrips((t.data as unknown as Trip[]) ?? []);
     setFriends(new Set(f.map((x) => x.id)));
     setFollowing(new Set(fo.map((x) => x.id)));
     setPending(p);
+    if (ps) setPosts(ps);
     setLoaded(true);
   }, [me]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const shown = useMemo(() => trips.filter((tr) => {
-    if (filter === 'friends') return friends.has(tr.owner_id);
-    if (filter === 'following') return following.has(tr.owner_id);
-    if (filter === 'creators') return !!tr.owner?.is_creator;
+  const keep = useCallback((authorId: string, creator?: boolean) => {
+    if (filter === 'friends') return friends.has(authorId);
+    if (filter === 'following') return following.has(authorId);
+    if (filter === 'creators') return !!creator;
     return true;
-  }), [trips, filter, friends, following]);
+  }, [filter, friends, following]);
+
+  // Récits et voyages mélangés, du plus récent au plus ancien.
+  const feed = useMemo<FeedItem[]>(() => {
+    const items: FeedItem[] = [
+      ...trips.filter((tr) => keep(tr.owner_id, !!tr.owner?.is_creator)).map((trip) => ({ kind: 'trip' as const, at: trip.created_at, trip })),
+      ...posts.filter((p) => keep(p.author_id, !!p.author?.is_creator)).map((post) => ({ kind: 'post' as const, at: post.created_at, post })),
+    ];
+    return items.sort((a, b) => (a.at < b.at ? 1 : -1));
+  }, [trips, posts, keep]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -56,6 +72,7 @@ export default function Home() {
           trip<Text style={{ color: colors.coral }}>ly</Text>
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <IconButton icon="create-outline" label="Écrire un récit" onPress={() => router.push('/post/new')} bg={colors.coralSoft} color={colors.coralInk} />
           <Pressable accessibilityRole="button" accessibilityLabel="Mes amis" onPress={() => router.push('/friends')}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.lagoonSoft, opacity: pressed ? 0.7 : 1 })}>
             <Ionicons name="people-outline" size={22} color={colors.lagoonInk} />
@@ -82,15 +99,17 @@ export default function Home() {
           <Chip label="Créateurs" selected={filter === 'creators'} onPress={() => setFilter('creators')} />
         </ScrollView>
 
-        {loaded && shown.length === 0 ? (
+        {loaded && feed.length === 0 ? (
           <EmptyState
             icon="earth-outline"
-            title={trips.length ? 'Rien dans ce filtre' : 'Les carnets de vos amis arrivent ici'}
-            text={trips.length ? 'Essayez un autre filtre.' : 'Ajoutez des amis ou suivez des créateurs pour découvrir leurs voyages et leurs bonnes adresses.'}
-            action={trips.length ? undefined : <Button label="Trouver des amis" icon="people" onPress={() => router.push('/friends')} />}
+            title={trips.length || posts.length ? 'Rien dans ce filtre' : 'Les carnets de vos amis arrivent ici'}
+            text={trips.length || posts.length ? 'Essayez un autre filtre.' : 'Ajoutez des amis ou suivez des créateurs pour découvrir leurs voyages et leurs bonnes adresses.'}
+            action={trips.length || posts.length ? undefined : <Button label="Trouver des amis" icon="people" onPress={() => router.push('/friends')} />}
           />
         ) : null}
-        {shown.map((tr) => <TripCard key={tr.id} trip={tr} showOwner />)}
+        {feed.map((item) => (item.kind === 'trip'
+          ? <TripCard key={`t-${item.trip.id}`} trip={item.trip} showOwner />
+          : <PostCard key={`p-${item.post.id}`} post={item.post} />))}
         {!loaded ? <Text style={[type.small, { textAlign: 'center', marginTop: space.xl }]}>Chargement…</Text> : null}
       </ScrollView>
     </SafeAreaView>

@@ -1,0 +1,109 @@
+import { decode } from 'base64-arraybuffer';
+import * as ImageManipulator from 'expo-image-manipulator';
+import { supabase } from './supabase';
+import type { Visibility } from './types';
+
+export const MAX_POST_PHOTOS = 5;
+export const MAX_POST_BODY = 10000;
+
+export interface PostPhoto {
+  id: string;
+  path: string;
+  position: number;
+  width: number | null;
+  height: number | null;
+}
+
+export interface Post {
+  id: string;
+  author_id: string;
+  trip_id: string | null;
+  body: string;
+  visibility: Visibility;
+  created_at: string;
+  post_photos: PostPhoto[];
+  author: { id: string; username: string; display_name: string; avatar_path: string | null; is_creator?: boolean; updated_at: string } | null;
+  trip: { id: string; title: string } | null;
+}
+
+export const POST_SELECT =
+  'id, author_id, trip_id, body, visibility, created_at, ' +
+  'post_photos(id, path, position, width, height), ' +
+  'author:profiles!posts_author_id_fkey(id, username, display_name, avatar_path, is_creator, updated_at), ' +
+  'trip:trips!posts_trip_id_fkey(id, title)';
+
+/** Publications des autres utilisateurs, filtrées par la base selon les droits (RLS). */
+export async function listFeedPosts(me: string): Promise<Post[]> {
+  const { data, error } = await supabase
+    .from('posts')
+    .select(POST_SELECT)
+    .neq('author_id', me)
+    .order('created_at', { ascending: false })
+    .limit(40);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as Post[]).map((p) => ({
+    ...p,
+    post_photos: (p.post_photos ?? []).slice().sort((a, b) => a.position - b.position),
+  }));
+}
+
+/** Compresse une photo de récit (1280 px de large maximum, JPEG). */
+export async function preparePostPhoto(uri: string): Promise<{ base64: string; width: number; height: number }> {
+  const out = await ImageManipulator.manipulateAsync(
+    uri,
+    [{ resize: { width: 1280 } }],
+    { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+  );
+  if (!out.base64) throw new Error('Impossible de préparer la photo.');
+  return { base64: out.base64, width: out.width, height: out.height };
+}
+
+export interface PreparedPhoto { base64: string; width: number; height: number }
+
+/**
+ * Publie un récit. Le texte est enregistré d'abord, puis les photos.
+ * En cas d'échec, tout ce qui a été créé est retiré.
+ */
+export async function createPost(input: {
+  me: string; body: string; tripId: string | null; visibility: Visibility; photos: PreparedPhoto[];
+}): Promise<string> {
+  const { data, error } = await supabase
+    .from('posts')
+    .insert({ author_id: input.me, body: input.body, trip_id: input.tripId, visibility: input.visibility })
+    .select('id')
+    .single();
+  if (error) throw new Error(error.message);
+  const postId = data.id as string;
+
+  const uploaded: string[] = [];
+  try {
+    for (let i = 0; i < input.photos.length; i++) {
+      const p = input.photos[i];
+      const path = `${postId}/${Date.now()}-${i}.jpg`;
+      const up = await supabase.storage.from('post-photos').upload(path, decode(p.base64), { contentType: 'image/jpeg', upsert: false });
+      if (up.error) throw new Error(up.error.message);
+      uploaded.push(path);
+      const { error: e } = await supabase.from('post_photos').insert({ post_id: postId, path, position: i, width: p.width, height: p.height });
+      if (e) throw new Error(e.message);
+    }
+  } catch (e) {
+    if (uploaded.length) await supabase.storage.from('post-photos').remove(uploaded);
+    await supabase.from('posts').delete().eq('id', postId);
+    throw e instanceof Error ? e : new Error('Publication impossible.');
+  }
+  return postId;
+}
+
+/** Supprime son propre récit et ses photos. */
+export async function deletePost(post: Post): Promise<void> {
+  const paths = post.post_photos.map((p) => p.path);
+  if (paths.length) await supabase.storage.from('post-photos').remove(paths);
+  const { error } = await supabase.from('posts').delete().eq('id', post.id);
+  if (error) throw new Error(error.message);
+}
+
+/** Les photos de récits sont privées : on génère une adresse temporaire à l'affichage. */
+export async function postPhotoUrl(path: string): Promise<string | null> {
+  const { data } = await supabase.storage.from('post-photos').createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
+}
