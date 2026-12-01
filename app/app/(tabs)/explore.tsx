@@ -46,6 +46,43 @@ export default function Explore() {
   const [continent, setContinent] = useState<Continent | null>(null);
   const [groupType, setGroupType] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);
+  // « Ajouter à mon voyage » : adresse choisie, mes voyages, message et état d'envoi.
+  const [pickFor, setPickFor] = useState<string | null>(null);
+  const [myTrips, setMyTrips] = useState<{ id: string; title: string }[]>([]);
+  const [addMsg, setAddMsg] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  // Ouvre la liste de mes voyages pour une adresse recommandée.
+  async function openPick(addressId: string) {
+    setAddMsg(null);
+    setPickFor(addressId === pickFor ? null : addressId);
+    if (!me || addressId === pickFor) return;
+    const { data } = await supabase.from('trips').select('id, title').eq('owner_id', me).order('created_at', { ascending: false }).limit(50);
+    setMyTrips((data ?? []) as { id: string; title: string }[]);
+  }
+
+  // Copie le lieu recommandé dans le premier jour du voyage choisi (matin), en gardant la provenance.
+  async function addToTrip(a: FriendAddress, tripId: string) {
+    if (!a.place) return;
+    setAdding(true);
+    setAddMsg(null);
+    const { data: dup } = await supabase.from('activities').select('id').eq('trip_id', tripId).eq('recommendation_id', a.id).limit(1);
+    if (dup?.length) { setAddMsg('Déjà ajouté à ce voyage.'); setAdding(false); return; }
+    const { data: days, error: de } = await supabase.from('trip_days').select('id').eq('trip_id', tripId).order('day_index').limit(1);
+    if (de) { setAddMsg(de.message); setAdding(false); return; }
+    if (!days?.length) { setAddMsg('Ce voyage n’a pas encore de jour : ouvrez-le, ajoutez un jour, puis réessayez.'); setAdding(false); return; }
+    const dayId = days[0].id as string;
+    const { count } = await supabase.from('activities').select('id', { count: 'exact', head: true }).eq('day_id', dayId);
+    const { error } = await supabase.from('activities').insert({
+      trip_id: tripId, day_id: dayId, slot: 'morning', position: (count ?? 0) + 1,
+      title: a.place.name, origin: 'friend', recommendation_id: a.id, place_id: a.place.id,
+      notes: `Recommandé par ${a.author?.display_name ?? 'un ami'}`,
+    });
+    setAdding(false);
+    if (error) { setAddMsg(error.message); return; }
+    setPickFor(null);
+    setAddMsg('Ajouté au voyage (premier jour, matin). Vous pouvez le déplacer depuis le voyage.');
+  }
 
   const continentByCode = useMemo(() => new Map(countries.map((c) => [c.code, c.continent])), [countries]);
 
@@ -162,10 +199,22 @@ export default function Explore() {
               </Text>
               {a.comment ? <Text style={[type.small, { marginTop: 2 }]}>{a.comment}</Text> : null}
               {a.place && !a.place.verified_at ? <Text style={[type.small, { color: colors.muted, marginTop: 2 }]}>Adresse non vérifiée</Text> : null}
+              {me && a.place && a.author?.id !== me ? (
+                <View style={{ marginTop: space.sm }}>
+                  <Button label={pickFor === a.id ? 'Fermer' : 'Ajouter à mon voyage'} variant="secondary" small onPress={() => openPick(a.id)} />
+                  {pickFor === a.id ? (
+                    myTrips.length ? myTrips.map((tr) => (
+                      <Button key={tr.id} label={tr.title} variant="ghost" small disabled={adding} onPress={() => addToTrip(a, tr.id)} />
+                    )) : <Text style={type.small}>Vous n’avez pas encore de voyage.</Text>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           ))}
         </>
       ) : null}
+
+      {addMsg ? <Text style={[type.small, { marginTop: space.sm }]}>{addMsg}</Text> : null}
 
       {!searching && shownFriendTrips.length ? (
         <Text style={[type.h2, { marginVertical: space.md }]}>Les voyages de mes amis</Text>

@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Modal, Platform, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
 import { Scene, Shade } from '@/components/Scene';
 import { TRIP_SELECT, tripScene } from '@/components/TripCard';
@@ -12,15 +12,19 @@ import { formatDateRange, t } from '@/lib/i18n';
 import { geocode } from '@/lib/mapbox';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, space, type } from '@/lib/theme';
 import type { Continent, Trip, Visibility } from '@/lib/types';
 
 interface Day { id: string; day_index: number; date: string | null; title: string | null; stop_id: string | null }
 type Slot = 'morning' | 'lunch' | 'afternoon' | 'dinner' | 'evening';
 interface Activity {
   id: string; day_id: string; slot: Slot; position: number; title: string;
+  origin?: string | null; notes?: string | null;
   places?: { name: string; lat: number | null; lng: number | null } | null;
+  // Recommandation d'un ami : visible seulement si l'utilisateur peut lire le voyage source (RLS).
+  recommendation?: { id: string; source_trip_id: string | null; author: { display_name: string } | null } | null;
 }
+const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, places(name, lat, lng), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
 
 const SLOTS: { value: Slot; label: string }[] = [
   { value: 'morning', label: 'Matin' },
@@ -64,7 +68,7 @@ export default function TripDetail() {
       supabase.from('trip_days').select('id, day_index, date, title, stop_id').eq('trip_id', id).order('day_index'),
       supabase.rpc('trip_continents', { trip: id }),
       supabase.from('saved_trips').select('trip_id').eq('trip_id', id).eq('user_id', me!).maybeSingle(),
-      supabase.from('activities').select('id, day_id, slot, position, title, places(name, lat, lng)').eq('trip_id', id).order('position'),
+      supabase.from('activities').select(ACT_SELECT).eq('trip_id', id).order('position'),
     ]);
     setDays((d.data as Day[]) ?? []);
     // La jointure « places » peut arriver sous forme de tableau : on la ramène à un seul lieu.
@@ -121,7 +125,7 @@ export default function TripDetail() {
     const position = activities.filter((x) => x.day_id === dayId).length + 1;
     const { data, error } = await supabase.from('activities').insert({
       trip_id: id, day_id: dayId, slot, position, title, notes, origin: 'user', place_id: placeId,
-    }).select('id, day_id, slot, position, title, places(name, lat, lng)').single();
+    }).select(ACT_SELECT).single();
     if (error) { setError(error.message); return false; }
     const raw = data as unknown as Omit<Activity, 'places'> & { places: Activity['places'] | Activity['places'][] };
     const normalized: Activity = { ...raw, places: Array.isArray(raw.places) ? raw.places[0] ?? null : raw.places ?? null };
@@ -355,6 +359,17 @@ export default function TripDetail() {
               <View key={x.id} style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.line }}>
                 <Text style={[type.small, { fontFamily: fonts.bold }]}>{SLOTS.find((s) => s.value === x.slot)?.label}</Text>
                 <Text style={[type.body, { marginTop: 2 }]}>{i + 1}. {x.title}{x.places?.name ? ` — ${x.places.name}` : ''}</Text>
+                {x.recommendation?.author ? (
+                  x.recommendation.source_trip_id ? (
+                    <Pressable accessibilityRole="link" onPress={() => router.push(`/trip/${x.recommendation!.source_trip_id}`)} style={{ minHeight: HIT, justifyContent: 'center' }}>
+                      <Text style={[type.small, { color: colors.primary }]}>Recommandé par {x.recommendation.author.display_name} · voir le voyage</Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={[type.small, { marginTop: 2 }]}>Recommandé par {x.recommendation.author.display_name}</Text>
+                  )
+                ) : x.origin === 'friend' && x.notes ? (
+                  <Text style={[type.small, { marginTop: 2 }]}>{x.notes}</Text>
+                ) : null}
                 {x.places?.lat != null && x.places?.lng != null ? (
                   <View style={{ flexDirection: 'row', gap: space.sm, marginTop: 4 }}>
                     <Button label="Google Maps" variant="ghost" small onPress={() => openInMaps(x.places!.lat as number, x.places!.lng as number, x.places!.name)} />
