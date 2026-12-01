@@ -1,9 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Idées de destinations tirées du web via Tavily (clé dans les secrets Supabase : SEARCH_API_KEY).
-// Un appel « basic » coûte 1 crédit Tavily, soit environ 0,008 $ (8 000 micro-dollars).
+// Un appel « basic » coûte 1 crédit Tavily, soit environ 0,008 $, converti en euros (taux indicatif).
 const DAILY_LIMIT = 10;
-const COST_MICRO_USD = 8000;
+const USD_TO_EUR = 0.92;
+const COST_MICRO_EUR = Math.round(8000 * USD_TO_EUR);
 const MAX_QUERY = 120;
 
 const cors = {
@@ -65,7 +66,7 @@ Deno.serve(async (req) => {
       });
 
     await admin.from('usage_events').insert({
-      user_id: user.id, kind: 'search.web', units: 1, est_cost_micro: COST_MICRO_USD,
+      user_id: user.id, kind: 'search.web', units: 1, est_cost_micro: COST_MICRO_EUR,
     });
 
     return json({ results, checked_at: new Date().toISOString() });

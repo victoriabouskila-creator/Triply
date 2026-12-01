@@ -4,6 +4,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const MODEL = 'claude-haiku-5-5';
 const DAILY_LIMIT = 5;
 const SLOTS = ['morning', 'lunch', 'afternoon', 'dinner', 'evening'] as const;
+// Taux indicatif USD -> EUR pour le suivi des coûts (à mettre à jour si besoin).
+const USD_TO_EUR = 0.92;
 
 // Consigne propre à chaque type de groupe : le programme doit en être nettement différent.
 const GROUP_GUIDE: Record<string, string> = {
@@ -20,6 +22,8 @@ Règles :
 - Adapte chaque journée au type de groupe, aux préférences, au budget, au rythme et aux souhaits indiqués. Le programme doit être nettement différent selon le groupe (activités, rythme, lieux, horaires).
 - Pour chaque jour, propose des activités pour les créneaux : morning, lunch, afternoon, dinner, evening (soirée facultative).
 - Ne donne jamais d'horaires d'ouverture, de disponibilité, de réservation ni de prix garantis. Les estimations de coût sont indicatives.
+- Si preferences.lieux_choisis est fourni, place ces lieux en priorit\u00e9 dans les bonnes journ\u00e9es, en regroupant ceux qui sont proches. Ne les remplace pas.
+- Si preferences.budget_sur_place_inclus vaut false, n'inclus pas les d\u00e9penses sur place (restaurants, activit\u00e9s, mus\u00e9es) dans les montants ; indique-les s\u00e9par\u00e9ment. Si la valeur est null, ne suppose rien.
 - Respecte strictement les restrictions (preferences.restrictions) : quartier ou type d'hébergement, régime, lieux à éviter.
 - Si recommandations_amis est fourni, intègre celles qui correspondent au groupe et aux préférences. Pour une activité venant de ces recommandations, indique dans \"source_ami\" le nom exact de l'ami. Sinon, \"source_ami\" vaut null. N'attribue jamais à un ami une idée absente de cette liste.
 - Enchaîne les lieux géographiquement proches dans une même journée.
@@ -185,12 +189,12 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Consommation : coût estimé en micro-dollars (Haiku 5.5 : 0,10 $ / M entrée, 0,50 $ / M sortie).
+    // Consommation : coût estimé en micro-euros (Haiku 5.5 : 0,10 $ / M entrée, 0,50 $ / M sortie, converti en euros).
     const inTok = out.usage?.input_tokens ?? 0;
     const outTok = out.usage?.output_tokens ?? 0;
     await admin.from('usage_events').insert({
       user_id: user.id, kind: 'itinerary', units: 1,
-      est_cost_micro: Math.round(inTok * 0.1 + outTok * 0.5),
+      est_cost_micro: Math.round((inTok * 0.1 + outTok * 0.5) * USD_TO_EUR),
     });
 
     return json({ inserted });

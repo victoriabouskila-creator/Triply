@@ -11,6 +11,7 @@ import { CalendarField } from '@/components/CalendarField';
 import { geocode } from '@/lib/mapbox';
 import { Button, Card, Chip, ErrorText, Field, Screen, Segmented, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
 import type { Country, Visibility } from '@/lib/types';
@@ -35,7 +36,7 @@ function answersPayload(a: TripAnswers) {
       included: {
         transport: a.included.includes('transport'),
         lodging: a.included.includes('lodging'),
-        food_activities: a.included.includes('food_activities'),
+        food_activities: a.onsiteIncluded === 'yes',
       },
     },
     preferences: {
@@ -47,6 +48,8 @@ function answersPayload(a: TripAnswers) {
       restrictions: a.restrictions.trim() || null,
       friend_trip_ids: a.friendTripIds,
       road_trip: a.roadTrip,
+      lieux_choisis: a.places,
+      budget_sur_place_inclus: a.onsiteIncluded === 'yes' ? true : a.onsiteIncluded === 'no' ? false : null,
     },
   };
 }
@@ -81,6 +84,87 @@ function PathCard({ scene, badge, badgeColor, title, text, tags, onPress }: {
         ) : null}
       </View>
     </Pressable>
+  );
+}
+
+const PLACE_CATEGORIES = ['Restaurant', 'Café', 'Musée', 'Hôtel', 'Activité', 'Shopping', 'Nature'];
+
+// Lieux : on pioche dans « Mes idées » (activités des voyages rangés) ou on ajoute les siens.
+function PlacesPage({ value, onChange }: { value: TripAnswers; onChange: (v: TripAnswers) => void }) {
+  const { session } = useAuth();
+  const me = session!.user.id;
+  const [ideas, setIdeas] = useState<{ name: string; trip: string }[]>([]);
+  const [name, setName] = useState('');
+  const [cat, setCat] = useState('Restaurant');
+
+  useEffect(() => {
+    (async () => {
+      const boards = await listMyBoards(me);
+      if (!boards.length) return;
+      const { data: links } = await supabase.from('board_items').select('trip_id').in('board_id', boards.map((b) => b.id));
+      const tripIds = [...new Set(((links ?? []) as { trip_id: string }[]).map((l) => l.trip_id))];
+      if (!tripIds.length) return;
+      const [{ data: acts }, { data: trips }] = await Promise.all([
+        supabase.from('activities').select('id, title, trip_id').in('trip_id', tripIds).limit(200),
+        supabase.from('trips').select('id, title').in('id', tripIds),
+      ]);
+      const tt = new Map(((trips ?? []) as { id: string; title: string }[]).map((t) => [t.id, t.title]));
+      setIdeas(((acts ?? []) as { title: string; trip_id: string }[]).map((a) => ({ name: a.title, trip: tt.get(a.trip_id) ?? 'Mes idées' })));
+    })();
+  }, [me]);
+
+  const chosen = (n: string) => value.places.some((p) => p.name === n);
+  const toggleIdea = (i: { name: string; trip: string }) =>
+    onChange({ ...value, places: chosen(i.name) ? value.places.filter((p) => p.name !== i.name) : [...value.places, { name: i.name, category: 'Activité', source: `Idée · ${i.trip}` }] });
+  const addOwn = () => {
+    const n = name.trim();
+    if (!n) return;
+    onChange({ ...value, places: [...value.places, { name: n, category: cat, source: 'Ajouté par vous' }] });
+    setName('');
+  };
+  const remove = (n: string) => onChange({ ...value, places: value.places.filter((p) => p.name !== n) });
+
+  return (
+    <>
+      <Card>
+        <Text style={[type.label, { marginBottom: space.sm }]}>Dépenses sur place</Text>
+        <Text style={[type.small, { marginBottom: space.sm }]}>Restaurants, activités, musées : sont-ils déjà dans votre budget ?</Text>
+        <Segmented label="Dépenses sur place" value={value.onsiteIncluded ?? 'unknown'}
+          options={[{ value: 'yes', label: 'Oui' }, { value: 'no', label: 'Non, à part' }, { value: 'unknown', label: 'Je ne sais pas' }]}
+          onChange={(v) => onChange({ ...value, onsiteIncluded: v })} />
+      </Card>
+
+      <Card>
+        <Text style={[type.label, { marginBottom: space.sm }]}>Lieux de vos idées</Text>
+        {ideas.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {ideas.map((i, k) => <Chip key={`${i.name}-${k}`} label={`${i.name} · ${i.trip}`} selected={chosen(i.name)} onPress={() => toggleIdea(i)} />)}
+          </View>
+        ) : <Text style={type.small}>Rien dans « Mes idées » pour l’instant. Ajoutez vos lieux ci-dessous.</Text>}
+      </Card>
+
+      <Card>
+        <Text style={[type.label, { marginBottom: space.sm }]}>Ajouter un lieu</Text>
+        <Field label="Nom du lieu" value={name} onChangeText={setName} placeholder="Le Marais, Musée d’Orsay…" maxLength={120} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: space.md }}>
+          {PLACE_CATEGORIES.map((c) => <Chip key={c} label={c} selected={cat === c} onPress={() => setCat(c)} />)}
+        </View>
+        <Button label="Ajouter ce lieu" variant="secondary" onPress={addOwn} disabled={!name.trim()} />
+      </Card>
+
+      {value.places.length ? (
+        <Card>
+          <Text style={[type.label, { marginBottom: space.sm }]}>Lieux choisis ({value.places.length})</Text>
+          {value.places.map((p) => (
+            <Pressable key={p.name} accessibilityRole="button" accessibilityLabel={`Retirer ${p.name}`} onPress={() => remove(p.name)}
+              style={{ paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.line }}>
+              <Text style={{ fontFamily: fonts.semibold, color: colors.ink }}>{p.name} · {p.category}</Text>
+              <Text style={type.small}>{p.source} · toucher pour retirer</Text>
+            </Pressable>
+          ))}
+        </Card>
+      ) : null}
+    </>
   );
 }
 
@@ -167,7 +251,7 @@ export default function Create() {
   const [flexDays, setFlexDays] = useState('');
   const [flexPeriod, setFlexPeriod] = useState('');
   const [answers, setAnswers] = useState<TripAnswers>(EMPTY_ANSWERS);
-  const [wizard, setWizard] = useState<'general' | 'destinations' | 'prefs'>('general');
+  const [wizard, setWizard] = useState<'general' | 'destinations' | 'places' | 'prefs'>('general');
 
   const setStop = (i: number, patch: Partial<StopDraft>) => setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
@@ -237,6 +321,8 @@ export default function Create() {
       setError(null); setWizard('destinations');
     } else if (wizard === 'destinations') {
       if (stops.some((x) => !x.label.trim() || !x.country)) { setError('Chaque étape doit avoir une ville ou région et un pays.'); return; }
+      setError(null); setWizard('places');
+    } else if (wizard === 'places') {
       setError(null); setWizard('prefs');
     }
   }
@@ -274,11 +360,12 @@ export default function Create() {
   );
 
   if (kind === 'future') {
-    const pageTitle = wizard === 'general' ? 'Général' : wizard === 'destinations' ? 'Destinations' : 'Préférences';
-    const number = wizard === 'general' ? '1' : wizard === 'destinations' ? '2' : '3';
-    const back = wizard === 'general' ? () => setKind(null) : () => setWizard(wizard === 'prefs' ? 'destinations' : 'general');
+    const pageTitle = { general: 'Général', destinations: 'Destinations', places: 'Lieux et budget', prefs: 'Préférences' }[wizard];
+    const number = { general: '1', destinations: '2', places: '3', prefs: '4' }[wizard];
+    const back = wizard === 'general' ? () => setKind(null)
+      : () => setWizard(wizard === 'prefs' ? 'places' : wizard === 'places' ? 'destinations' : 'general');
     return (
-      <Screen header={<BackHeader title="Votre voyage" subtitle={`Étape ${number} sur 3 · ${pageTitle}`} onBack={back} />}>
+      <Screen header={<BackHeader title="Votre voyage" subtitle={`Étape ${number} sur 4 · ${pageTitle}`} onBack={back} />}>
         {wizard === 'general' ? (
           <>
             <Field label="Nom du voyage" value={title} onChangeText={setTitle} placeholder="Week-end à Londres entre amis" />
@@ -313,6 +400,14 @@ export default function Create() {
 
             <CommunityIdeas onPick={pickIdea} />
             <WebIdeas />
+            <ErrorText>{error}</ErrorText>
+            <Button label="Suivant : préférences" onPress={nextPage} />
+          </>
+        ) : null}
+
+        {wizard === 'places' ? (
+          <>
+            <PlacesPage value={answers} onChange={setAnswers} />
             <ErrorText>{error}</ErrorText>
             <Button label="Suivant : préférences" onPress={nextPage} />
           </>

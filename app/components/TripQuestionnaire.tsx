@@ -27,14 +27,18 @@ export interface TripAnswers {
   restrictions: string;
   friendTripIds: string[];
   roadTrip: boolean | null;
+  places: ChosenPlace[];
+  onsiteIncluded: 'yes' | 'no' | 'unknown' | null;
 }
+
+export interface ChosenPlace { name: string; category: string; source: string }
 
 export const EMPTY_ANSWERS: TripAnswers = {
   travelerType: null, travelerTypeOther: '', count: '1', childAges: '', needs: '',
   budgetAmount: '', budgetPer: null, budgetFlexible: null, included: [],
   interests: [], interestsOther: '', pace: null,
   trending: null, trendingOther: '', mustDo: '', avoid: '',
-  restrictions: '', friendTripIds: [], roadTrip: null,
+  restrictions: '', friendTripIds: [], roadTrip: null, places: [], onsiteIncluded: null,
 };
 
 interface FriendTrip { id: string; title: string; owner_id: string }
@@ -91,7 +95,6 @@ const TRAVELERS = [
 const INCLUDED = [
   { value: 'transport', label: 'Transport' },
   { value: 'lodging', label: 'Hébergement' },
-  { value: 'food_activities', label: 'Restaurants et activités' },
 ];
 const INTERESTS = [
   'Culture et monuments', 'Nature', 'Gastronomie', 'Brunchs et cafés', 'Shopping', 'Vie nocturne',
