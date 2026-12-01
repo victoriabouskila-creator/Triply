@@ -44,6 +44,8 @@ function answersPayload(a: TripAnswers) {
       pace: a.pace,
       trending: a.trending, trending_other: a.trending === 'other' ? a.trendingOther.trim() || null : null,
       must_do: splitList(a.mustDo), avoid: splitList(a.avoid),
+      restrictions: a.restrictions.trim() || null,
+      friend_trip_ids: a.friendTripIds,
     },
   };
 }

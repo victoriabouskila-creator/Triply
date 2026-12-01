@@ -20,11 +20,12 @@ Règles :
 - Adapte chaque journée au type de groupe, aux préférences, au budget, au rythme et aux souhaits indiqués. Le programme doit être nettement différent selon le groupe (activités, rythme, lieux, horaires).
 - Pour chaque jour, propose des activités pour les créneaux : morning, lunch, afternoon, dinner, evening (soirée facultative).
 - Ne donne jamais d'horaires d'ouverture, de disponibilité, de réservation ni de prix garantis. Les estimations de coût sont indicatives.
-- Ne présente aucune recommandation comme venant d'un ami : ce sont uniquement des idées.
+- Respecte strictement les restrictions (preferences.restrictions) : quartier ou type d'hébergement, régime, lieux à éviter.
+- Si recommandations_amis est fourni, intègre celles qui correspondent au groupe et aux préférences. Pour une activité venant de ces recommandations, indique dans \"source_ami\" le nom exact de l'ami. Sinon, \"source_ami\" vaut null. N'attribue jamais à un ami une idée absente de cette liste.
 - Enchaîne les lieux géographiquement proches dans une même journée.
 - Si le voyage traverse plusieurs villes (road trip), répartis les villes sur les jours dans l'ordre des étapes.
 - Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, au format :
-{"days":[{"day_index":1,"title":"court titre de la journée","activities":[{"slot":"morning","title":"nom court","description":"description courte","duration_min":90,"est_cost_eur":{"min":0,"max":15}}]}]}`;
+{"days":[{"day_index":1,"title":"court titre de la journée","activities":[{"slot":"morning","title":"nom court","description":"description courte","duration_min":90,"est_cost_eur":{"min":0,"max":15},"source_ami":null}]}]}`;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -71,7 +72,7 @@ Deno.serve(async (req) => {
     const [{ data: days }, { data: stops }, { data: existing }] = await Promise.all([
       admin.from('trip_days').select('id, day_index, date').eq('trip_id', trip_id).order('day_index'),
       admin.from('trip_stops').select('label, country_code, arrive_on, leave_on, position').eq('trip_id', trip_id).order('position'),
-      admin.from('activities').select('id').eq('trip_id', trip_id).eq('origin', 'ai').limit(1),
+      admin.from('activities').select('id').eq('trip_id', trip_id).in('origin', ['ai', 'friend']).limit(1),
     ]);
     if (existing?.length) return json({ error: 'Ce voyage a déjà un programme proposé par l’IA.' }, 409);
     if (!days?.length) return json({ error: 'Ce voyage n’a pas de journées.' }, 400);
@@ -87,7 +88,38 @@ Deno.serve(async (req) => {
       precisions: t.needs ?? null,
     };
 
+    // Recommandations d'amis : seuls les voyages accessibles à l'utilisateur (RLS) sont retenus.
+    const prefs = (trip.preferences ?? {}) as Record<string, unknown>;
+    const wantedIds = Array.isArray(prefs.friend_trip_ids)
+      ? prefs.friend_trip_ids.filter((x): x is string => typeof x === 'string').slice(0, 10)
+      : [];
+    const recosAmis: Record<string, unknown>[] = [];
+    if (wantedIds.length) {
+      const { data: friendTrips } = await userClient.from('trips')
+        .select('id, title, owner_id').in('id', wantedIds).neq('status', 'draft');
+      const accessible = friendTrips ?? [];
+      const owners = [...new Set(accessible.map((x) => x.owner_id))];
+      const { data: profs } = owners.length
+        ? await admin.from('profiles').select('id, display_name, username').in('id', owners)
+        : { data: [] as { id: string; display_name: string | null; username: string | null }[] };
+      const nameOf = new Map((profs ?? []).map((p) => [p.id, p.display_name || p.username || 'un ami']));
+      const tripTitle = new Map(accessible.map((x) => [x.id, x.title]));
+      const ownerOf = new Map(accessible.map((x) => [x.id, x.owner_id]));
+      if (accessible.length) {
+        const { data: acts } = await admin.from('activities')
+          .select('trip_id, slot, title, description').in('trip_id', accessible.map((x) => x.id)).limit(80);
+        for (const a of acts ?? []) {
+          recosAmis.push({
+            ami: nameOf.get(ownerOf.get(a.trip_id)!) ?? 'un ami',
+            voyage: tripTitle.get(a.trip_id) ?? null,
+            slot: a.slot, titre: a.title, description: a.description,
+          });
+        }
+      }
+    }
+
     const payload = {
+      recommandations_amis: recosAmis,
       voyage: {
         titre: trip.title,
         resume: trip.summary,
@@ -136,13 +168,15 @@ Deno.serve(async (req) => {
         if (counters[a.slot] > 2) continue;
         const min = Number(a.est_cost_eur?.min);
         const max = Number(a.est_cost_eur?.max);
+        const sourceAmi = typeof a.source_ami === 'string' && a.source_ami.trim() ? a.source_ami.trim().slice(0, 60) : null;
+        const desc = String(a.description ?? '').slice(0, 500);
         rows.push({
           trip_id, day_id: target.id, slot: a.slot, position: counters[a.slot] - 1,
           title: String(a.title ?? '').slice(0, 120),
-          notes: String(a.description ?? '').slice(0, 500),
+          notes: sourceAmi ? `Recommandé par ${sourceAmi}. ${desc}`.slice(0, 500) : desc,
+          origin: sourceAmi ? 'friend' : 'ai',
           duration_min: Number.isFinite(Number(a.duration_min)) ? Math.min(1440, Math.max(0, Number(a.duration_min))) : null,
           est_cost: Number.isFinite(min) && Number.isFinite(max) ? { min, max, currency: 'EUR', verified: false } : null,
-          origin: 'ai',
         });
       }
       if (rows.length) {

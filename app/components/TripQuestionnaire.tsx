@@ -1,6 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { Card, Chip, Field } from '@/components/ui';
+import { myFriends, type Person } from '@/lib/social';
+import { useAuth } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
 import { space, type } from '@/lib/theme';
 
 // Réponses du questionnaire, propres à CE voyage (non imposées aux voyages suivants).
@@ -21,6 +24,8 @@ export interface TripAnswers {
   trendingOther: string;
   mustDo: string;
   avoid: string;
+  restrictions: string;
+  friendTripIds: string[];
 }
 
 export const EMPTY_ANSWERS: TripAnswers = {
@@ -28,7 +33,51 @@ export const EMPTY_ANSWERS: TripAnswers = {
   budgetAmount: '', budgetPer: null, budgetFlexible: null, included: [],
   interests: [], interestsOther: '', pace: null,
   trending: null, trendingOther: '', mustDo: '', avoid: '',
+  restrictions: '', friendTripIds: [],
 };
+
+interface FriendTrip { id: string; title: string; owner_id: string }
+
+// Voyages des amis auxquels l'utilisateur a réellement accès (la RLS filtre côté serveur).
+function FriendInspiration({ value, onChange }: { value: TripAnswers; onChange: (v: TripAnswers) => void }) {
+  const { session } = useAuth();
+  const me = session?.user.id;
+  const [friends, setFriends] = useState<Person[]>([]);
+  const [trips, setTrips] = useState<FriendTrip[]>([]);
+
+  useEffect(() => {
+    if (!me) return;
+    let active = true;
+    (async () => {
+      const list = await myFriends(me);
+      if (!active) return;
+      setFriends(list);
+      const ids = list.map((f) => f.id);
+      if (!ids.length) { setTrips([]); return; }
+      const { data } = await supabase.from('trips').select('id, title, owner_id')
+        .in('owner_id', ids).neq('status', 'draft').order('updated_at', { ascending: false }).limit(60);
+      if (active) setTrips((data as FriendTrip[]) ?? []);
+    })();
+    return () => { active = false; };
+  }, [me]);
+
+  if (!friends.length) return <Text style={type.small}>Vous n’avez pas encore d’amis ajoutés sur Triply.</Text>;
+
+  const toggleTrip = (id: string) =>
+    onChange({ ...value, friendTripIds: value.friendTripIds.includes(id) ? value.friendTripIds.filter((x) => x !== id) : [...value.friendTripIds, id] });
+
+  return (
+    <View style={{ gap: 8 }}>
+      {trips.length ? trips.map((t) => {
+        const owner = friends.find((f) => f.id === t.owner_id);
+        return (
+          <Chip key={t.id} label={`${t.title} · ${owner?.display_name ?? owner?.username ?? 'ami'}`}
+            selected={value.friendTripIds.includes(t.id)} onPress={() => toggleTrip(t.id)} />
+        );
+      }) : <Text style={type.small}>Aucun voyage accessible de vos amis pour le moment.</Text>}
+    </View>
+  );
+}
 
 const TRAVELERS = [
   { value: 'solo', label: 'Seul·e' },
@@ -148,6 +197,16 @@ export function TripQuestionnaire({ value, onChange }: { value: TripAnswers; onC
         <Field label="Y a-t-il quelque chose que vous souhaitez absolument faire pendant ce voyage ?" hint="Plusieurs souhaits possibles, séparés par des virgules"
           value={value.mustDo} onChangeText={(v) => set({ mustDo: v })} multiline />
         <Field label="Des activités à éviter ?" value={value.avoid} onChangeText={(v) => set({ avoid: v })} />
+      </Card>
+
+      <Card>
+        <Field label="Restrictions (facultatif)" hint="Quartier ou type d’hôtel, régime alimentaire, lieux à éviter…"
+          value={value.restrictions} onChangeText={(v) => set({ restrictions: v })} multiline />
+      </Card>
+
+      <Card>
+        <Text style={[type.label, { marginBottom: space.sm }]}>Vous inspirer des voyages de vos amis ?</Text>
+        <FriendInspiration value={value} onChange={onChange} />
       </Card>
     </>
   );
