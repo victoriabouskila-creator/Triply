@@ -4,7 +4,7 @@
 
 import type { ImageSourcePropType } from 'react-native';
 
-export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
+export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'taj' | 'venice' | 'sydney' | 'amsterdam' | 'westminster' | 'sanfrancisco' | 'athens' | 'dubai' | 'singapore' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
 
 // Illustrations aquarelle couleur (fichiers dans app/assets/scenes).
 const PHOTO = {
@@ -28,6 +28,15 @@ const PHOTO = {
   barcelona: require('../assets/scenes/barcelona.jpg'),
   miami: require('../assets/scenes/miami.jpg'),
   marrakech: require('../assets/scenes/marrakech.jpg'),
+  taj: require('../assets/scenes/taj.jpg'),
+  venice: require('../assets/scenes/venice.jpg'),
+  sydney: require('../assets/scenes/sydney.jpg'),
+  amsterdam: require('../assets/scenes/amsterdam.jpg'),
+  westminster: require('../assets/scenes/westminster.jpg'),
+  sanfrancisco: require('../assets/scenes/sanfrancisco.jpg'),
+  athens: require('../assets/scenes/athens.jpg'),
+  dubai: require('../assets/scenes/dubai.jpg'),
+  singapore: require('../assets/scenes/singapore.jpg'),
 } as const;
 
 export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; svg?: string; image?: ImageSourcePropType }> = {
@@ -56,4 +65,13 @@ export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; sv
   barcelona: { label: "Sagrada Família, Barcelone", sky: ["#E9B872", "#FBEBD2"], image: PHOTO.barcelona },
   miami: { label: "Ocean Drive, Miami", sky: ["#F3A9B8", "#CDEBEA"], image: PHOTO.miami },
   marrakech: { label: "Koutoubia, Marrakech", sky: ["#E8A07A", "#F7DCC8"], image: PHOTO.marrakech },
+  taj: { label: "Taj Mahal, Agra", sky: ["#F3E6D8", "#CFE8F2"], image: PHOTO.taj },
+  venice: { label: "Pont du Rialto, Venise", sky: ["#E8A58E", "#F7E3CF"], image: PHOTO.venice },
+  sydney: { label: "Opéra et pont, Sydney", sky: ["#F2B48A", "#CDE9F5"], image: PHOTO.sydney },
+  amsterdam: { label: "Canal et façades, Amsterdam", sky: ["#D9A07A", "#F2E4D0"], image: PHOTO.amsterdam },
+  westminster: { label: "Big Ben et Westminster, Londres", sky: ["#EDB49A", "#D9E8F2"], image: PHOTO.westminster },
+  sanfrancisco: { label: "Golden Gate, San Francisco", sky: ["#E89070", "#D6ECF2"], image: PHOTO.sanfrancisco },
+  athens: { label: "Parthénon, Athènes", sky: ["#EBB9A0", "#DCEEF7"], image: PHOTO.athens },
+  dubai: { label: "Burj Khalifa, Dubaï", sky: ["#F0B48C", "#CDEEF0"], image: PHOTO.dubai },
+  singapore: { label: "Marina Bay, Singapour", sky: ["#F2A6A0", "#D5EEF0"], image: PHOTO.singapore },
 };
