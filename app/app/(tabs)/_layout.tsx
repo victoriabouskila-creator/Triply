@@ -18,15 +18,26 @@ const TAB_IMAGES = {
 
 type IconName = keyof typeof TAB_IMAGES;
 
-// Icône 3D : pleine opacité quand l'onglet est actif, estompée sinon.
+// Icône 3D toujours nette ; l'onglet actif reçoit un rond de couleur très pâle derrière.
 function tabIcon(name: IconName) {
   return ({ focused }: { focused: boolean; color: ColorValue }) => (
-    <Image
-      source={TAB_IMAGES[name]}
-      accessibilityIgnoresInvertColors
-      style={{ width: 34, height: 34, opacity: focused ? 1 : 0.6 }}
-      resizeMode="contain"
-    />
+    <View
+      style={{
+        width: 52,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: focused ? '#F8DCD2' : 'transparent',
+      }}
+    >
+      <Image
+        source={TAB_IMAGES[name]}
+        accessibilityIgnoresInvertColors
+        style={{ width: 32, height: 32 }}
+        resizeMode="contain"
+      />
+    </View>
   );
 }
 
@@ -38,6 +49,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: ACTIVE,
         tabBarInactiveTintColor: INACTIVE,
+        tabBarShowLabel: true,
         tabBarStyle: {
           backgroundColor: '#FBF1EC',
           borderRadius: 36,
