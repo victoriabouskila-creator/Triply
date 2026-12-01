@@ -4,7 +4,7 @@
 
 import type { ImageSourcePropType } from 'react-native';
 
-export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
+export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
 
 // Illustrations aquarelle couleur (fichiers dans app/assets/scenes).
 const PHOTO = {
@@ -18,6 +18,15 @@ const PHOTO = {
   hongkong: require('../assets/scenes/hongkong.jpg'),
   bangkok: require('../assets/scenes/bangkok.jpg'),
   macau: require('../assets/scenes/macau.jpg'),
+  egypt: require('../assets/scenes/egypt.jpg'),
+  costarica: require('../assets/scenes/costarica.jpg'),
+  canada: require('../assets/scenes/canada.jpg'),
+  greece: require('../assets/scenes/greece.jpg'),
+  rio: require('../assets/scenes/rio.jpg'),
+  nice: require('../assets/scenes/nice.jpg'),
+  losangeles: require('../assets/scenes/losangeles.jpg'),
+  barcelona: require('../assets/scenes/barcelona.jpg'),
+  miami: require('../assets/scenes/miami.jpg'),
 } as const;
 
 export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; svg?: string; image?: ImageSourcePropType }> = {
@@ -36,4 +45,13 @@ export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; sv
   hongkong: { label: "Port Victoria, Hong Kong", sky: ["#F4B6A6", "#FCE7DD"], image: PHOTO.hongkong },
   bangkok: { label: "Wat Arun, Bangkok", sky: ["#E9C9A8", "#FBEFE0"], image: PHOTO.bangkok },
   macau: { label: "Ruines de Saint-Paul, Macao", sky: ["#E8C2A0", "#FBEBDD"], image: PHOTO.macau },
+  egypt: { label: "Pyramides de Gizeh, Égypte", sky: ["#E9C07A", "#CFE6F5"], image: PHOTO.egypt },
+  costarica: { label: "Volcan Arenal, Costa Rica", sky: ["#8CC7A0", "#E3F2E0"], image: PHOTO.costarica },
+  canada: { label: "Lac Moraine, Canada", sky: ["#8FB8D9", "#E6F0F7"], image: PHOTO.canada },
+  greece: { label: "Santorin, Grèce", sky: ["#5B9BD5", "#E9F4FB"], image: PHOTO.greece },
+  rio: { label: "Christ Rédempteur, Rio", sky: ["#48C2D0", "#E6F8FA"], image: PHOTO.rio },
+  nice: { label: "Promenade des Anglais, Nice", sky: ["#7EC8E3", "#F9E3C5"], image: PHOTO.nice },
+  losangeles: { label: "Griffith Observatory, Los Angeles", sky: ["#E8A37E", "#F7DCC8"], image: PHOTO.losangeles },
+  barcelona: { label: "Sagrada Família, Barcelone", sky: ["#E9B872", "#FBEBD2"], image: PHOTO.barcelona },
+  miami: { label: "Ocean Drive, Miami", sky: ["#F3A9B8", "#CDEBEA"], image: PHOTO.miami },
 };

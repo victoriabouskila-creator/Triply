@@ -18,10 +18,19 @@ const BY_CITY: [RegExp, SceneKey][] = [
   [/hong ?kong/i, 'hongkong'],
   [/bangkok|krung thep/i, 'bangkok'],
   [/macau|macao/i, 'macau'],
+  [/egypt|égypte|caire|cairo|gizeh|giza/i, 'egypt'],
+  [/costa ?rica|arenal/i, 'costarica'],
+  [/canada|banff|jasper|moraine|lake louise/i, 'canada'],
+  [/grèce|grece|greece|santorin|athènes|athenes|mykonos/i, 'greece'],
+  [/\brio\b|brésil|bresil|brazil/i, 'rio'],
+  [/\bnice\b/i, 'nice'],
+  [/los angeles|hollywood/i, 'losangeles'],
+  [/barcelon/i, 'barcelona'],
+  [/miami/i, 'miami'],
 ];
 const BY_COUNTRY: Record<string, SceneKey> = {
   US: 'newyork', FR: 'paris', IT: 'rome', ID: 'bali', GB: 'london', JP: 'tokyo', PT: 'lisbon',
-  HK: 'hongkong', TH: 'bangkok', MO: 'macau',
+  HK: 'hongkong', TH: 'bangkok', MO: 'macau', EG: 'egypt', CR: 'costarica', CA: 'canada', GR: 'greece', BR: 'rio',
   MV: 'beach', SC: 'beach', MU: 'beach', PF: 'beach', GP: 'beach', MQ: 'beach', RE: 'beach',
 };
 
