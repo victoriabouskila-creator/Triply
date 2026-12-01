@@ -4,7 +4,7 @@
 
 import type { ImageSourcePropType } from 'react-native';
 
-export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
+export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
 
 // Illustrations aquarelle couleur (fichiers dans app/assets/scenes).
 const PHOTO = {
@@ -27,6 +27,7 @@ const PHOTO = {
   losangeles: require('../assets/scenes/losangeles.jpg'),
   barcelona: require('../assets/scenes/barcelona.jpg'),
   miami: require('../assets/scenes/miami.jpg'),
+  marrakech: require('../assets/scenes/marrakech.jpg'),
 } as const;
 
 export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; svg?: string; image?: ImageSourcePropType }> = {
@@ -54,4 +55,5 @@ export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; sv
   losangeles: { label: "Griffith Observatory, Los Angeles", sky: ["#E8A37E", "#F7DCC8"], image: PHOTO.losangeles },
   barcelona: { label: "Sagrada Família, Barcelone", sky: ["#E9B872", "#FBEBD2"], image: PHOTO.barcelona },
   miami: { label: "Ocean Drive, Miami", sky: ["#F3A9B8", "#CDEBEA"], image: PHOTO.miami },
+  marrakech: { label: "Koutoubia, Marrakech", sky: ["#E8A07A", "#F7DCC8"], image: PHOTO.marrakech },
 };
