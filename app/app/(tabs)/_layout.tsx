@@ -61,7 +61,6 @@ function TabButton({ onPress, onLongPress, accessibilityState, accessibilityLabe
       accessibilityLabel={accessibilityLabel}
       testID={testID}
       style={[style, { alignItems: 'center', justifyContent: 'center', opacity: 1 }]}
-      android_ripple={null}
     >
       <View
         style={{
