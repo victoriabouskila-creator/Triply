@@ -1,0 +1,167 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+// Génération du programme de voyage par Claude Haiku 5.5. Clé stockée dans les secrets Supabase (ANTHROPIC_API_KEY).
+const MODEL = 'claude-haiku-5-5';
+const DAILY_LIMIT = 5;
+const SLOTS = ['morning', 'lunch', 'afternoon', 'dinner', 'evening'] as const;
+
+// Consigne propre à chaque type de groupe : le programme doit en être nettement différent.
+const GROUP_GUIDE: Record<string, string> = {
+  solo: 'Voyage seul·e : rythme à la carte, lieux sûrs et animés, découverte locale, activités faciles à rejoindre seul·e (visites guidées, cours, cafés).',
+  couple: 'Voyage en couple : ambiance romantique, belles vues, dîners et rooftops, balades, expériences à deux (spa, cours de cuisine, coucher de soleil). Aucune activité pensée pour les enfants.',
+  friends: 'Voyage entre amis : vie sociale et animée, brunchs, shopping, vie nocturne, activités de groupe, restaurants à partager. Rythme soutenu avec des pauses.',
+  family: 'Voyage en famille : rythme adapté aux enfants, temps calme, activités ludiques et adaptées à l’âge, horaires raisonnables le soir, éviter les longues marches. Petits enfants : sieste et trajets courts. Adolescents : activités plus autonomes.',
+  other: 'Groupe : tiens compte de la description libre fournie (autre) et des précisions indiquées.',
+};
+
+const SYSTEM = `Tu es l'assistant de voyage Triply. Tu proposes un programme de voyage en français, jour par jour.
+
+Règles :
+- Adapte chaque journée au type de groupe, aux préférences, au budget, au rythme et aux souhaits indiqués. Le programme doit être nettement différent selon le groupe (activités, rythme, lieux, horaires).
+- Pour chaque jour, propose des activités pour les créneaux : morning, lunch, afternoon, dinner, evening (soirée facultative).
+- Ne donne jamais d'horaires d'ouverture, de disponibilité, de réservation ni de prix garantis. Les estimations de coût sont indicatives.
+- Ne présente aucune recommandation comme venant d'un ami : ce sont uniquement des idées.
+- Enchaîne les lieux géographiquement proches dans une même journée.
+- Si le voyage traverse plusieurs villes (road trip), répartis les villes sur les jours dans l'ordre des étapes.
+- Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, au format :
+{"days":[{"day_index":1,"title":"court titre de la journée","activities":[{"slot":"morning","title":"nom court","description":"description courte","duration_min":90,"est_cost_eur":{"min":0,"max":15}}]}]}`;
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+function parseModelJson(text: string) {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  return JSON.parse(cleaned);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  try {
+    const url = Deno.env.get('SUPABASE_URL')!;
+    const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+    if (!apiKey) return json({ error: 'La clé IA n’est pas configurée sur le serveur.' }, 500);
+
+    const auth = req.headers.get('Authorization') ?? '';
+    const userClient = createClient(url, anon, { global: { headers: { Authorization: auth } } });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return json({ error: 'Connecte-toi pour continuer.' }, 401);
+
+    const { trip_id } = await req.json();
+    if (!trip_id) return json({ error: 'Voyage manquant.' }, 400);
+
+    // Le voyage doit appartenir à l'utilisateur (vérifié côté serveur).
+    const { data: trip } = await userClient.from('trips')
+      .select('id, owner_id, title, summary, start_date, end_date, date_flexibility, travelers, budget, preferences')
+      .eq('id', trip_id).maybeSingle();
+    if (!trip || trip.owner_id !== user.id) return json({ error: 'Voyage introuvable.' }, 404);
+
+    const admin = createClient(url, service);
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await admin.from('usage_events').select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id).eq('kind', 'itinerary').gte('created_at', since);
+    if ((count ?? 0) >= DAILY_LIMIT) return json({ error: `Limite atteinte : ${DAILY_LIMIT} programmes par jour.` }, 429);
+
+    const [{ data: days }, { data: stops }, { data: existing }] = await Promise.all([
+      admin.from('trip_days').select('id, day_index, date').eq('trip_id', trip_id).order('day_index'),
+      admin.from('trip_stops').select('label, country_code, arrive_on, leave_on, position').eq('trip_id', trip_id).order('position'),
+      admin.from('activities').select('id').eq('trip_id', trip_id).eq('origin', 'ai').limit(1),
+    ]);
+    if (existing?.length) return json({ error: 'Ce voyage a déjà un programme proposé par l’IA.' }, 409);
+    if (!days?.length) return json({ error: 'Ce voyage n’a pas de journées.' }, 400);
+
+    const t = (trip.travelers ?? {}) as Record<string, unknown>;
+    const groupType = typeof t.type === 'string' ? t.type : 'other';
+    const groupe = {
+      type: groupType,
+      description: GROUP_GUIDE[groupType] ?? GROUP_GUIDE.other,
+      autre: t.type_other ?? null,
+      personnes: t.count ?? null,
+      ages_enfants: Array.isArray(t.child_ages) ? t.child_ages : [],
+      precisions: t.needs ?? null,
+    };
+
+    const payload = {
+      voyage: {
+        titre: trip.title,
+        resume: trip.summary,
+        dates: trip.start_date ? { debut: trip.start_date, fin: trip.end_date } : null,
+        flexibilite: trip.date_flexibility,
+      },
+      groupe,
+      etapes: (stops ?? []).map((s) => ({ ville_ou_lieu: s.label, pays: s.country_code, arrivee: s.arrive_on, depart: s.leave_on })),
+      journees: days.map((d) => ({ numero: d.day_index, date: d.date })),
+      budget: trip.budget,
+      preferences: trip.preferences,
+    };
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 8000,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: 'Voici le voyage à planifier (JSON) :\n' + JSON.stringify(payload) }],
+      }),
+    });
+    if (!res.ok) return json({ error: 'Le service IA est indisponible pour le moment. Réessaie plus tard.' }, 502);
+    const out = await res.json();
+    const text = (out.content ?? []).map((b: { text?: string }) => b.text ?? '').join('');
+
+    let plan;
+    try { plan = parseModelJson(text); } catch { return json({ error: 'La réponse de l’IA n’a pas pu être lue. Réessaie.' }, 502); }
+
+    const dayByIndex = new Map(days.map((d) => [d.day_index, d]));
+    let inserted = 0;
+    for (const day of Array.isArray(plan?.days) ? plan.days : []) {
+      const target = dayByIndex.get(Number(day.day_index));
+      if (!target) continue;
+      await admin.from('trip_days').update({
+        title: String(day.title ?? '').slice(0, 120) || null,
+        notes: 'Programme proposé par l’IA — à vérifier avant de partir.',
+      }).eq('id', target.id);
+
+      const rows: Record<string, unknown>[] = [];
+      const counters: Record<string, number> = {};
+      for (const a of Array.isArray(day.activities) ? day.activities : []) {
+        if (!SLOTS.includes(a.slot)) continue;
+        counters[a.slot] = (counters[a.slot] ?? 0) + 1;
+        if (counters[a.slot] > 2) continue;
+        const min = Number(a.est_cost_eur?.min);
+        const max = Number(a.est_cost_eur?.max);
+        rows.push({
+          trip_id, day_id: target.id, slot: a.slot, position: counters[a.slot] - 1,
+          title: String(a.title ?? '').slice(0, 120),
+          notes: String(a.description ?? '').slice(0, 500),
+          duration_min: Number.isFinite(Number(a.duration_min)) ? Math.min(1440, Math.max(0, Number(a.duration_min))) : null,
+          est_cost: Number.isFinite(min) && Number.isFinite(max) ? { min, max, currency: 'EUR', verified: false } : null,
+          origin: 'ai',
+        });
+      }
+      if (rows.length) {
+        const { error } = await admin.from('activities').insert(rows);
+        if (!error) inserted += rows.length;
+      }
+    }
+
+    // Consommation : coût estimé en micro-dollars (Haiku 5.5 : 0,10 $ / M entrée, 0,50 $ / M sortie).
+    const inTok = out.usage?.input_tokens ?? 0;
+    const outTok = out.usage?.output_tokens ?? 0;
+    await admin.from('usage_events').insert({
+      user_id: user.id, kind: 'itinerary', units: 1,
+      est_cost_micro: Math.round(inTok * 0.1 + outTok * 0.5),
+    });
+
+    return json({ inserted });
+  } catch (e) {
+    console.error(e);
+    return json({ error: 'Erreur serveur inattendue.' }, 500);
+  }
+});
