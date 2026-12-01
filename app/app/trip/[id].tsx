@@ -46,6 +46,7 @@ export default function TripDetail() {
   const [newPlace, setNewPlace] = useState('');
   const [mapDay, setMapDay] = useState<string>('all');
   const [ideaDay, setIdeaDay] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
 
   const me = session?.user.id;
   const isOwner = trip?.owner_id === me;
@@ -148,6 +149,21 @@ export default function TripDetail() {
     const { error } = await supabase.from('activities').delete().eq('id', activityId);
     if (error) setError(error.message);
     else setActivities((list) => list.filter((x) => x.id !== activityId));
+  }
+
+  // Programme proposé par l'IA (serveur) : suggestions à vérifier, jamais présentées comme certaines.
+  async function generateProgram() {
+    if (generating) return;
+    setGenerating(true); setError(null);
+    const { data, error: fnError } = await supabase.functions.invoke('generate-itinerary', { body: { trip_id: id } });
+    setGenerating(false);
+    if (fnError) {
+      let msg = 'Le programme n’a pas pu être généré. Réessaie plus tard.';
+      try { const body = await (fnError as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.(); if (body?.error) msg = body.error; } catch { /* message par défaut */ }
+      setError(msg); return;
+    }
+    if (data?.error) { setError(data.error); return; }
+    await load();
   }
 
   async function remove() {
@@ -260,6 +276,13 @@ export default function TripDetail() {
 
       <Card>
         <Text style={type.label}>Programme</Text>
+        {isOwner && days.length > 0 && activities.length === 0 ? (
+          <View style={{ gap: space.sm, marginBottom: space.md }}>
+            <Button label={generating ? 'Génération en cours…' : 'Proposer un programme avec l’IA'} onPress={generateProgram} />
+            <Text style={type.small}>Propositions à vérifier : horaires, disponibilités et prix ne sont pas garantis.</Text>
+          </View>
+        ) : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         {days.length ? days.map((d) => {
           const dayActs = activities.filter((x) => x.day_id === d.id);
           const stopLabel = stops.find((s) => s.id === d.stop_id)?.label;

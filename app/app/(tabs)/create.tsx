@@ -148,8 +148,12 @@ export default function Create() {
     if (!e2 && dateMode === 'flex') {
       ({ error: e3 } = await supabase.from('trip_days').insert(Array.from({ length: Number(flexDays) }, (_, i) => ({ trip_id: trip.id, day_index: i + 1, date: null }))));
     }
+    if (e2 || e3) { setSaving(false); await supabase.from('trips').delete().eq('id', trip.id); setError((e2 ?? e3)!.message); return; }
+    // Programme proposé par l'IA pour les voyages à venir. Un échec ne bloque pas la création : le bouton reste sur la page du voyage.
+    if (kind === 'future') {
+      await supabase.functions.invoke('generate-itinerary', { body: { trip_id: trip.id } }).catch(() => null);
+    }
     setSaving(false);
-    if (e2 || e3) { await supabase.from('trips').delete().eq('id', trip.id); setError((e2 ?? e3)!.message); return; }
     setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd(''); setKind(null);
     setDateMode('fixed'); setFlexDays(''); setFlexPeriod('');
     setAnswers(EMPTY_ANSWERS); setStep('form');
