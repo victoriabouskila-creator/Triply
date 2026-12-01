@@ -6,6 +6,7 @@ import { CountryPicker } from '@/components/CountryPicker';
 import { EMPTY_ANSWERS, TripQuestionnaire, type TripAnswers } from '@/components/TripQuestionnaire';
 import { BackHeader } from '@/components/Header';
 import { Scene } from '@/components/Scene';
+import type { SceneKey } from '@/lib/scenes';
 import { CalendarField } from '@/components/CalendarField';
 import { geocode } from '@/lib/mapbox';
 import { Button, Card, ErrorText, Field, Screen, Segmented, VisibilityPicker } from '@/components/ui';
@@ -57,7 +58,7 @@ function daysBetween(start: string, end: string): string[] {
 }
 
 function PathCard({ scene, badge, badgeColor, title, text, tags, onPress }: {
-  scene: 'tokyo' | 'bali'; badge: string; badgeColor: string; title: string; text: string; tags?: string[]; onPress: () => void;
+  scene: SceneKey; badge: string; badgeColor: string; title: string; text: string; tags?: string[]; onPress: () => void;
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
@@ -180,10 +181,10 @@ export default function Create() {
       <Screen>
         <Text accessibilityRole="header" style={type.title}>Créer</Text>
         <Text style={[type.body, { color: colors.muted, marginBottom: space.lg, marginTop: 2 }]}>Un voyage à venir, ou un voyage à raconter ?</Text>
-        <PathCard scene="tokyo" badge="VOYAGE À VENIR" badgeColor={colors.coralInk} title="Organiser mon prochain voyage"
+        <PathCard scene="paris" badge="VOYAGE À VENIR" badgeColor={colors.coralInk} title="Organiser mon prochain voyage"
           text="Destination, dates, étapes et un court questionnaire. Vous ajoutez vos activités jour par jour."
           tags={['Questionnaire', 'Amis + favoris', 'Assistant IA']} onPress={() => { setKind('future'); setTitle(''); }} />
-        <PathCard scene="bali" badge="VOYAGE RÉALISÉ" badgeColor={colors.lagoonInk} title="Raconter un voyage réalisé"
+        <PathCard scene="lisbon" badge="VOYAGE RÉALISÉ" badgeColor={colors.lagoonInk} title="Raconter un voyage réalisé"
           text="Gardez la trace de vos étapes. Bientôt : racontez-le à voix haute avec vos photos, l’IA en fera un carnet."
           onPress={() => { setKind('past'); setVisibility('friends'); }} />
       </Screen>
