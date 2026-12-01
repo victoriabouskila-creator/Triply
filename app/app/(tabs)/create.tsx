@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { CountryPicker } from '@/components/CountryPicker';
 import { EMPTY_ANSWERS, TripQuestionnaire, type TripAnswers } from '@/components/TripQuestionnaire';
 import { BackHeader } from '@/components/Header';
@@ -106,6 +106,45 @@ function CommunityIdeas({ onPick }: { onPick: (label: string, code: string) => v
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ideas.map((i) => <Chip key={`${i.label}-${i.code}`} label={i.label} onPress={() => onPick(i.label, i.code)} />)}
       </View>
+    </Card>
+  );
+}
+
+// Recherche web (Tavily, via la fonction suggest-destinations) : chaque idée garde sa source et sa date de vérification.
+function WebIdeas() {
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [results, setResults] = useState<{ title: string; url: string; domain: string; snippet: string }[]>([]);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
+
+  async function search() {
+    setBusy(true); setErr(null);
+    const { data, error } = await supabase.functions.invoke('suggest-destinations', { body: { query } });
+    setBusy(false);
+    if (error || !data?.results) {
+      setErr((data as { error?: string } | null)?.error ?? 'La recherche a échoué. Réessaie plus tard.');
+      setResults([]);
+      return;
+    }
+    setResults(data.results);
+    setCheckedAt(data.checked_at ?? null);
+  }
+
+  return (
+    <Card>
+      <Text style={[type.label, { marginBottom: space.sm }]}>Chercher une idée sur le web</Text>
+      <Field label="Ce que vous cherchez" value={query} onChangeText={setQuery} placeholder="road trip Portugal, city break Japon…" hint="Les résultats viennent d’internet : vérifiez les informations sur la source." />
+      <Button label="Chercher" variant="secondary" onPress={search} loading={busy} disabled={query.trim().length < 3} />
+      <ErrorText>{err}</ErrorText>
+      {results.map((r) => (
+        <Pressable key={r.url} accessibilityRole="link" accessibilityLabel={`${r.title}, ${r.domain}`} onPress={() => Linking.openURL(r.url)}
+          style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.line }}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.ink }}>{r.title}</Text>
+          <Text style={type.small}>{r.domain}{checkedAt ? ` · vérifié le ${new Date(checkedAt).toLocaleDateString('fr-FR')}` : ''}</Text>
+          {r.snippet ? <Text style={[type.small, { marginTop: 2 }]}>{r.snippet}</Text> : null}
+        </Pressable>
+      ))}
     </Card>
   );
 }
@@ -273,6 +312,7 @@ export default function Create() {
             ) : null}
 
             <CommunityIdeas onPick={pickIdea} />
+            <WebIdeas />
             <ErrorText>{error}</ErrorText>
             <Button label="Suivant : préférences" onPress={nextPage} />
           </>
