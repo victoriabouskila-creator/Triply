@@ -295,9 +295,12 @@ export default function TripDetail() {
             <View key={s.id} style={{ marginTop: space.md }}>
               <Text style={[type.label, { color: colors.coralInk }]}>{found.city}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-                <Chip label="Hôtels sur Booking" onPress={() => Linking.openURL(`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(found.city)}`)} />
-                <Chip label="Activités sur GetYourGuide" onPress={() => Linking.openURL(`https://www.getyourguide.fr/s/?q=${encodeURIComponent(found.city)}`)} />
+                <Chip label="Voir sur Booking.com" onPress={() => Linking.openURL(`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(found.city)}`)} />
+                <Chip label="Voir sur GetYourGuide" onPress={() => Linking.openURL(`https://www.getyourguide.fr/s/?q=${encodeURIComponent(found.city)}`)} />
               </View>
+              <Text style={[type.small, { marginTop: 4 }]}>
+                Liens vers les sites partenaires : Triply ne réserve pas. Disponibilités et prix sont à vérifier sur le site choisi.
+              </Text>
               {found.ideas.slice(0, 4).map((idea) => (
                 <View key={idea.title} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
                   <View style={{ flex: 1, paddingRight: 8 }}>
