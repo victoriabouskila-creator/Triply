@@ -11,9 +11,15 @@ import { colors, HIT, space, type } from '@/lib/theme';
 import type { Continent, Profile, Trip } from '@/lib/types';
 
 // Voyages affichés dans Explorer : le même select que partout, plus les voyageurs (type de groupe).
-const EXPLORE_SELECT = `${TRIP_SELECT}, travelers`;
+const EXPLORE_SELECT = `${TRIP_SELECT}, travelers, budget`;
 
 const CONTINENTS: Continent[] = ['europe', 'asia', 'africa', 'north_america', 'south_america', 'oceania', 'antarctica'];
+// Budget par personne (en euros), calculé à partir du budget saisi à la création du voyage.
+const BUDGETS: { value: 'budget' | 'moyen' | 'confort'; label: string }[] = [
+  { value: 'budget', label: 'Petit budget' },
+  { value: 'moyen', label: 'Budget moyen' },
+  { value: 'confort', label: 'Confort' },
+];
 const GROUP_TYPES: { value: string; label: string }[] = [
   { value: 'solo', label: 'Seul·e' },
   { value: 'couple', label: 'En couple' },
@@ -45,6 +51,7 @@ export default function Explore() {
   const [addresses, setAddresses] = useState<FriendAddress[]>([]);
   const [continent, setContinent] = useState<Continent | null>(null);
   const [groupType, setGroupType] = useState<string | null>(null);
+  const [budgetTier, setBudgetTier] = useState<'budget' | 'moyen' | 'confort' | null>(null);
   const [category, setCategory] = useState<string | null>(null);
   // « Ajouter à mon voyage » : adresse choisie, mes voyages, message et état d'envoi.
   const [pickFor, setPickFor] = useState<string | null>(null);
@@ -89,9 +96,28 @@ export default function Explore() {
   // Continents d'un voyage, calculés à partir de ses étapes.
   const continentsOf = (tr: Trip) => new Set((tr.trip_stops ?? []).map((s) => continentByCode.get(s.country_code)).filter(Boolean) as Continent[]);
 
+  // Budget par personne : montant saisi, divisé par le nombre de voyageurs si le budget est « total ».
+  function perPersonEur(tr: Trip): number | null {
+    const b = (tr as Trip & { budget?: { amount?: number | null; per?: string | null } | null }).budget;
+    const amount = b?.amount;
+    if (typeof amount !== 'number' || amount <= 0) return null;
+    if (b?.per === 'person') return amount;
+    const count = (tr as Trip & { travelers?: { count?: number } | null }).travelers?.count ?? 1;
+    return amount / Math.max(1, count);
+  }
+  function tierOf(value: number): 'budget' | 'moyen' | 'confort' {
+    if (value < 1000) return 'budget';
+    if (value < 3000) return 'moyen';
+    return 'confort';
+  }
+
   function keepTrip(tr: Trip) {
     if (continent && !continentsOf(tr).has(continent)) return false;
     if (groupType && (tr as Trip & { travelers?: { type?: string } }).travelers?.type !== groupType) return false;
+    if (budgetTier) {
+      const pp = perPersonEur(tr);
+      if (pp === null || tierOf(pp) !== budgetTier) return false;
+    }
     return true;
   }
 
@@ -159,6 +185,12 @@ export default function Explore() {
         {GROUP_TYPES.map((g) => <Chip key={g.value} label={g.label} selected={groupType === g.value} onPress={() => setGroupType(g.value)} />)}
       </ScrollView>
 
+      <Text style={type.label}>Budget par personne</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: space.sm }}>
+        <Chip label="Tous" selected={!budgetTier} onPress={() => setBudgetTier(null)} />
+        {BUDGETS.map((b) => <Chip key={b.value} label={b.label} selected={budgetTier === b.value} onPress={() => setBudgetTier(b.value)} />)}
+      </ScrollView>
+
       {searching && !people.length && !trips.length ? (
         <EmptyState title="Aucun résultat" text="Essayez un autre nom de ville ou d’utilisateur." />
       ) : null}
@@ -220,7 +252,7 @@ export default function Explore() {
         <Text style={[type.h2, { marginVertical: space.md }]}>Les voyages de mes amis</Text>
       ) : null}
       {!searching ? shownFriendTrips.map((tr) => <TripCard key={tr.id} trip={tr} showOwner />) : null}
-      {!searching && (continent || groupType) && !shownFriendTrips.length ? (
+      {!searching && (continent || groupType || budgetTier) && !shownFriendTrips.length ? (
         <EmptyState title="Aucun voyage dans ce filtre" text="Essayez un autre continent ou un autre type de voyage." />
       ) : null}
     </Screen>
