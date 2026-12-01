@@ -421,6 +421,7 @@ export default function TripDetail() {
 
       {isOwner ? (
         <>
+          <Button label="Modifier avec l’assistant" variant="secondary" onPress={() => router.push({ pathname: '/trip/chat', params: { id } })} />
           <VisibilityPicker value={trip.visibility} onChange={setVisibility} />
           <ErrorText>{error}</ErrorText>
           <Button label="Supprimer le voyage" variant="danger" onPress={remove} />
