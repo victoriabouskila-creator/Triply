@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { Card, Chip, Field } from '@/components/ui';
-import { myFriends, type Person } from '@/lib/social';
+import { listMyBoards } from '@/lib/boards';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { space, type } from '@/lib/theme';
@@ -38,43 +38,44 @@ export const EMPTY_ANSWERS: TripAnswers = {
 
 interface FriendTrip { id: string; title: string; owner_id: string }
 
-// Voyages des amis auxquels l'utilisateur a réellement accès (la RLS filtre côté serveur).
+// Voyages rangés dans « Mes idées » et ses sous-tableaux : on pioche dedans pour créer le voyage.
 function FriendInspiration({ value, onChange }: { value: TripAnswers; onChange: (v: TripAnswers) => void }) {
   const { session } = useAuth();
   const me = session?.user.id;
-  const [friends, setFriends] = useState<Person[]>([]);
-  const [trips, setTrips] = useState<FriendTrip[]>([]);
+  const [items, setItems] = useState<{ id: string; title: string; board: string }[]>([]);
 
   useEffect(() => {
     if (!me) return;
     let active = true;
     (async () => {
-      const list = await myFriends(me);
-      if (!active) return;
-      setFriends(list);
-      const ids = list.map((f) => f.id);
-      if (!ids.length) { setTrips([]); return; }
-      const { data } = await supabase.from('trips').select('id, title, owner_id')
-        .in('owner_id', ids).neq('status', 'draft').order('updated_at', { ascending: false }).limit(60);
-      if (active) setTrips((data as FriendTrip[]) ?? []);
+      const boards = await listMyBoards(me);
+      if (!boards.length) { if (active) setItems([]); return; }
+      const names = new Map(boards.map((b) => [b.id, b.name]));
+      const { data: links } = await supabase.from('board_items').select('board_id, trip_id').in('board_id', [...names.keys()]);
+      const pairs = (links ?? []) as { board_id: string; trip_id: string }[];
+      const tripIds = [...new Set(pairs.map((l) => l.trip_id))];
+      if (!tripIds.length) { if (active) setItems([]); return; }
+      const { data: trips } = await supabase.from('trips').select('id, title').in('id', tripIds).neq('status', 'draft');
+      const title = new Map(((trips ?? []) as { id: string; title: string }[]).map((t) => [t.id, t.title]));
+      const rows = pairs.filter((l) => title.has(l.trip_id)).map((l) => ({
+        id: l.trip_id, title: title.get(l.trip_id)!, board: names.get(l.board_id) ?? '',
+      }));
+      if (active) setItems(rows);
     })();
     return () => { active = false; };
   }, [me]);
 
-  if (!friends.length) return <Text style={type.small}>Vous n’avez pas encore d’amis ajoutés sur Triply.</Text>;
-
   const toggleTrip = (id: string) =>
     onChange({ ...value, friendTripIds: value.friendTripIds.includes(id) ? value.friendTripIds.filter((x) => x !== id) : [...value.friendTripIds, id] });
 
+  if (!items.length) return <Text style={type.small}>Rien dans « Mes idées » pour l’instant. Touchez ♡ sur un voyage pour le ranger.</Text>;
+
   return (
     <View style={{ gap: 8 }}>
-      {trips.length ? trips.map((t) => {
-        const owner = friends.find((f) => f.id === t.owner_id);
-        return (
-          <Chip key={t.id} label={`${t.title} · ${owner?.display_name ?? owner?.username ?? 'ami'}`}
-            selected={value.friendTripIds.includes(t.id)} onPress={() => toggleTrip(t.id)} />
-        );
-      }) : <Text style={type.small}>Aucun voyage accessible de vos amis pour le moment.</Text>}
+      {items.map((t, i) => (
+        <Chip key={`${t.id}-${i}`} label={`${t.title} · ${t.board}`}
+          selected={value.friendTripIds.includes(t.id)} onPress={() => toggleTrip(t.id)} />
+      ))}
     </View>
   );
 }
@@ -205,7 +206,7 @@ export function TripQuestionnaire({ value, onChange }: { value: TripAnswers; onC
       </Card>
 
       <Card>
-        <Text style={[type.label, { marginBottom: space.sm }]}>Vous inspirer des voyages de vos amis ?</Text>
+        <Text style={[type.label, { marginBottom: space.sm }]}>Inspirez-vous de vos idées (voyages rangés dans Mes idées)</Text>
         <FriendInspiration value={value} onChange={onChange} />
       </Card>
     </>

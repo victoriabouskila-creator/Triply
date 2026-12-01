@@ -1,8 +1,8 @@
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
-import { Avatar, EmptyState, Field, Screen } from '@/components/ui';
+import { Avatar, Button, EmptyState, Field, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, HIT, space, type } from '@/lib/theme';
@@ -14,6 +14,7 @@ import type { Profile, Trip } from '@/lib/types';
 export default function Explore() {
   const { session } = useAuth();
   const me = session?.user.id;
+  const router = useRouter();
   const [q, setQ] = useState('');
   const [people, setPeople] = useState<Profile[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -56,6 +57,7 @@ export default function Explore() {
 
   return (
     <Screen title="Explorer">
+      <Button label="Mes idées ♡" variant="secondary" onPress={() => router.push('/ideas')} />
       <Field label="Rechercher" value={q} onChangeText={setQ} placeholder="Une ville, un pays, un ami…" autoCapitalize="none" returnKeyType="search" />
       {q.trim().length >= 2 && !people.length && !trips.length ? (
         <EmptyState title="Aucun résultat" text="Essayez un autre nom de ville ou d’utilisateur." />

@@ -10,6 +10,7 @@ import { Avatar, Button, Card, Certified, Chip, EmptyState, ErrorText, Field, Sc
 import { useAuth } from '@/lib/auth';
 import { formatDateRange, t } from '@/lib/i18n';
 import { geocode } from '@/lib/mapbox';
+import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, space, type } from '@/lib/theme';
 import type { Continent, Trip, Visibility } from '@/lib/types';
@@ -83,10 +84,22 @@ export default function TripDetail() {
 
   async function toggleSave() {
     setError(null);
-    const { error } = saved
-      ? await supabase.from('saved_trips').delete().eq('trip_id', id).eq('user_id', me!)
-      : await supabase.from('saved_trips').insert({ trip_id: id, user_id: me! });
-    if (error) setError(error.message); else setSaved(!saved);
+    if (saved) {
+      // Retirer le ♡ : le voyage sort aussi de tous mes tableaux.
+      const { error } = await supabase.from('saved_trips').delete().eq('trip_id', id).eq('user_id', me!);
+      if (error) { setError(error.message); return; }
+      const mine = await listMyBoards(me!);
+      if (mine.length) await supabase.from('board_items').delete().eq('trip_id', id).in('board_id', mine.map((b) => b.id));
+      setSaved(false);
+    } else {
+      const { error } = await supabase.from('saved_trips').insert({ trip_id: id, user_id: me! });
+      if (error) { setError(error.message); return; }
+      // Le ♡ range aussi le voyage dans « Mes idées ».
+      const ideas = await ensureIdeas(me!);
+      const added = await addTripToBoard(ideas.id, id);
+      if (added.error) setError(added.error);
+      setSaved(true);
+    }
   }
 
   // Ajoute une activité à une journée. Le lieu est localisé ; s'il est introuvable, on ne l'enregistre pas.
