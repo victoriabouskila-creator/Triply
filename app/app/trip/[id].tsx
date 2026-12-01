@@ -23,11 +23,11 @@ interface Activity {
   origin?: string | null; notes?: string | null; place_id?: string | null;
   est_cost?: { min?: number | null; max?: number | null } | null;
   actual_cost?: { amount: number } | null;
-  places?: { name: string; lat: number | null; lng: number | null } | null;
+  places?: { name: string; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null } | null;
   // Recommandation d'un ami : visible seulement si l'utilisateur peut lire le voyage source (RLS).
   recommendation?: { id: string; source_trip_id: string | null; author: { display_name: string } | null } | null;
 }
-const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, est_cost, actual_cost, places(name, lat, lng), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
+const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, est_cost, actual_cost, places(name, lat, lng, verified_at, created_by), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
 
 // Estimation IA d'une activité (moyenne min/max) ; 0 si aucune estimation.
 function estimateOf(a: Activity): number {
@@ -247,6 +247,15 @@ export default function TripDetail() {
     setRecMsg('Recommandation publiée pour vos amis.');
   }
 
+  // Confirme l'adresse d'une activité (seul le créateur du lieu peut le faire, côté serveur).
+  async function confirmAddress(a: Activity) {
+    if (!a.place_id) return;
+    setError(null);
+    const { data, error: ce } = await supabase.rpc('confirm_place', { p_place: a.place_id });
+    if (ce) { setError(ce.message); return; }
+    setActivities((list) => list.map((x) => (x.id === a.id && x.places ? { ...x, places: { ...x.places, verified_at: data as string } } : x)));
+  }
+
   async function saveAddress(a: Activity) {
     const text = addrText.trim();
     if (!text) { setError('Saisissez une adresse ou un lieu.'); return; }
@@ -464,6 +473,13 @@ export default function TripDetail() {
                     <Button label="Descendre" variant="ghost" small onPress={() => moveActivity(x, 1)} disabled={i === dayActs.length - 1} />
                     <Button label="Supprimer" variant="ghost" small onPress={() => removeActivity(x.id)} />
                   </View>
+                ) : null}
+                {isOwner && x.place_id && x.places && x.places.created_by === me ? (
+                  x.places.verified_at ? (
+                    <Text style={[type.small, { marginTop: 4 }]}>Adresse confirmée</Text>
+                  ) : (
+                    <Button label="Confirmer l'adresse" variant="ghost" small onPress={() => confirmAddress(x)} />
+                  )
                 ) : null}
                 {x.actual_cost ? <Text style={[type.small, { marginTop: 4 }]}>Prix payé : {fmtEur(x.actual_cost.amount)} (groupe)</Text> : null}
                 {isOwner ? (
