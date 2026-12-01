@@ -26,6 +26,8 @@ export interface TripStop {
   position: number;
   label: string;
   country_code: string;
+  lat?: number | null;
+  lng?: number | null;
   arrive_on: string | null;
   leave_on: string | null;
 }

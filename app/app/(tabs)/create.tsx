@@ -7,6 +7,7 @@ import { EMPTY_ANSWERS, TripQuestionnaire, type TripAnswers } from '@/components
 import { BackHeader } from '@/components/Header';
 import { Scene } from '@/components/Scene';
 import { CalendarField } from '@/components/CalendarField';
+import { geocode } from '@/lib/mapbox';
 import { Button, Card, ErrorText, Field, Screen, Segmented, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -130,8 +131,13 @@ export default function Create() {
       ...(kind === 'future' ? answersPayload(answers) : {}),
     }).select('id').single();
     if (e1 || !trip) { setSaving(false); setError(e1?.message ?? 'Erreur'); return; }
+    // Chaque étape est localisée par Mapbox ; si rien n'est trouvé, elle reste sans position (pas de devinette).
+    const geo = await Promise.all(stops.map((s) => geocode(s.label.trim(), s.country?.name_fr)));
     const { error: e2 } = await supabase.from('trip_stops').insert(
-      stops.map((s, i) => ({ trip_id: trip.id, position: i + 1, label: s.label.trim(), country_code: s.country!.code })),
+      stops.map((s, i) => ({
+        trip_id: trip.id, position: i + 1, label: s.label.trim(), country_code: s.country!.code,
+        lat: geo[i]?.lat ?? null, lng: geo[i]?.lng ?? null,
+      })),
     );
     let e3 = null;
     if (!e2 && dateMode === 'fixed' && start && end) {
