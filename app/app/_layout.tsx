@@ -4,8 +4,8 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, onboarding, useAuth } from '@/lib/auth';
 import { isConfigured } from '@/lib/supabase';
@@ -63,8 +63,19 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <Gate />
+        <PhoneFrame><Gate /></PhoneFrame>
       </AuthProvider>
     </SafeAreaProvider>
+  );
+}
+
+// Sur ordinateur (web), l'appli reste au format téléphone, centrée : elle ne s'étire pas sur toute la fenêtre.
+const PHONE_MAX = 480;
+function PhoneFrame({ children }: { children: ReactNode }) {
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#EFE7DC', alignItems: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: PHONE_MAX, backgroundColor: colors.bg, overflow: 'hidden' }}>{children}</View>
+    </View>
   );
 }

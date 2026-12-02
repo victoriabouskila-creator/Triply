@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Image } from 'expo-image';
-import { Text, View, type ViewStyle } from 'react-native';
+import { Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { SCENES, type SceneKey } from '@/lib/scenes';
 import { colors, fonts } from '@/lib/theme';
@@ -53,49 +53,39 @@ export function sceneFor(label?: string | null, countryCode?: string | null): Sc
 
 const FALLBACKS: [string, string][] = [['#0E8C89', '#13B5B1'], ['#D2371A', '#F2765A'], ['#14213D', '#3A4D8F'], ['#7A4A00', '#E0A030']];
 
-// Par défaut (contain) : la photo entière, sans recadrage, à sa vraie proportion (16:9 sauf indication).
-// fit « cover » : la photo remplit la zone, recadrée (décor).
+// Photo : la zone prend le format de la photo (16:9 par défaut) sur toute la largeur disponible,
+// et la photo la remplit exactement : rien n'est coupé, aucun fond autour.
+// Avec une hauteur fixe sans ratio (décor), la photo remplit la zone et peut être recadrée.
 export function Scene({
   scene, height, radius = 0, title, style, children, fallbackSeed = '', fit = 'contain', ratio,
 }: {
   scene: SceneKey | null; height: number; radius?: number; title?: string; style?: ViewStyle;
   children?: ReactNode; fallbackSeed?: string; fit?: 'cover' | 'contain';
-  // Format de la zone (ex. 16/9) : remplace la hauteur fixe.
   ratio?: number;
 }) {
   const s = scene ? SCENES[scene] : null;
   const fb = FALLBACKS[[...fallbackSeed].reduce((a, c) => a + c.charCodeAt(0), 0) % FALLBACKS.length];
-  const photoContain = !!s?.image && fit === 'contain';
-  const photoRatio = ratio ?? 16 / 9;
-  // Largeur réelle de la zone, mesurée à l'affichage : la photo suit l'écran et le redimensionnement.
-  const [boxW, setBoxW] = useState(0);
+  // Quand la taille de l'écran ou de la fenêtre change, la zone est recalculée.
+  const { width: winW } = useWindowDimensions();
+  const photoFormat = !!s?.image && (fit === 'contain' || !!ratio);
+  const box: ViewStyle = photoFormat
+    ? { width: '100%', aspectRatio: ratio ?? 16 / 9 }
+    : ratio ? { width: '100%', aspectRatio: ratio } : { height };
   return (
     <View
-      onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
+      key={winW}
       accessible={!children}
       accessibilityRole="image"
       accessibilityLabel={s ? `Illustration : ${s.label}` : title ? `Couverture : ${title}` : 'Couverture'}
-      style={[
-        photoContain ? { width: '100%', borderRadius: radius, overflow: 'hidden' }
-          : ratio ? { width: '100%', aspectRatio: ratio, borderRadius: radius, overflow: 'hidden' }
-          : { height, borderRadius: radius, overflow: 'hidden' },
-        style,
-      ]}
+      style={[box, { borderRadius: radius, overflow: 'hidden' }, style]}
     >
-      {!photoContain ? (
-        <LinearGradient colors={s ? s.sky : fb} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      {!s?.image ? (
+        <LinearGradient colors={s ? s.sky : fb} style={FILL} />
       ) : null}
-      {photoContain ? (
-        <Image
-          source={s!.image as number}
-          style={{ width: boxW || '100%', height: boxW ? boxW / photoRatio : undefined, aspectRatio: photoRatio, borderRadius: radius }}
-          contentFit="contain"
-          accessible={false}
-        />
-      ) : s?.image ? (
-        <Image source={s.image as number} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" accessible={false} />
+      {s?.image ? (
+        <Image source={s.image as number} style={FILL} contentFit="cover" contentPosition="center" accessible={false} />
       ) : s?.svg ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+        <View style={FILL}>
           <SvgXml xml={s.svg} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
         </View>
       ) : title ? (
@@ -107,6 +97,8 @@ export function Scene({
     </View>
   );
 }
+
+const FILL = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const;
 
 /** Dégradé sombre en bas d'une image, pour du texte blanc lisible. */
 export function Shade({ children, style }: { children: ReactNode; style?: ViewStyle }) {
