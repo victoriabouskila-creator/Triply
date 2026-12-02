@@ -52,11 +52,12 @@ export function sceneFor(label?: string | null, countryCode?: string | null): Sc
 
 const FALLBACKS: [string, string][] = [['#0E8C89', '#13B5B1'], ['#D2371A', '#F2765A'], ['#14213D', '#3A4D8F'], ['#7A4A00', '#E0A030']];
 
+// Par défaut (contain) : la photo entière sur fond crème, sans recadrage. fit « cover » : la photo remplit la zone (recadrée).
 export function Scene({
-  scene, height, radius = 0, title, style, children, fallbackSeed = '',
+  scene, height, radius = 0, title, style, children, fallbackSeed = '', fit = 'contain',
 }: {
   scene: SceneKey | null; height: number; radius?: number; title?: string; style?: ViewStyle;
-  children?: ReactNode; fallbackSeed?: string;
+  children?: ReactNode; fallbackSeed?: string; fit?: 'cover' | 'contain';
 }) {
   const s = scene ? SCENES[scene] : null;
   const fb = FALLBACKS[[...fallbackSeed].reduce((a, c) => a + c.charCodeAt(0), 0) % FALLBACKS.length];
@@ -67,9 +68,9 @@ export function Scene({
       accessibilityLabel={s ? `Illustration : ${s.label}` : title ? `Couverture : ${title}` : 'Couverture'}
       style={[{ height, borderRadius: radius, overflow: 'hidden' }, style]}
     >
-      <LinearGradient colors={s ? s.sky : fb} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <LinearGradient colors={fit === 'contain' && s?.image ? [colors.bg, colors.bg] : s ? s.sky : fb} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
       {s?.image ? (
-        <Image source={s.image} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
+        <Image source={s.image} style={StyleSheet.absoluteFill} resizeMode={fit} accessible={false} />
       ) : s?.svg ? (
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
           <SvgXml xml={s.svg} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
