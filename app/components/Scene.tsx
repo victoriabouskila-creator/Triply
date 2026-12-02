@@ -54,10 +54,12 @@ const FALLBACKS: [string, string][] = [['#0E8C89', '#13B5B1'], ['#D2371A', '#F27
 
 // Par défaut (contain) : la photo entière sur fond crème, sans recadrage. fit « cover » : la photo remplit la zone (recadrée).
 export function Scene({
-  scene, height, radius = 0, title, style, children, fallbackSeed = '', fit = 'contain',
+  scene, height, radius = 0, title, style, children, fallbackSeed = '', fit = 'contain', ratio,
 }: {
   scene: SceneKey | null; height: number; radius?: number; title?: string; style?: ViewStyle;
   children?: ReactNode; fallbackSeed?: string; fit?: 'cover' | 'contain';
+  // Format de la zone (ex. 16/9) : remplace la hauteur fixe, pour que la photo tienne en entier.
+  ratio?: number;
 }) {
   const s = scene ? SCENES[scene] : null;
   const fb = FALLBACKS[[...fallbackSeed].reduce((a, c) => a + c.charCodeAt(0), 0) % FALLBACKS.length];
@@ -66,7 +68,7 @@ export function Scene({
       accessible={!children}
       accessibilityRole="image"
       accessibilityLabel={s ? `Illustration : ${s.label}` : title ? `Couverture : ${title}` : 'Couverture'}
-      style={[{ height, borderRadius: radius, overflow: 'hidden' }, style]}
+      style={[ratio ? { width: '100%', aspectRatio: ratio, borderRadius: radius, overflow: 'hidden' } : { height, borderRadius: radius, overflow: 'hidden' }, style]}
     >
       <LinearGradient colors={fit === 'contain' && s?.image ? [colors.bg, colors.bg] : s ? s.sky : fb} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
       {s?.image ? (
