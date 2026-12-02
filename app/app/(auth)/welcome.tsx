@@ -12,12 +12,12 @@ export default function Welcome() {
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
       <View style={{ flexDirection: 'row', gap: 8, padding: 10, transform: [{ rotate: '-4deg' }, { scale: 1.1 }] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={{ flex: 1, gap: 8 }}>
-          <Scene scene="newyork" height={230} radius={22} />
-          <Scene scene="bali" height={170} radius={22} />
+          <Scene scene="newyork" height={230} radius={22} fit="cover" />
+          <Scene scene="bali" height={170} radius={22} fit="cover" />
         </View>
         <View style={{ flex: 1, gap: 8, paddingTop: 50 }}>
-          <Scene scene="paris" height={170} radius={22} />
-          <Scene scene="tokyo" height={230} radius={22} />
+          <Scene scene="paris" height={170} radius={22} fit="cover" />
+          <Scene scene="tokyo" height={230} radius={22} fit="cover" />
         </View>
       </View>
       <LinearGradient colors={['rgba(20,33,61,0)', colors.ink, colors.ink]} locations={[0, 0.3, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 90 }}>

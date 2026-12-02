@@ -260,9 +260,9 @@ export default function Create() {
 
   const setStop = (i: number, patch: Partial<StopDraft>) => setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
-  function validate(generalOnly = false): string | null {
+  function validate(generalOnly = false, list: StopDraft[] = stops): string | null {
     if (!title.trim()) return 'Donnez un nom à votre voyage.';
-    if (!generalOnly && stops.some((s) => !s.label.trim() || !s.country)) return 'Chaque étape doit avoir une ville ou région et un pays.';
+    if (!generalOnly && list.some((s) => s.label.trim() && !s.country)) return 'Précisez le pays de chaque destination, par exemple « Paris, France ».';
     if (dateMode === 'fixed') {
       if ((start && !isDate(start)) || (end && !isDate(end))) return 'Dates invalides.';
       if (start && end && end < start) return 'La date de retour doit suivre la date de départ.';
@@ -274,8 +274,10 @@ export default function Create() {
   }
 
   async function save() {
-    const v = validate();
+    const list = (await resolveStops()).filter((s) => s.label.trim());
+    const v = validate(false, list);
     if (v) { setError(v); return; }
+    setStops(list);
     setError(null); setSaving(true);
     const me = session!.user.id;
     const { data: trip, error: e1 } = await supabase.from('trips').insert({
@@ -290,14 +292,14 @@ export default function Create() {
     }).select('id').single();
     if (e1 || !trip) { setSaving(false); setError(e1?.message ?? 'Erreur'); return; }
     // Chaque étape est localisée par Mapbox ; si rien n'est trouvé, elle reste sans position (pas de devinette).
-    const geo = await Promise.all(stops.map((s) => geocode(s.label.trim(), s.country?.name_fr)));
-    const { error: e2 } = await supabase.from('trip_stops').insert(
-      stops.map((s, i) => ({
+    const geo = await Promise.all(list.map((s) => geocode(s.label.trim(), s.country?.name_fr)));
+    const { error: e2 } = list.length ? await supabase.from('trip_stops').insert(
+      list.map((s, i) => ({
         trip_id: trip.id, position: i + 1, label: s.label.trim(), country_code: s.country!.code,
         lat: geo[i]?.lat ?? null, lng: geo[i]?.lng ?? null,
-        transport_to_next: i < stops.length - 1 ? (s.transport ?? null) : null,
+        transport_to_next: i < list.length - 1 ? (s.transport ?? null) : null,
       })),
-    );
+    ) : { error: null };
     let e3 = null;
     if (!e2 && dateMode === 'fixed' && start && end) {
       ({ error: e3 } = await supabase.from('trip_days').insert(daysBetween(start, end).map((date, i) => ({ trip_id: trip.id, day_index: i + 1, date }))));
@@ -318,15 +320,28 @@ export default function Create() {
     router.push(`/trip/${trip.id}`);
   }
 
+  // Accepte « Ville, Pays » dans un seul champ : le pays est reconnu dans la liste des pays.
+  async function resolveStops(): Promise<StopDraft[]> {
+    return Promise.all(stops.map(async (st) => {
+      const parts = st.label.split(',').map((p) => p.trim()).filter(Boolean);
+      if (st.country || parts.length < 2) return st;
+      const { data } = await supabase.from('countries').select('code, name_fr, continent').ilike('name_fr', parts[parts.length - 1]).limit(1).maybeSingle();
+      if (!data) return st;
+      return { ...st, label: parts.slice(0, -1).join(', '), country: data as Country };
+    }));
+  }
+
   // Validation d'une page du parcours « voyage à venir ».
-  function nextPage() {
+  async function nextPage() {
     if (wizard === 'general') {
       if (!title.trim()) { setError('Donnez un nom à votre voyage.'); return; }
       const v = validate(true);
       if (v) { setError(v); return; }
       setError(null); setWizard('destinations');
     } else if (wizard === 'destinations') {
-      if (stops.some((x) => !x.label.trim() || !x.country)) { setError('Chaque étape doit avoir une ville ou région et un pays.'); return; }
+      const list = await resolveStops();
+      setStops(list);
+      if (list.some((x) => x.label.trim() && !x.country)) { setError('Précisez le pays de chaque destination, par exemple « Paris, France ».'); return; }
       setError(null); setWizard('places');
     } else if (wizard === 'places') {
       setError(null); setWizard('prefs');
@@ -391,7 +406,7 @@ export default function Create() {
             <View style={{ marginTop: space.md }} />
             {stops.map((st, i) => (
               <Card key={i} style={{ paddingBottom: space.sm }}>
-                <Field label={`Étape ${i + 1} — ville ou région`} value={st.label} onChangeText={(v) => setStop(i, { label: v })} placeholder="Rome" />
+                <Field label={`Étape ${i + 1} — ville, pays`} value={st.label} onChangeText={(v) => setStop(i, { label: v })} placeholder="Paris, France" />
                 <Pressable accessibilityRole="button" accessibilityLabel={`Pays de l’étape ${i + 1} : ${st.country?.name_fr ?? 'non choisi'}`} onPress={() => setPickerFor(i)}
                   style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Ionicons name="flag-outline" size={18} color={st.country ? colors.ink : colors.lagoonDark} />
@@ -473,7 +488,7 @@ export default function Create() {
       <Text style={[type.label, { marginBottom: space.sm }]}>Destinations</Text>
       {stops.map((s, i) => (
         <Card key={i} style={{ paddingBottom: space.sm }}>
-          <Field label={`Étape ${i + 1} — ville ou région`} value={s.label} onChangeText={(v) => setStop(i, { label: v })} placeholder="Rome" />
+          <Field label={`Étape ${i + 1} — ville, pays`} value={s.label} onChangeText={(v) => setStop(i, { label: v })} placeholder="Paris, France" />
           <Pressable accessibilityRole="button" accessibilityLabel={`Pays de l’étape ${i + 1} : ${s.country?.name_fr ?? 'non choisi'}`} onPress={() => setPickerFor(i)}
             style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="flag-outline" size={18} color={s.country ? colors.ink : colors.lagoonDark} />
