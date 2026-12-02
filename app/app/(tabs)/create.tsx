@@ -74,7 +74,7 @@ function PathCard({ scene, badge, badgeColor, title, text, tags, onPress }: {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
       style={({ pressed }) => ({ backgroundColor: colors.card, borderRadius: radius.xl, overflow: 'hidden', marginBottom: space.md, transform: [{ scale: pressed ? 0.99 : 1 }], ...shadow })}>
-      <Scene scene={scene} height={210}>
+      <Scene scene={scene} height={210} ratio={16 / 9}>
         <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: badgeColor }}>{badge}</Text>
         </View>

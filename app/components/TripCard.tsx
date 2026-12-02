@@ -21,7 +21,7 @@ export function TripCard({ trip, showOwner }: { trip: Trip; showOwner?: boolean 
         accessibilityLabel={`${trip.title}, ${where}`}
         style={({ pressed }) => ({ backgroundColor: colors.card, borderRadius: radius.xl, marginBottom: space.md, overflow: 'hidden', transform: [{ scale: pressed ? 0.99 : 1 }], ...shadow })}
       >
-        <Scene scene={tripScene(trip)} height={170} title={stops[0]?.label ?? trip.title} fallbackSeed={trip.id}>
+        <Scene scene={tripScene(trip)} height={170} ratio={16 / 9} title={stops[0]?.label ?? trip.title} fallbackSeed={trip.id}>
           {showOwner && trip.owner ? (
             <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(20,33,61,.55)', borderRadius: 999, paddingRight: 10, padding: 3 }}>
               <Avatar path={trip.owner.avatar_path} name={trip.owner.display_name} size={26} />

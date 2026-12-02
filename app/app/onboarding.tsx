@@ -39,7 +39,7 @@ export default function Onboarding() {
 
   async function choosePhoto() {
     setError(null);
-    try { const p = await pickPhoto('library'); if (p) setPicked(p); }
+    try { const p = await pickPhoto('library'); if (p) { await new Promise((r) => setTimeout(r, 400)); setPicked(p); } }
     catch (e) { setError(e instanceof PhotoError ? e.message : 'Impossible d’ouvrir les photos.'); }
   }
 

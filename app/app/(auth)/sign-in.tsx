@@ -33,7 +33,7 @@ export default function SignIn() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <Scene scene="lisbon" height={210}>
+      <Scene scene="lisbon" height={210} fit="contain">
         <View style={{ position: 'absolute', top: 40, left: 4 }}><BackHeader fallback="/welcome" /></View>
       </Scene>
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -26, padding: 20, paddingTop: 24 }}>
