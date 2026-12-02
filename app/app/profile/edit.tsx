@@ -41,7 +41,8 @@ export default function EditProfile() {
     setError(null);
     try {
       const p = await pickPhoto(source);
-      if (p) setPicked(p);
+      // Laisse le sélecteur natif se refermer avant d'ouvrir le cadrage (sinon iOS peut ne pas afficher l'écran).
+      if (p) { await new Promise((r) => setTimeout(r, 400)); setPicked(p); }
     } catch (e) {
       setError(e instanceof PhotoError ? e.message : 'Impossible d’ouvrir les photos.');
     }
