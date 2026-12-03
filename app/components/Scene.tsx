@@ -23,7 +23,8 @@ const BY_CITY: [RegExp, SceneKey][] = [
   [/egypt|égypte|caire|cairo|gizeh|giza/i, 'egypt'],
   [/costa ?rica|arenal/i, 'costarica'],
   [/canada|banff|jasper|moraine|lake louise/i, 'canada'],
-  [/grèce|grece|greece|santorin|athènes|athenes|mykonos/i, 'greece'],
+  [/athènes|athenes|athens|acropole/i, 'athens'],
+  [/grèce|grece|greece|santorin|mykonos/i, 'greece'],
   [/\brio\b|brésil|bresil|brazil/i, 'rio'],
   [/\bnice\b/i, 'nice'],
   [/los angeles|hollywood/i, 'losangeles'],
@@ -34,14 +35,14 @@ const BY_CITY: [RegExp, SceneKey][] = [
   [/sydney/i, 'sydney'],
   [/amsterdam/i, 'amsterdam'],
   [/san francisco|golden gate/i, 'sanfrancisco'],
-  [/athènes|athenes|athens/i, 'athens'],
   [/dubai|dubaï/i, 'dubai'],
   [/singapo/i, 'singapore'],
   [/marrakech|marrakesh|maroc|morocco/i, 'marrakech'],
+  [/istanbul|turquie|turkey|türkiye/i, 'istanbul'],
 ];
 const BY_COUNTRY: Record<string, SceneKey> = {
   US: 'newyork', FR: 'paris', IT: 'rome', ID: 'bali', GB: 'london', JP: 'tokyo', PT: 'lisbon',
-  HK: 'hongkong', TH: 'bangkok', MO: 'macau', EG: 'egypt', CR: 'costarica', CA: 'canada', GR: 'greece', BR: 'rio', MA: 'marrakech', IN: 'taj', AU: 'sydney', NL: 'amsterdam', AE: 'dubai', SG: 'singapore',
+  HK: 'hongkong', TH: 'bangkok', MO: 'macau', EG: 'egypt', CR: 'costarica', CA: 'canada', GR: 'greece', BR: 'rio', MA: 'marrakech', IN: 'taj', AU: 'sydney', NL: 'amsterdam', AE: 'dubai', SG: 'singapore', TR: 'istanbul',
   MV: 'beach', SC: 'beach', MU: 'beach', PF: 'beach', GP: 'beach', MQ: 'beach', RE: 'beach',
 };
 
@@ -53,7 +54,7 @@ export function sceneFor(label?: string | null, countryCode?: string | null): Sc
 
 const FALLBACKS: [string, string][] = [['#0E8C89', '#13B5B1'], ['#D2371A', '#F2765A'], ['#14213D', '#3A4D8F'], ['#7A4A00', '#E0A030']];
 
-// Photo : la zone prend le format de la photo (16:9 par défaut) sur toute la largeur disponible,
+// Photo : la zone prend le format des illustrations (4:3 par défaut) sur toute la largeur disponible,
 // et la photo la remplit exactement : rien n'est coupé, aucun fond autour.
 // Avec une hauteur fixe sans ratio (décor), la photo remplit la zone et peut être recadrée.
 export function Scene({
@@ -69,7 +70,7 @@ export function Scene({
   const { width: winW } = useWindowDimensions();
   const photoFormat = !!s?.image && (fit === 'contain' || !!ratio);
   const box: ViewStyle = photoFormat
-    ? { width: '100%', aspectRatio: ratio ?? 16 / 9 }
+    ? { width: '100%', aspectRatio: ratio ?? 4 / 3 }
     : ratio ? { width: '100%', aspectRatio: ratio } : { height };
   return (
     <View

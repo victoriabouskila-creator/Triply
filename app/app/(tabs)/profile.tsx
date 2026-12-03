@@ -16,7 +16,7 @@ import { colors, fonts, radius, shadow, space, type } from '@/lib/theme';
 import type { Continent, Trip } from '@/lib/types';
 
 interface ContinentRow { continent: Continent; trip_count: number }
-const CONTINENT_SCENE: Partial<Record<Continent, SceneKey>> = { europe: 'paris', asia: 'tokyo', north_america: 'newyork', oceania: 'beach' };
+const CONTINENT_SCENE: Partial<Record<Continent, SceneKey>> = { europe: 'paris', asia: 'tokyo', north_america: 'newyork', south_america: 'rio', africa: 'egypt', oceania: 'sydney' };
 
 export default function MyProfile() {
   const { profile, session, signOut } = useAuth();

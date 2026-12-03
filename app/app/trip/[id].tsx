@@ -318,7 +318,7 @@ export default function TripDetail() {
 
   return (
     <Screen header={<BackHeader title={trip.title} fallback="/trips" />}>
-      <Scene scene={tripScene(trip)} height={190} ratio={16 / 9} radius={24} title={stops[0]?.label ?? trip.title} fallbackSeed={trip.id} style={{ marginBottom: space.lg }}>
+      <Scene scene={tripScene(trip)} height={190} ratio={4 / 3} radius={24} title={stops[0]?.label ?? trip.title} fallbackSeed={trip.id} style={{ marginBottom: space.lg }}>
         <Shade style={{ paddingHorizontal: space.lg, paddingBottom: space.md }}>
           <Text style={{ color: '#FFFFFF', fontFamily: fonts.display, fontSize: 26 }}>{trip.title}</Text>
           <Text style={{ color: '#FFFFFF', fontFamily: fonts.medium, fontSize: 13 }}>{trip.start_date || trip.end_date ? formatDateRange(trip.start_date, trip.end_date) : (trip.date_flexibility ?? 'Dates à définir')}{trip.kind === 'past' ? ' · voyage réalisé' : ''}</Text>
