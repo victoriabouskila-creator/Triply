@@ -13,6 +13,8 @@ interface AuthState {
 
 /** Vrai juste après une inscription : on affiche alors l'écran « Votre profil de voyageur ». */
 export const onboarding = { pending: false };
+// Réinitialisation du mot de passe par code : la session s'ouvre avant le nouveau mot de passe, on ne quitte pas l'écran.
+export const recovery = { pending: false };
 
 const AuthContext = createContext<AuthState | null>(null);
 

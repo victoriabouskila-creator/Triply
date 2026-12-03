@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AuthProvider, onboarding, useAuth } from '@/lib/auth';
+import { AuthProvider, onboarding, recovery, useAuth } from '@/lib/auth';
 import { isConfigured } from '@/lib/supabase';
 import { colors, space, type } from '@/lib/theme';
 
@@ -25,7 +25,7 @@ function Gate() {
     if (loading) return;
     const top = segments[0] ?? '';
     if (!session && !PUBLIC.has(top)) router.replace('/welcome');
-    else if (session && top === '(auth)') router.replace(onboarding.pending ? '/onboarding' : '/');
+    else if (session && top === '(auth)' && !recovery.pending) router.replace(onboarding.pending ? '/onboarding' : '/');
   }, [session, loading, segments, router]);
 
   if (loading) {

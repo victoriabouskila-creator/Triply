@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { EmailCodeVerify } from '@/components/EmailCodeVerify';
+import { PasswordResetCode } from '@/components/PasswordResetCode';
 import { BackHeader } from '@/components/Header';
 import { Scene } from '@/components/Scene';
 import { Button, ErrorText, Field } from '@/components/ui';
@@ -17,6 +18,7 @@ export default function SignIn() {
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [needCode, setNeedCode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   async function submit() {
     setError(null); setInfo(null); setLoading(true);
@@ -28,10 +30,10 @@ export default function SignIn() {
 
   async function reset() {
     setError(null); setInfo(null);
-    if (!email.trim()) { setError('Saisissez votre e-mail ci-dessus pour recevoir le lien.'); return; }
+    if (!email.trim()) { setError('Saisissez votre e-mail ci-dessus pour recevoir un code.'); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetRedirect() });
-    if (error) setError(error.message);
-    else setInfo('Si un compte existe pour cette adresse, un e-mail de réinitialisation vient de partir.');
+    if (error) setError(/rate limit/i.test(error.message) ? 'Trop d’envois. Réessayez dans quelques minutes.' : error.message);
+    else setResetSent(true);
   }
 
   return (
@@ -43,6 +45,9 @@ export default function SignIn() {
         <Text accessibilityRole="header" style={type.title}>Bon retour !</Text>
         <Text style={[type.body, { color: colors.muted, marginBottom: space.lg }]}>Connectez-vous pour retrouver vos carnets.</Text>
         <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
+        {resetSent ? (
+          <PasswordResetCode email={email} onCancel={() => setResetSent(false)} />
+        ) : (<>
         <Field label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" />
         <View style={{ alignItems: 'flex-end' }}>
           <Button label="Mot de passe oublié ?" variant="ghost" small onPress={reset} style={{ paddingHorizontal: 0 }} />
@@ -56,6 +61,7 @@ export default function SignIn() {
             <EmailCodeVerify email={email} />
           </View>
         ) : null}
+        </>)}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 16 }}>
           <View style={{ flex: 1, height: 1, backgroundColor: '#E4DACD' }} /><Text style={type.small}>ou</Text><View style={{ flex: 1, height: 1, backgroundColor: '#E4DACD' }} />
