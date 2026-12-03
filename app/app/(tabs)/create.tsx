@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { DestinationAdvisor } from '@/components/DestinationAdvisor';
+import { RoadTripPlanner, type PlannedRoadTrip } from '@/components/RoadTripPlanner';
 import { destinationByKey, ROAD_TRIPS, type RoadTrip } from '@/lib/destinations';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
@@ -307,6 +308,27 @@ export default function Create() {
     setError(null);
   }
 
+  // Road trip tracé par l'IA et vérifié sur la carte : on remplit toutes les étapes et les transports.
+  async function applyAiRoadTrip(p: PlannedRoadTrip) {
+    const codes = [...new Set(p.stops.map((s) => s.country_code))];
+    const { data } = await supabase.from('countries').select('code, name_fr, continent').in('code', codes);
+    const byCode = new Map(((data ?? []) as Country[]).map((c) => [c.code, c]));
+    setAnswers((a) => ({ ...a, roadTrip: true }));
+    setStops(p.stops.map((s, i) => ({ label: s.city, country: byCode.get(s.country_code) ?? null, transport: p.legs[i]?.mode ?? null })));
+    setTitle((cur) => cur || p.name);
+    setPickedIdea(`${p.name} (${p.stops.map((s) => s.city).join(' → ')})`);
+    setError(null);
+  }
+  // Durée du voyage, pour l'IA des road trips.
+  const tripDays = (() => {
+    if (dateMode === 'fixed' && start && end) {
+      const d = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
+      if (d > 0 && d < 60) return d;
+    }
+    return Number(flexDays) > 0 ? Number(flexDays) : 7;
+  })();
+  const GROUP_LABEL: Record<string, string> = { solo: 'seul·e', couple: 'en couple', friends: 'entre amis', family: 'en famille avec enfants' };
+
   function setRoadTrip(v: boolean) {
     setAnswers((a) => ({ ...a, roadTrip: v }));
     if (!v) setStops((st) => st.slice(0, 1));
@@ -381,7 +403,11 @@ export default function Create() {
               <Button label="Ajouter une étape" icon="add" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
             ) : null}
 
-            <DestinationAdvisor onPick={(d) => pickIdea(d.name, d.countryCode)} onPickRoadTrip={pickRoadTrip} />
+            {answers.roadTrip === true ? (
+              <RoadTripPlanner days={tripDays} onUse={applyAiRoadTrip}
+                group={answers.travelerType ? GROUP_LABEL[answers.travelerType] ?? answers.travelerTypeOther ?? null : null} />
+            ) : null}
+            <DestinationAdvisor onPick={(d) => pickIdea(d.name, d.countryCode)} onPickRoadTrip={pickRoadTrip} roadTripOnly={answers.roadTrip === true} />
             {pickedIdea ? (
               <Card style={{ backgroundColor: colors.lagoonSoft }}>
                 <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonInk }}>✓ Destination : {pickedIdea}</Text>

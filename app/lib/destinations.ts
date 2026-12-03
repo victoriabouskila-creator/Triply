@@ -295,15 +295,33 @@ export const EXAMPLE_QUERIES = [
 
 const ROAD_WORDS = /road ?trip|roadtrip|circuit|itinerant|plusieurs villes|plusieurs pays|combiner|en train|tour d/;
 
-/** Road trips qui correspondent : demandés explicitement (« road trip en Europe ») ou contenant une ville citée. */
-export function suggestRoadTrips(query: string, limit = 3): { trip: RoadTrip; score: number }[] {
+/** Durée d'un trajet en heures, lue dans « 2 h 15 », « 30 min », « 6 h (9 h par la côte) ». */
+export function legHours(l: { time: string }): number {
+  const m = l.time.match(/(\d+)\s*h(?:\s*(\d+))?/);
+  if (m) return Number(m[1]) + (m[2] ? Number(m[2]) / 60 : 0);
+  const mn = l.time.match(/(\d+)\s*min/);
+  return mn ? Number(mn[1]) / 60 : 0;
+}
+
+export interface RoadTripFilter { force?: boolean; maxCarHours?: number | null; allowPlane?: boolean }
+
+/** Le road trip respecte-t-il les contraintes (voiture pas trop longue, avion accepté ou non) ? */
+export function tripFits(trip: RoadTrip, f: RoadTripFilter) {
+  return trip.legs.every((l) => (f.allowPlane === false && l.mode === 'plane' ? false
+    : f.maxCarHours && (l.mode === 'car' || l.mode === 'bus') ? legHours(l) <= f.maxCarHours : true));
+}
+
+/** Road trips qui correspondent : demandés explicitement (« road trip en Europe »), contenant une ville citée,
+ *  ou tous (force) quand on est en mode road trip. */
+export function suggestRoadTrips(query: string, limit = 3, f: RoadTripFilter = {}): { trip: RoadTrip; score: number }[] {
   const t = ` ${norm(query)} `;
   const c = parseQuery(query);
-  const wants = ROAD_WORDS.test(t);
+  const wants = f.force || ROAD_WORDS.test(t);
   const named = DESTINATIONS.filter((d) => t.includes(norm(d.name)) || t.includes(norm(d.country)) || t.includes(` ${norm(d.key)} `));
   if (!wants && !named.length) return [];
   const out: { trip: RoadTrip; score: number }[] = [];
   for (const trip of ROAD_TRIPS) {
+    if (!tripFits(trip, f)) continue;
     const ds = trip.stops.map(destinationByKey).filter((d): d is Destination => !!d);
     if (named.length && !ds.some((d) => named.includes(d))) continue;
     if (c.continents.length && !ds.some((d) => c.continents.includes(d.continent))) continue;
@@ -314,6 +332,8 @@ export function suggestRoadTrips(query: string, limit = 3): { trip: RoadTrip; sc
     if (c.budget === 1) score += ds.filter((d) => d.budget === 1).length - ds.filter((d) => d.budget === 3).length;
     if (c.months.length) score += ds.filter((d) => c.months.some((m) => d.bestMonths.includes(m))).length;
     if (/\btrain\b/.test(t) && trip.legs.every((l) => l.mode === 'train' || l.mode === 'boat')) score += 3;
+    // Familles : trajets courts favorisés.
+    if (c.travelers.includes('famille')) score -= Math.max(0, Math.max(...trip.legs.map(legHours)) - 3);
     out.push({ trip, score });
   }
   out.sort((a, b) => b.score - a.score || a.trip.name.localeCompare(b.trip.name, 'fr'));

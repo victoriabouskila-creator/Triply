@@ -7,9 +7,11 @@ import { colors, fonts, space, type } from '@/lib/theme';
 
 // Conseil de destinations à partir de mots-clés (« en famille, musées en Europe »).
 // Recherche locale dans le catalogue Triply : instantanée, gratuite, sans IA.
-export function DestinationAdvisor({ onPick, onPickRoadTrip, pickLabel = 'Choisir cette destination', title = 'Pas d’idée ? Dites-nous ce qui vous fait envie' }: {
+export function DestinationAdvisor({ onPick, onPickRoadTrip, roadTripOnly = false, pickLabel = 'Choisir cette destination', title = 'Pas d’idée ? Dites-nous ce qui vous fait envie' }: {
   onPick: (d: Destination) => void | Promise<void>;
   onPickRoadTrip?: (t: RoadTrip) => void | Promise<void>;
+  /** Mode road trip : seulement des itinéraires de villes reliées, avec limite de route en voiture. */
+  roadTripOnly?: boolean;
   pickLabel?: string;
   title?: string;
 }) {
@@ -23,8 +25,16 @@ export function DestinationAdvisor({ onPick, onPickRoadTrip, pickLabel = 'Choisi
   const results = all.slice((page % pages) * PAGE, (page % pages) * PAGE + PAGE);
   const typed = q.trim().length >= 3;
   // Road trips : villes du catalogue reliées entre elles (si « road trip » est demandé ou si une ville citée en fait partie).
-  const trips = useMemo(() => (onPickRoadTrip ? suggestRoadTrips(q, 3) : []), [q, onPickRoadTrip]);
-  const change = (v: string) => { setQ(v); setPage(0); };
+  const [maxCar, setMaxCar] = useState<number | null>(4);
+  const [plane, setPlane] = useState(true);
+  const [tripPage, setTripPage] = useState(0);
+  const allTrips = useMemo(() => (onPickRoadTrip
+    ? suggestRoadTrips(q, roadTripOnly ? 50 : 3, roadTripOnly ? { force: true, maxCarHours: maxCar, allowPlane: plane } : {})
+    : []), [q, onPickRoadTrip, roadTripOnly, maxCar, plane]);
+  const TRIP_PAGE = 4;
+  const tripPages = Math.max(1, Math.ceil(allTrips.length / TRIP_PAGE));
+  const trips = roadTripOnly ? allTrips.slice((tripPage % tripPages) * TRIP_PAGE, (tripPage % tripPages) * TRIP_PAGE + TRIP_PAGE) : allTrips;
+  const change = (v: string) => { setQ(v); setPage(0); setTripPage(0); };
   async function chooseTrip(t: RoadTrip) {
     await onPickRoadTrip?.(t);
     setPicked(`rt:${t.key}`);
@@ -36,23 +46,41 @@ export function DestinationAdvisor({ onPick, onPickRoadTrip, pickLabel = 'Choisi
 
   return (
     <Card>
-      <Text style={[type.label, { marginBottom: space.sm }]}>{title}</Text>
-      <Field label="Vos envies" value={q} onChangeText={change} placeholder="En famille, musées en Europe…" returnKeyType="search"
-        hint="Qui part, ce que vous aimez, un continent, une saison, un budget." />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.sm }} contentContainerStyle={{ gap: 8 }}>
-        {EXAMPLE_QUERIES.map((e) => <Chip key={e} label={e} selected={q === e} onPress={() => change(e)} />)}
-      </ScrollView>
+      <Text style={[type.label, { marginBottom: space.sm }]}>{roadTripOnly ? 'Idées de road trips déjà tracés' : title}</Text>
+      <Field label="Vos envies" value={q} onChangeText={change} placeholder={roadTripOnly ? 'En famille en Europe, Japon, Italie…' : 'En famille, musées en Europe…'} returnKeyType="search"
+        hint={roadTripOnly ? 'Un pays, un continent, qui part, ce que vous aimez.' : 'Qui part, ce que vous aimez, un continent, une saison, un budget.'} />
+      {roadTripOnly ? (
+        <>
+          <Text style={[type.small, { marginBottom: 4 }]}>Route en voiture, au maximum par trajet</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: space.xs }}>
+            {[3, 4, 5, 6].map((h) => <Chip key={h} label={`${h} h`} selected={maxCar === h} onPress={() => { setMaxCar(h); setTripPage(0); }} />)}
+            <Chip label="Peu importe" selected={maxCar === null} onPress={() => { setMaxCar(null); setTripPage(0); }} />
+          </View>
+          <Text style={[type.small, { marginBottom: 4 }]}>Avion entre deux étapes</Text>
+          <View style={{ flexDirection: 'row', marginBottom: space.sm }}>
+            <Chip label="D’accord" selected={plane} onPress={() => { setPlane(true); setTripPage(0); }} />
+            <Chip label="Pas d’avion" selected={!plane} onPress={() => { setPlane(false); setTripPage(0); }} />
+          </View>
+        </>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.sm }} contentContainerStyle={{ gap: 8 }}>
+          {EXAMPLE_QUERIES.map((e) => <Chip key={e} label={e} selected={q === e} onPress={() => change(e)} />)}
+        </ScrollView>
+      )}
 
-      {typed && !understood && !trips.length ? (
+      {roadTripOnly && !trips.length ? (
+        <Text style={type.small}>Aucun road trip déjà tracé ne correspond. Essayez une limite de route plus longue, ou demandez un road trip sur mesure à l’IA ci-dessous.</Text>
+      ) : null}
+      {!roadTripOnly && typed && !understood && !trips.length ? (
         <Text style={type.small}>Essayez avec des mots comme « famille », « plage », « musées », « Asie », « hiver » ou « petit budget ».</Text>
       ) : null}
-      {typed && understood && !results.length && !trips.length ? (
+      {!roadTripOnly && typed && understood && !results.length && !trips.length ? (
         <Text style={type.small}>Aucune destination du catalogue ne correspond à tout cela. Retirez un critère pour voir plus d’idées.</Text>
       ) : null}
 
-      {typed && trips.length ? (
+      {(typed || roadTripOnly) && trips.length ? (
         <View style={{ marginBottom: space.sm }}>
-          <Text style={[type.label, { marginTop: space.xs }]}>Road trips possibles</Text>
+          {roadTripOnly ? null : <Text style={[type.label, { marginTop: space.xs }]}>Road trips possibles</Text>}
           {trips.map(({ trip: t }) => {
             const ds = t.stops.map(destinationByKey).filter((d): d is Destination => !!d);
             return (
@@ -81,11 +109,14 @@ export function DestinationAdvisor({ onPick, onPickRoadTrip, pickLabel = 'Choisi
             );
           })}
           <Text style={[type.small, { marginTop: space.xs }]}>Durées de trajet indicatives, à vérifier avant de réserver.</Text>
-          {results.length ? <Text style={[type.label, { marginTop: space.md }]}>Destinations</Text> : null}
+          {roadTripOnly && tripPages > 1 ? (
+            <Button label="Voir d’autres road trips" icon="refresh" variant="secondary" onPress={() => setTripPage((p) => p + 1)} style={{ marginTop: space.sm }} />
+          ) : null}
+          {!roadTripOnly && results.length ? <Text style={[type.label, { marginTop: space.md }]}>Destinations</Text> : null}
         </View>
       ) : null}
 
-      {results.map(({ destination: d, reasons }) => (
+      {(roadTripOnly ? [] : results).map(({ destination: d, reasons }) => (
         <View key={d.key} style={{ flexDirection: 'row', gap: space.md, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.line }}>
           <View style={{ width: 112 }}>
             <Scene scene={d.scene} height={84} ratio={4 / 3} radius={14} />
@@ -107,10 +138,10 @@ export function DestinationAdvisor({ onPick, onPickRoadTrip, pickLabel = 'Choisi
           </View>
         </View>
       ))}
-      {results.length ? (
+      {!roadTripOnly && results.length ? (
         <Text style={[type.small, { marginTop: space.xs }]}>Idées éditoriales Triply : budget sur place et saisons indicatifs, à vérifier avant de réserver.</Text>
       ) : null}
-      {typed && pages > 1 ? (
+      {!roadTripOnly && typed && pages > 1 ? (
         <Button label="Rechercher d’autres destinations" icon="refresh" variant="secondary" onPress={() => setPage((p) => p + 1)} style={{ marginTop: space.sm }}
           accessibilityHint={`Affiche d’autres idées (${all.length} destinations correspondent)`} />
       ) : null}
