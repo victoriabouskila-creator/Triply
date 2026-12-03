@@ -4,7 +4,7 @@
 
 import type { ImageSourcePropType } from 'react-native';
 
-export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'taj' | 'venice' | 'sydney' | 'amsterdam' | 'westminster' | 'sanfrancisco' | 'athens' | 'dubai' | 'singapore' | 'istanbul' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
+export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'taj' | 'venice' | 'sydney' | 'amsterdam' | 'westminster' | 'sanfrancisco' | 'athens' | 'dubai' | 'singapore' | 'istanbul' | 'kyoto' | 'mexico' | 'buenosaires' | 'havana' | 'melbourne' | 'quebec' | 'seville' | 'marseille' | 'naples' | 'dubrovnik' | 'oslo' | 'lucerne' | 'chicago' | 'washington' | 'lima' | 'cartagena' | 'hanoi' | 'petra' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
 
 // Illustrations plates au format 4:3, 930 × 698 px (fichiers dans app/assets/scenes).
 const PHOTO = {
@@ -38,6 +38,24 @@ const PHOTO = {
   dubai: require('../assets/scenes/dubai.jpg'),
   singapore: require('../assets/scenes/singapore.jpg'),
   istanbul: require('../assets/scenes/istanbul.jpg'),
+  kyoto: require('../assets/scenes/kyoto.jpg'),
+  mexico: require('../assets/scenes/mexico.jpg'),
+  buenosaires: require('../assets/scenes/buenosaires.jpg'),
+  havana: require('../assets/scenes/havana.jpg'),
+  melbourne: require('../assets/scenes/melbourne.jpg'),
+  quebec: require('../assets/scenes/quebec.jpg'),
+  seville: require('../assets/scenes/seville.jpg'),
+  marseille: require('../assets/scenes/marseille.jpg'),
+  naples: require('../assets/scenes/naples.jpg'),
+  dubrovnik: require('../assets/scenes/dubrovnik.jpg'),
+  oslo: require('../assets/scenes/oslo.jpg'),
+  lucerne: require('../assets/scenes/lucerne.jpg'),
+  chicago: require('../assets/scenes/chicago.jpg'),
+  washington: require('../assets/scenes/washington.jpg'),
+  lima: require('../assets/scenes/lima.jpg'),
+  cartagena: require('../assets/scenes/cartagena.jpg'),
+  hanoi: require('../assets/scenes/hanoi.jpg'),
+  petra: require('../assets/scenes/petra.jpg'),
 } as const;
 
 export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; svg?: string; image?: ImageSourcePropType }> = {
@@ -76,4 +94,22 @@ export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; sv
   dubai: { label: "Burj Khalifa, Dubaï", sky: ["#F0B48C", "#CDEEF0"], image: PHOTO.dubai },
   singapore: { label: "Marina Bay, Singapour", sky: ["#F2A6A0", "#D5EEF0"], image: PHOTO.singapore },
   istanbul: { label: "Mosquée Bleue, Istanbul", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.istanbul },
+  kyoto: { label: "Pavillon d’Or, Kyoto", sky: ["#F6B6C8", "#FDE6EC"], image: PHOTO.kyoto },
+  mexico: { label: "Palais des Beaux-Arts, Mexico", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.mexico },
+  buenosaires: { label: "Caminito et tango, Buenos Aires", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.buenosaires },
+  havana: { label: "Capitole et voiture ancienne, La Havane", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.havana },
+  melbourne: { label: "Gare de Flinders Street, Melbourne", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.melbourne },
+  quebec: { label: "Château Frontenac, Québec", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.quebec },
+  seville: { label: "Plaza de España, Séville", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.seville },
+  marseille: { label: "Vieux-Port et Notre-Dame-de-la-Garde, Marseille", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.marseille },
+  naples: { label: "Baie de Naples et Vésuve", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.naples },
+  dubrovnik: { label: "Remparts de Dubrovnik", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.dubrovnik },
+  oslo: { label: "Opéra d’Oslo", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.oslo },
+  lucerne: { label: "Pont de la Chapelle, Lucerne", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.lucerne },
+  chicago: { label: "Cloud Gate et gratte-ciel, Chicago", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.chicago },
+  washington: { label: "Capitole, Washington", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.washington },
+  lima: { label: "Falaises de Miraflores, Lima", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.lima },
+  cartagena: { label: "Tour de l’Horloge, Carthagène", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.cartagena },
+  hanoi: { label: "Lac Hoan Kiem, Hanoï", sky: ["#8EC9F0", "#E3F3FC"], image: PHOTO.hanoi },
+  petra: { label: "Al-Khazneh, Pétra", sky: ["#E8A07A", "#F7DCC8"], image: PHOTO.petra },
 };

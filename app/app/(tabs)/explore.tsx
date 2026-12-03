@@ -2,6 +2,7 @@ import { Link, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useCountries } from '@/components/CountryPicker';
+import { DestinationAdvisor } from '@/components/DestinationAdvisor';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Avatar, Button, Chip, EmptyState, Field, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -173,6 +174,8 @@ export default function Explore() {
   return (
     <Screen title="Explorer">
       <Button label="Mes idées ♡" variant="secondary" onPress={() => router.push('/ideas')} />
+      <DestinationAdvisor title="Trouver une idée de voyage" pickLabel="Organiser un voyage ici"
+        onPick={(d) => router.push({ pathname: '/create', params: { dest: d.name, cc: d.countryCode } })} />
       <Field label="Rechercher" value={q} onChangeText={setQ} placeholder="Une ville, un pays, un ami…" autoCapitalize="none" returnKeyType="search" />
 
       <Text style={[type.label, { marginTop: space.sm }]}>Continent</Text>

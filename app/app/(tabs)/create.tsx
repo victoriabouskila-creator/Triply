@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { DestinationAdvisor } from '@/components/DestinationAdvisor';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { CountryPicker } from '@/components/CountryPicker';
@@ -257,6 +258,16 @@ export default function Create() {
   const [flexPeriod, setFlexPeriod] = useState('');
   const [answers, setAnswers] = useState<TripAnswers>(EMPTY_ANSWERS);
   const [wizard, setWizard] = useState<'general' | 'destinations' | 'places' | 'prefs'>('general');
+  // Arrivée depuis Explorer avec une destination conseillée : on ouvre « Organiser » avec l'étape déjà remplie.
+  const params = useLocalSearchParams<{ dest?: string; cc?: string }>();
+  useEffect(() => {
+    if (!params.dest || !params.cc) return;
+    setKind('future'); setWizard('general');
+    setTitle((t) => t || `Voyage à ${params.dest}`);
+    pickIdea(String(params.dest), String(params.cc));
+    router.setParams({ dest: undefined, cc: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.dest, params.cc]);
 
   const setStop = (i: number, patch: Partial<StopDraft>) => setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
@@ -429,6 +440,7 @@ export default function Create() {
               <Button label="Ajouter une étape" icon="add" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
             ) : null}
 
+            <DestinationAdvisor onPick={(d) => pickIdea(d.name, d.countryCode)} />
             <CommunityIdeas onPick={pickIdea} />
             <WebIdeas />
             <ErrorText>{error}</ErrorText>
