@@ -175,7 +175,8 @@ export default function Explore() {
     <Screen title="Explorer">
       <Button label="Mes idées ♡" variant="secondary" onPress={() => router.push('/ideas')} />
       <DestinationAdvisor title="Trouver une idée de voyage" pickLabel="Organiser un voyage ici"
-        onPick={(d) => router.push({ pathname: '/create', params: { dest: d.name, cc: d.countryCode } })} />
+        onPick={(d) => router.push({ pathname: '/create', params: { dest: d.name, cc: d.countryCode } })}
+        onPickRoadTrip={(t) => router.push({ pathname: '/create', params: { rt: t.key } })} />
       <Field label="Rechercher" value={q} onChangeText={setQ} placeholder="Une ville, un pays, un ami…" autoCapitalize="none" returnKeyType="search" />
 
       <Text style={[type.label, { marginTop: space.sm }]}>Continent</Text>

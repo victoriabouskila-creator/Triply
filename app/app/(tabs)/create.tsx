@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { DestinationAdvisor } from '@/components/DestinationAdvisor';
+import { destinationByKey, ROAD_TRIPS, type RoadTrip } from '@/lib/destinations';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { CountryPicker } from '@/components/CountryPicker';
@@ -259,7 +260,15 @@ export default function Create() {
   const [answers, setAnswers] = useState<TripAnswers>(EMPTY_ANSWERS);
   const [wizard, setWizard] = useState<'general' | 'destinations' | 'places' | 'prefs'>('general');
   // Arrivée depuis Explorer avec une destination conseillée : on ouvre « Organiser » avec l'étape déjà remplie.
-  const params = useLocalSearchParams<{ dest?: string; cc?: string }>();
+  const params = useLocalSearchParams<{ dest?: string; cc?: string; rt?: string }>();
+  useEffect(() => {
+    const rt = params.rt ? ROAD_TRIPS.find((t) => t.key === params.rt) : undefined;
+    if (!rt) return;
+    setKind('future'); setWizard('general');
+    pickRoadTrip(rt);
+    router.setParams({ rt: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.rt]);
   useEffect(() => {
     if (!params.dest || !params.cc) return;
     setKind('future'); setWizard('general');
@@ -375,6 +384,19 @@ export default function Create() {
     setError(null);
   }
 
+  // Road trip du catalogue : toutes les étapes sont remplies d'un coup, avec le moyen de transport entre elles.
+  async function pickRoadTrip(t: RoadTrip) {
+    const ds = t.stops.map(destinationByKey).filter((d): d is NonNullable<typeof d> => !!d);
+    const codes = [...new Set(ds.map((d) => d.countryCode))];
+    const { data } = await supabase.from('countries').select('code, name_fr, continent').in('code', codes);
+    const byCode = new Map(((data ?? []) as Country[]).map((c) => [c.code, c]));
+    setAnswers((a) => ({ ...a, roadTrip: true }));
+    setStops(ds.map((d, i) => ({ label: d.name, country: byCode.get(d.countryCode) ?? null, transport: t.legs[i]?.mode ?? null })));
+    setTitle((cur) => cur || `Road trip : ${t.name}`);
+    setPickedIdea(`${t.name} (${ds.map((d) => d.name).join(' → ')})`);
+    setError(null);
+  }
+
   function setRoadTrip(v: boolean) {
     setAnswers((a) => ({ ...a, roadTrip: v }));
     if (!v) setStops((st) => st.slice(0, 1));
@@ -449,11 +471,11 @@ export default function Create() {
               <Button label="Ajouter une étape" icon="add" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
             ) : null}
 
-            <DestinationAdvisor onPick={(d) => pickIdea(d.name, d.countryCode)} />
+            <DestinationAdvisor onPick={(d) => pickIdea(d.name, d.countryCode)} onPickRoadTrip={pickRoadTrip} />
             {pickedIdea ? (
               <Card style={{ backgroundColor: colors.lagoonSoft }}>
                 <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonInk }}>✓ Destination : {pickedIdea}</Text>
-                <Text style={[type.small, { marginTop: 2 }]}>Elle est remplie dans l’étape ci-dessus. Vous pouvez passer aux préférences.</Text>
+                <Text style={[type.small, { marginTop: 2 }]}>C’est rempli dans les étapes ci-dessus. Vous pouvez passer aux préférences.</Text>
                 <Button label="Suivant : préférences" onPress={nextPage} style={{ marginTop: space.sm }} />
               </Card>
             ) : null}

@@ -47,6 +47,24 @@ export const DESTINATIONS: Destination[] = [
   { key: 'lucerne', name: 'Lucerne', country: 'Suisse', countryCode: 'CH', continent: 'europe', regions: ['alpes'], scene: 'lucerne', travelers: ['famille', 'couple'], interests: ['nature', 'randonnee', 'detente', 'romantique'], budget: 3, bestMonths: [5, 6, 7, 8, 9, 12], stay: 'week-end', pitch: 'Lac, montagnes accessibles en train et vieille ville.' },
   { key: 'oslo', name: 'Oslo', country: 'Norvège', countryCode: 'NO', continent: 'europe', regions: ['scandinavie'], scene: 'oslo', travelers: ['couple', 'famille', 'solo'], interests: ['musees', 'architecture', 'nature', 'randonnee'], budget: 3, bestMonths: [6, 7, 8], stay: 'week-end', pitch: 'Musées, design et porte d’entrée vers les fjords.' },
   { key: 'istanbul', name: 'Istanbul', country: 'Turquie', countryCode: 'TR', continent: 'europe', regions: ['moyen_orient'], scene: 'istanbul', travelers: ['amis', 'couple', 'famille', 'solo'], interests: ['culture', 'gastronomie', 'shopping', 'architecture', 'musees'], budget: 1, bestMonths: [4, 5, 6, 9, 10], stay: 'semaine', pitch: 'Mosquées, bazars et traversées du Bosphore.' },
+  { key: 'lyon', name: 'Lyon', country: 'France', countryCode: 'FR', continent: 'europe', scene: 'lyon', travelers: ['couple', 'amis', 'famille', 'solo'], interests: ['gastronomie', 'culture', 'architecture', 'musees'], budget: 2, bestMonths: [4, 5, 6, 9, 10, 12], stay: 'week-end', pitch: 'Bouchons, traboules du Vieux-Lyon et Fête des Lumières en décembre.' },
+  { key: 'bordeaux', name: 'Bordeaux', country: 'France', countryCode: 'FR', continent: 'europe', scene: 'bordeaux', travelers: ['couple', 'amis', 'solo'], interests: ['gastronomie', 'architecture', 'culture', 'detente'], budget: 2, bestMonths: [4, 5, 6, 9, 10], stay: 'week-end', pitch: 'Quais, façades classiques et vignobles tout autour.' },
+  { key: 'strasbourg', name: 'Strasbourg', country: 'France', countryCode: 'FR', continent: 'europe', scene: 'strasbourg', travelers: ['couple', 'famille', 'amis'], interests: ['culture', 'architecture', 'gastronomie', 'romantique'], budget: 2, bestMonths: [5, 6, 9, 12], stay: 'week-end', pitch: 'Petite France, cathédrale et marché de Noël.' },
+  { key: 'valencia', name: 'Valence', country: 'Espagne', countryCode: 'ES', continent: 'europe', regions: ['mediterranee'], scene: 'valencia', travelers: ['famille', 'amis', 'couple'], interests: ['plage', 'architecture', 'gastronomie', 'musees', 'tendance'], budget: 2, bestMonths: [4, 5, 6, 9, 10], stay: 'week-end', pitch: 'Paella, Cité des Arts et des Sciences et plages en ville.' },
+  { key: 'granada', name: 'Grenade', country: 'Espagne', countryCode: 'ES', continent: 'europe', scene: 'granada', travelers: ['couple', 'amis', 'famille', 'solo'], interests: ['culture', 'architecture', 'romantique', 'randonnee'], budget: 1, bestMonths: [3, 4, 5, 10, 11], stay: 'week-end', pitch: 'Alhambra, quartier de l’Albaicín et tapas offertes ; billets à réserver tôt.' },
+  { key: 'evora', name: 'Évora', country: 'Portugal', countryCode: 'PT', continent: 'europe', scene: 'evora', travelers: ['couple', 'solo', 'famille'], interests: ['culture', 'detente', 'gastronomie', 'architecture'], budget: 1, bestMonths: [3, 4, 5, 9, 10], stay: 'week-end', pitch: 'Ville blanche de l’Alentejo, temple romain et vins de la région.' },
+  { key: 'brussels', name: 'Bruxelles', country: 'Belgique', countryCode: 'BE', continent: 'europe', scene: 'brussels', travelers: ['amis', 'couple', 'famille'], interests: ['culture', 'gastronomie', 'musees', 'architecture'], budget: 2, bestMonths: [4, 5, 6, 9, 12], stay: 'week-end', pitch: 'Grand-Place, BD, chocolat et Atomium.' },
+  { key: 'dublin', name: 'Dublin', country: 'Irlande', countryCode: 'IE', continent: 'europe', scene: 'dublin', travelers: ['amis', 'solo', 'couple'], interests: ['nightlife', 'culture', 'musees', 'nature'], budget: 3, bestMonths: [5, 6, 7, 8, 9], stay: 'week-end', pitch: 'Pubs et musique live, falaises et campagne à proximité.' },
+  { key: 'munich', name: 'Munich', country: 'Allemagne', countryCode: 'DE', continent: 'europe', regions: ['alpes'], scene: 'munich', travelers: ['amis', 'famille', 'couple'], interests: ['culture', 'musees', 'gastronomie', 'nightlife', 'nature'], budget: 2, bestMonths: [5, 6, 7, 9, 12], stay: 'week-end', pitch: 'Brasseries, musées, et Alpes bavaroises toutes proches.' },
+  { key: 'salzburg', name: 'Salzbourg', country: 'Autriche', countryCode: 'AT', continent: 'europe', regions: ['alpes'], scene: 'salzburg', travelers: ['couple', 'famille', 'solo'], interests: ['culture', 'romantique', 'nature', 'architecture'], budget: 2, bestMonths: [5, 6, 7, 8, 9, 12], stay: 'week-end', pitch: 'Ville de Mozart, forteresse et lacs de montagne.' },
+  { key: 'ljubljana', name: 'Ljubljana', country: 'Slovénie', countryCode: 'SI', continent: 'europe', regions: ['alpes'], scene: 'ljubljana', travelers: ['couple', 'solo', 'amis'], interests: ['culture', 'nature', 'detente', 'romantique'], budget: 1, bestMonths: [5, 6, 7, 8, 9], stay: 'week-end', pitch: 'Petite capitale verte, lac de Bled à moins d’une heure.' },
+  { key: 'split', name: 'Split', country: 'Croatie', countryCode: 'HR', continent: 'europe', regions: ['mediterranee'], scene: 'split', travelers: ['amis', 'couple', 'famille'], interests: ['plage', 'culture', 'nightlife', 'nature'], budget: 2, bestMonths: [5, 6, 7, 8, 9], stay: 'semaine', pitch: 'Palais romain habité, plages et îles en bateau.' },
+  { key: 'krakow', name: 'Cracovie', country: 'Pologne', countryCode: 'PL', continent: 'europe', scene: 'krakow', travelers: ['amis', 'couple', 'famille', 'solo'], interests: ['culture', 'musees', 'gastronomie', 'nightlife'], budget: 1, bestMonths: [4, 5, 6, 9, 10, 12], stay: 'week-end', pitch: 'Vieille ville, quartier juif et mémoire d’Auschwitz à proximité.' },
+  { key: 'bergen', name: 'Bergen', country: 'Norvège', countryCode: 'NO', continent: 'europe', regions: ['scandinavie'], scene: 'bergen', travelers: ['couple', 'famille', 'solo'], interests: ['nature', 'randonnee', 'culture'], budget: 3, bestMonths: [5, 6, 7, 8], stay: 'semaine', pitch: 'Maisons de Bryggen, porte d’entrée des fjords.' },
+  { key: 'tromso', name: 'Tromsø', country: 'Norvège', countryCode: 'NO', continent: 'europe', regions: ['scandinavie'], scene: 'tromso', travelers: ['couple', 'amis', 'solo'], interests: ['nature', 'aventure'], budget: 3, bestMonths: [11, 12, 1, 2, 3, 6, 7], stay: 'semaine', pitch: 'Aurores boréales en hiver, soleil de minuit en été.' },
+  { key: 'helsinki', name: 'Helsinki', country: 'Finlande', countryCode: 'FI', continent: 'europe', regions: ['scandinavie'], scene: 'helsinki', travelers: ['couple', 'solo', 'famille'], interests: ['architecture', 'detente', 'culture', 'nature'], budget: 3, bestMonths: [6, 7, 8, 12], stay: 'week-end', pitch: 'Design, saunas et îles de l’archipel.' },
+  { key: 'tallinn', name: 'Tallinn', country: 'Estonie', countryCode: 'EE', continent: 'europe', regions: ['scandinavie'], scene: 'tallinn', travelers: ['amis', 'couple', 'solo'], interests: ['culture', 'architecture', 'nightlife'], budget: 1, bestMonths: [5, 6, 7, 8, 12], stay: 'week-end', pitch: 'Vieille ville médiévale, à 2 h de ferry d’Helsinki.' },
+  { key: 'reykjavik', name: 'Reykjavik', country: 'Islande', countryCode: 'IS', continent: 'europe', regions: ['scandinavie'], scene: 'reykjavik', travelers: ['couple', 'amis', 'solo', 'famille'], interests: ['nature', 'aventure', 'randonnee', 'detente'], budget: 3, bestMonths: [6, 7, 8, 9, 2, 3], stay: 'long', pitch: 'Geysers, cascades, bains chauds et aurores en hiver.' },
   // ---------- Asie ----------
   { key: 'tokyo', name: 'Tokyo', country: 'Japon', countryCode: 'JP', continent: 'asia', scene: 'tokyo', travelers: ['amis', 'couple', 'famille', 'solo'], interests: ['culture', 'gastronomie', 'shopping', 'tendance', 'musees', 'nightlife'], budget: 3, bestMonths: [3, 4, 5, 10, 11], stay: 'long', pitch: 'Quartiers contrastés, cuisine et culture pop.' },
   { key: 'kyoto', name: 'Kyoto', country: 'Japon', countryCode: 'JP', continent: 'asia', scene: 'kyoto', travelers: ['couple', 'famille', 'solo'], interests: ['culture', 'nature', 'detente', 'architecture', 'romantique'], budget: 3, bestMonths: [3, 4, 5, 10, 11], stay: 'semaine', pitch: 'Temples, jardins et cerisiers au printemps.' },
@@ -59,9 +77,18 @@ export const DESTINATIONS: Destination[] = [
   { key: 'taj', name: 'Agra et le Taj Mahal', country: 'Inde', countryCode: 'IN', continent: 'asia', scene: 'taj', travelers: ['couple', 'famille', 'solo'], interests: ['culture', 'architecture', 'romantique', 'aventure'], budget: 1, bestMonths: [10, 11, 12, 1, 2, 3], stay: 'long', pitch: 'Monument emblématique, dans un circuit du Nord de l’Inde.' },
   { key: 'dubai', name: 'Dubaï', country: 'Émirats arabes unis', countryCode: 'AE', continent: 'asia', regions: ['moyen_orient'], scene: 'dubai', travelers: ['famille', 'couple', 'amis'], interests: ['shopping', 'plage', 'architecture', 'detente', 'aventure'], budget: 3, bestMonths: [11, 12, 1, 2, 3], stay: 'semaine', pitch: 'Soleil en hiver, désert, plages et grands centres commerciaux.' },
   { key: 'petra', name: 'Pétra', country: 'Jordanie', countryCode: 'JO', continent: 'asia', regions: ['moyen_orient'], scene: 'petra', travelers: ['amis', 'couple', 'famille', 'solo'], interests: ['culture', 'aventure', 'randonnee', 'nature'], budget: 2, bestMonths: [3, 4, 5, 10, 11], stay: 'semaine', pitch: 'Cité taillée dans la roche, avec le désert du Wadi Rum.' },
+  { key: 'osaka', name: 'Osaka', country: 'Japon', countryCode: 'JP', continent: 'asia', scene: 'osaka', travelers: ['amis', 'famille', 'couple'], interests: ['gastronomie', 'nightlife', 'shopping', 'culture'], budget: 2, bestMonths: [3, 4, 5, 10, 11], stay: 'semaine', pitch: 'Capitale de la street food, à 15 min de train de Kyoto.' },
+  { key: 'shanghai', name: 'Shanghai', country: 'Chine', countryCode: 'CN', continent: 'asia', scene: 'shanghai', travelers: ['amis', 'couple', 'solo'], interests: ['architecture', 'shopping', 'gastronomie', 'nightlife', 'musees'], budget: 2, bestMonths: [4, 5, 10, 11], stay: 'semaine', pitch: 'Le Bund, gratte-ciel et anciennes concessions.' },
+  { key: 'taipei', name: 'Taipei', country: 'Taïwan', countryCode: 'TW', continent: 'asia', scene: 'taipei', travelers: ['amis', 'solo', 'couple', 'famille'], interests: ['gastronomie', 'culture', 'nature', 'randonnee'], budget: 2, bestMonths: [3, 4, 5, 10, 11, 12], stay: 'semaine', pitch: 'Marchés de nuit, temples et sources chaudes.' },
+  { key: 'busan', name: 'Busan', country: 'Corée du Sud', countryCode: 'KR', continent: 'asia', scene: 'busan', travelers: ['amis', 'couple', 'solo'], interests: ['plage', 'gastronomie', 'culture', 'tendance'], budget: 2, bestMonths: [4, 5, 6, 9, 10], stay: 'semaine', pitch: 'Plages, marché aux poissons et village coloré de Gamcheon.' },
+  { key: 'siemreap', name: 'Siem Reap et Angkor', country: 'Cambodge', countryCode: 'KH', continent: 'asia', regions: ['asie_sud_est'], scene: 'siemreap', travelers: ['couple', 'amis', 'famille', 'solo'], interests: ['culture', 'aventure', 'architecture'], budget: 1, bestMonths: [11, 12, 1, 2, 3], stay: 'semaine', pitch: 'Temples d’Angkor au lever du soleil.' },
+  { key: 'jaipur', name: 'Jaipur', country: 'Inde', countryCode: 'IN', continent: 'asia', scene: 'jaipur', travelers: ['couple', 'amis', 'famille', 'solo'], interests: ['culture', 'architecture', 'shopping', 'aventure'], budget: 1, bestMonths: [10, 11, 12, 1, 2, 3], stay: 'semaine', pitch: 'La ville rose du Rajasthan, forts et palais.' },
+  { key: 'abudhabi', name: 'Abou Dabi', country: 'Émirats arabes unis', countryCode: 'AE', continent: 'asia', regions: ['moyen_orient'], scene: 'abudhabi', travelers: ['famille', 'couple'], interests: ['culture', 'musees', 'plage', 'architecture', 'detente'], budget: 3, bestMonths: [11, 12, 1, 2, 3], stay: 'week-end', pitch: 'Grande Mosquée, Louvre Abou Dabi et plages.' },
+  { key: 'doha', name: 'Doha', country: 'Qatar', countryCode: 'QA', continent: 'asia', regions: ['moyen_orient'], scene: 'doha', travelers: ['famille', 'couple', 'solo'], interests: ['musees', 'architecture', 'shopping', 'detente'], budget: 3, bestMonths: [11, 12, 1, 2, 3], stay: 'week-end', pitch: 'Musées, souk et corniche, souvent en escale.' },
   // ---------- Afrique ----------
   { key: 'marrakech', name: 'Marrakech', country: 'Maroc', countryCode: 'MA', continent: 'africa', scene: 'marrakech', travelers: ['amis', 'couple', 'famille'], interests: ['culture', 'shopping', 'gastronomie', 'detente', 'aventure'], budget: 1, bestMonths: [3, 4, 5, 10, 11], stay: 'week-end', pitch: 'Souks, riads, hammams et escapade dans l’Atlas.' },
   { key: 'egypt', name: 'Le Caire et Gizeh', country: 'Égypte', countryCode: 'EG', continent: 'africa', regions: ['moyen_orient'], scene: 'egypt', travelers: ['famille', 'couple', 'amis', 'solo'], interests: ['culture', 'musees', 'aventure'], budget: 1, bestMonths: [10, 11, 12, 1, 2, 3], stay: 'semaine', pitch: 'Pyramides, grands musées et croisière sur le Nil.' },
+  { key: 'zanzibar', name: 'Zanzibar', country: 'Tanzanie', countryCode: 'TZ', continent: 'africa', scene: 'zanzibar', travelers: ['couple', 'amis', 'famille'], interests: ['plage', 'detente', 'culture', 'romantique'], budget: 2, bestMonths: [6, 7, 8, 9, 12, 1, 2], stay: 'long', pitch: 'Stone Town, plages de sable blanc et épices.' },
   // ---------- Amérique du Nord ----------
   { key: 'newyork', name: 'New York', country: 'États-Unis', countryCode: 'US', continent: 'north_america', scene: 'newyork', travelers: ['amis', 'couple', 'famille', 'solo'], interests: ['musees', 'shopping', 'culture', 'gastronomie', 'nightlife', 'tendance'], budget: 3, bestMonths: [4, 5, 6, 9, 10, 12], stay: 'semaine', pitch: 'Musées, quartiers à arpenter, comédies musicales et shopping.' },
   { key: 'washington', name: 'Washington', country: 'États-Unis', countryCode: 'US', continent: 'north_america', scene: 'washington', travelers: ['famille', 'couple', 'solo'], interests: ['musees', 'culture', 'architecture'], budget: 2, bestMonths: [4, 5, 9, 10], stay: 'week-end', pitch: 'Monuments et nombreux musées en accès libre.' },
@@ -74,15 +101,74 @@ export const DESTINATIONS: Destination[] = [
   { key: 'mexico', name: 'Mexico', country: 'Mexique', countryCode: 'MX', continent: 'north_america', scene: 'mexico', travelers: ['amis', 'couple', 'solo'], interests: ['musees', 'culture', 'gastronomie', 'nightlife'], budget: 1, bestMonths: [11, 12, 1, 2, 3, 4], stay: 'semaine', pitch: 'Musées, cuisine de rue et sites aztèques.' },
   { key: 'havana', name: 'La Havane', country: 'Cuba', countryCode: 'CU', continent: 'north_america', regions: ['caraibes'], scene: 'havana', travelers: ['couple', 'amis'], interests: ['culture', 'nightlife', 'plage', 'architecture'], budget: 1, bestMonths: [11, 12, 1, 2, 3, 4], stay: 'semaine', pitch: 'Façades colorées, musique et voitures d’époque.' },
   { key: 'costarica', name: 'Costa Rica', country: 'Costa Rica', countryCode: 'CR', continent: 'north_america', scene: 'costarica', travelers: ['famille', 'couple', 'amis'], interests: ['nature', 'aventure', 'randonnee', 'plage'], budget: 2, bestMonths: [12, 1, 2, 3, 4], stay: 'long', pitch: 'Volcans, forêts tropicales et faune, deux océans.' },
+  { key: 'boston', name: 'Boston', country: 'États-Unis', countryCode: 'US', continent: 'north_america', scene: 'boston', travelers: ['famille', 'couple', 'solo'], interests: ['culture', 'musees', 'architecture', 'gastronomie'], budget: 3, bestMonths: [5, 6, 9, 10], stay: 'week-end', pitch: 'Histoire américaine, universités et fruits de mer.' },
+  { key: 'neworleans', name: 'La Nouvelle-Orléans', country: 'États-Unis', countryCode: 'US', continent: 'north_america', scene: 'neworleans', travelers: ['amis', 'couple'], interests: ['nightlife', 'gastronomie', 'culture', 'architecture'], budget: 2, bestMonths: [2, 3, 4, 10, 11], stay: 'week-end', pitch: 'Jazz, Quartier français et cuisine cajun.' },
+  { key: 'lasvegas', name: 'Las Vegas', country: 'États-Unis', countryCode: 'US', continent: 'north_america', scene: 'lasvegas', travelers: ['amis', 'couple'], interests: ['nightlife', 'tendance', 'aventure', 'nature'], budget: 2, bestMonths: [3, 4, 5, 10, 11], stay: 'week-end', pitch: 'Spectacles, casinos et parcs nationaux à proximité.' },
+  { key: 'seattle', name: 'Seattle', country: 'États-Unis', countryCode: 'US', continent: 'north_america', scene: 'seattle', travelers: ['amis', 'couple', 'famille', 'solo'], interests: ['nature', 'gastronomie', 'culture', 'randonnee'], budget: 3, bestMonths: [6, 7, 8, 9], stay: 'week-end', pitch: 'Café, marché de Pike Place et volcans enneigés.' },
+  { key: 'vancouver', name: 'Vancouver', country: 'Canada', countryCode: 'CA', continent: 'north_america', scene: 'vancouver', travelers: ['famille', 'couple', 'amis'], interests: ['nature', 'randonnee', 'gastronomie', 'plage'], budget: 3, bestMonths: [6, 7, 8, 9], stay: 'semaine', pitch: 'Ville entre mer et montagnes, Stanley Park.' },
+  { key: 'montreal', name: 'Montréal', country: 'Canada', countryCode: 'CA', continent: 'north_america', scene: 'montreal', travelers: ['amis', 'couple', 'famille', 'solo'], interests: ['culture', 'gastronomie', 'nightlife', 'tendance'], budget: 2, bestMonths: [6, 7, 8, 9, 10], stay: 'week-end', pitch: 'Festivals d’été, quartiers vivants et cuisine en français.' },
+  { key: 'panama', name: 'Panama', country: 'Panama', countryCode: 'PA', continent: 'north_america', regions: ['caraibes'], scene: 'panama', travelers: ['couple', 'amis', 'solo'], interests: ['culture', 'nature', 'plage', 'aventure'], budget: 2, bestMonths: [12, 1, 2, 3, 4], stay: 'semaine', pitch: 'Casco Viejo, canal et îles San Blas.' },
   // ---------- Amérique du Sud ----------
   { key: 'rio', name: 'Rio de Janeiro', country: 'Brésil', countryCode: 'BR', continent: 'south_america', scene: 'rio', travelers: ['amis', 'couple'], interests: ['plage', 'nightlife', 'nature', 'tendance'], budget: 2, bestMonths: [5, 6, 7, 8, 9, 10], stay: 'semaine', pitch: 'Plages, Pain de Sucre et ambiance festive.' },
   { key: 'buenosaires', name: 'Buenos Aires', country: 'Argentine', countryCode: 'AR', continent: 'south_america', scene: 'buenosaires', travelers: ['couple', 'amis', 'solo'], interests: ['culture', 'gastronomie', 'nightlife', 'musees', 'romantique'], budget: 1, bestMonths: [3, 4, 5, 9, 10, 11], stay: 'semaine', pitch: 'Tango, quartiers colorés et grandes tables.' },
-  { key: 'lima', name: 'Lima', country: 'Pérou', countryCode: 'PE', continent: 'south_america', scene: 'lima', travelers: ['amis', 'couple', 'solo'], interests: ['gastronomie', 'culture', 'aventure', 'musees'], budget: 1, bestMonths: [12, 1, 2, 3, 4], stay: 'long', pitch: 'Capitale gastronomique, porte d’entrée vers Cuzco.' },
+  { key: 'lima', name: 'Lima', country: 'Pérou', countryCode: 'PE', continent: 'south_america', scene: 'lima', travelers: ['amis', 'couple', 'solo'], interests: ['gastronomie', 'culture', 'aventure', 'musees'], budget: 1, bestMonths: [12, 1, 2, 3, 4], stay: 'long', pitch: 'Capitale gastronomique, à 1 h 20 d’avion de Cuzco.' },
   { key: 'cartagena', name: 'Carthagène', country: 'Colombie', countryCode: 'CO', continent: 'south_america', regions: ['caraibes'], scene: 'cartagena', travelers: ['couple', 'amis'], interests: ['culture', 'plage', 'romantique', 'nightlife', 'architecture'], budget: 1, bestMonths: [12, 1, 2, 3, 4], stay: 'semaine', pitch: 'Vieille ville colorée et îles des Caraïbes.' },
+  { key: 'cusco', name: 'Cuzco et le Machu Picchu', country: 'Pérou', countryCode: 'PE', continent: 'south_america', scene: 'cusco', travelers: ['amis', 'couple', 'famille', 'solo'], interests: ['culture', 'aventure', 'randonnee', 'nature'], budget: 2, bestMonths: [5, 6, 7, 8, 9], stay: 'long', pitch: 'Ancienne capitale inca, Vallée sacrée et Machu Picchu ; altitude élevée.' },
   // ---------- Océanie ----------
   { key: 'sydney', name: 'Sydney', country: 'Australie', countryCode: 'AU', continent: 'oceania', scene: 'sydney', travelers: ['amis', 'famille', 'couple', 'solo'], interests: ['plage', 'nature', 'culture', 'nightlife'], budget: 3, bestMonths: [10, 11, 12, 1, 2, 3, 4], stay: 'long', pitch: 'Port, plages de surf et balades côtières.' },
   { key: 'melbourne', name: 'Melbourne', country: 'Australie', countryCode: 'AU', continent: 'oceania', scene: 'melbourne', travelers: ['amis', 'couple', 'solo'], interests: ['gastronomie', 'musees', 'tendance', 'culture'], budget: 3, bestMonths: [10, 11, 12, 1, 2, 3, 4], stay: 'semaine', pitch: 'Cafés, ruelles street art et Great Ocean Road.' },
+  { key: 'auckland', name: 'Auckland', country: 'Nouvelle-Zélande', countryCode: 'NZ', continent: 'oceania', scene: 'auckland', travelers: ['famille', 'couple', 'amis', 'solo'], interests: ['nature', 'randonnee', 'aventure', 'plage'], budget: 3, bestMonths: [11, 12, 1, 2, 3, 4], stay: 'long', pitch: 'Port, volcans et point de départ d’un road trip néo-zélandais.' },
 ];
+
+// ---------- Road trips : villes du catalogue reliées entre elles ----------
+// Durées de trajet indicatives (ordre de grandeur, à vérifier avant de réserver).
+
+export type LegMode = 'train' | 'car' | 'plane' | 'boat' | 'bus';
+export interface RoadTrip {
+  key: string;
+  name: string;
+  stops: string[];                          // clés de DESTINATIONS, dans l'ordre
+  legs: { mode: LegMode; time: string }[];  // trajet entre l'étape i et i+1
+  days: string;                             // durée conseillée
+  pitch: string;
+}
+
+export const ROAD_TRIPS: RoadTrip[] = [
+  // Europe
+  { key: 'france-nord-sud', name: 'De Paris à la Méditerranée', stops: ['paris', 'lyon', 'marseille', 'nice'], legs: [{ mode: 'train', time: '2 h' }, { mode: 'train', time: '1 h 45' }, { mode: 'train', time: '2 h 40' }], days: '7 à 10 jours', pitch: 'Capitale, gastronomie lyonnaise, calanques et Côte d’Azur.' },
+  { key: 'france-est-ouest', name: 'Strasbourg, Paris et Bordeaux', stops: ['strasbourg', 'paris', 'bordeaux'], legs: [{ mode: 'train', time: '1 h 50' }, { mode: 'train', time: '2 h 10' }], days: '6 à 8 jours', pitch: 'Alsace, Paris et vignobles bordelais en TGV.' },
+  { key: 'espagne-sud', name: 'Andalousie et côte du Levant', stops: ['seville', 'granada', 'valencia', 'barcelona'], legs: [{ mode: 'car', time: '3 h' }, { mode: 'car', time: '5 h' }, { mode: 'train', time: '3 h' }], days: '10 à 12 jours', pitch: 'Patios, Alhambra, paella et Gaudí.' },
+  { key: 'iberie', name: 'Lisbonne, Alentejo et Séville', stops: ['lisbon', 'evora', 'seville'], legs: [{ mode: 'car', time: '1 h 30' }, { mode: 'car', time: '3 h 30' }], days: '7 à 9 jours', pitch: 'Du Tage à l’Andalousie en traversant l’Alentejo.' },
+  { key: 'italie', name: 'Venise, Rome et Naples', stops: ['venice', 'rome', 'naples'], legs: [{ mode: 'train', time: '4 h' }, { mode: 'train', time: '1 h 10' }], days: '8 à 10 jours', pitch: 'Canaux, Antiquité et côte amalfitaine.' },
+  { key: 'adriatique', name: 'Slovénie et côte croate', stops: ['ljubljana', 'split', 'dubrovnik'], legs: [{ mode: 'car', time: '5 h' }, { mode: 'car', time: '3 h' }], days: '8 à 10 jours', pitch: 'Lacs alpins puis villes fortifiées au bord de l’Adriatique.' },
+  { key: 'alpes', name: 'Lucerne, Munich et Salzbourg', stops: ['lucerne', 'munich', 'salzburg'], legs: [{ mode: 'train', time: '4 h 30' }, { mode: 'train', time: '1 h 30' }], days: '7 à 9 jours', pitch: 'Lacs, brasseries bavaroises et ville de Mozart.' },
+  { key: 'benelux', name: 'Londres, Bruxelles et Amsterdam', stops: ['london', 'brussels', 'amsterdam'], legs: [{ mode: 'train', time: '2 h' }, { mode: 'train', time: '2 h' }], days: '6 à 8 jours', pitch: 'Trois capitales reliées par le train.' },
+  { key: 'norvege', name: 'Norvège des fjords au Grand Nord', stops: ['oslo', 'bergen', 'tromso'], legs: [{ mode: 'train', time: '7 h' }, { mode: 'plane', time: '2 h' }], days: '9 à 12 jours', pitch: 'Ligne de train panoramique, fjords puis aurores ou soleil de minuit.' },
+  { key: 'baltique', name: 'Helsinki et Tallinn', stops: ['helsinki', 'tallinn'], legs: [{ mode: 'boat', time: '2 h' }], days: '4 à 6 jours', pitch: 'Design finlandais et vieille ville médiévale, en ferry.' },
+  // Asie et Moyen-Orient
+  { key: 'japon', name: 'Tokyo, Kyoto et Osaka', stops: ['tokyo', 'kyoto', 'osaka'], legs: [{ mode: 'train', time: '2 h 15' }, { mode: 'train', time: '30 min' }], days: '10 à 14 jours', pitch: 'Le grand classique en shinkansen.' },
+  { key: 'perle-delta', name: 'Hong Kong et Macao', stops: ['hongkong', 'macau'], legs: [{ mode: 'boat', time: '1 h' }], days: '5 à 7 jours', pitch: 'Gratte-ciel puis héritage portugais, en ferry.' },
+  { key: 'indochine', name: 'Bangkok, Angkor et Hanoï', stops: ['bangkok', 'siemreap', 'hanoi'], legs: [{ mode: 'plane', time: '1 h' }, { mode: 'plane', time: '1 h 45' }], days: '12 à 16 jours', pitch: 'Street food, temples d’Angkor et vieux quartier de Hanoï.' },
+  { key: 'rajasthan', name: 'Taj Mahal et Jaipur', stops: ['taj', 'jaipur'], legs: [{ mode: 'car', time: '4 h' }], days: '6 à 8 jours', pitch: 'Une partie du « Triangle d’or » du Nord de l’Inde.' },
+  { key: 'golfe', name: 'Dubaï, Abou Dabi et Doha', stops: ['dubai', 'abudhabi', 'doha'], legs: [{ mode: 'car', time: '1 h 30' }, { mode: 'plane', time: '1 h 10' }], days: '6 à 8 jours', pitch: 'Soleil d’hiver, musées et architecture.' },
+  // Amériques
+  { key: 'cote-est', name: 'Boston, New York et Washington', stops: ['boston', 'newyork', 'washington'], legs: [{ mode: 'train', time: '4 h' }, { mode: 'train', time: '3 h' }], days: '9 à 12 jours', pitch: 'La côte Est en train, de l’histoire aux musées.' },
+  { key: 'californie', name: 'Californie et Las Vegas', stops: ['sanfrancisco', 'losangeles', 'lasvegas'], legs: [{ mode: 'car', time: '6 h (9 h par la côte)' }, { mode: 'car', time: '4 h' }], days: '10 à 14 jours', pitch: 'Route côtière, plages puis désert.' },
+  { key: 'pacifique-nord', name: 'Seattle, Vancouver et les Rocheuses', stops: ['seattle', 'vancouver', 'canada'], legs: [{ mode: 'car', time: '3 h' }, { mode: 'car', time: '9 h (en 2 jours)' }], days: '10 à 14 jours', pitch: 'Villes entre mer et montagnes, puis lacs turquoise.' },
+  { key: 'quebec', name: 'Montréal et Québec', stops: ['montreal', 'quebec'], legs: [{ mode: 'train', time: '3 h' }], days: '6 à 8 jours', pitch: 'Le Québec en français, été comme hiver.' },
+  { key: 'perou', name: 'Lima et Cuzco', stops: ['lima', 'cusco'], legs: [{ mode: 'plane', time: '1 h 20' }], days: '10 à 14 jours', pitch: 'Gastronomie liménienne puis Vallée sacrée et Machu Picchu.' },
+  { key: 'caraibes', name: 'Carthagène et Panama', stops: ['cartagena', 'panama'], legs: [{ mode: 'plane', time: '1 h 15' }], days: '8 à 10 jours', pitch: 'Deux vieilles villes coloniales et les îles San Blas.' },
+  { key: 'amerique-sud', name: 'Buenos Aires et Rio', stops: ['buenosaires', 'rio'], legs: [{ mode: 'plane', time: '3 h' }], days: '10 à 14 jours', pitch: 'Tango puis plages de Rio.' },
+  // Océanie
+  { key: 'oceanie', name: 'Melbourne, Sydney et Auckland', stops: ['melbourne', 'sydney', 'auckland'], legs: [{ mode: 'plane', time: '1 h 30' }, { mode: 'plane', time: '3 h' }], days: '15 à 21 jours', pitch: 'Deux grandes villes australiennes puis la Nouvelle-Zélande.' },
+];
+
+const BY_KEY = new Map<string, Destination>();
+export function destinationByKey(key: string): Destination | undefined {
+  if (!BY_KEY.size) for (const d of DESTINATIONS) BY_KEY.set(d.key, d);
+  return BY_KEY.get(key);
+}
+export const LEG_LABEL: Record<LegMode, string> = { train: '🚆 Train', car: '🚗 Voiture', plane: '✈️ Avion', boat: '⛴️ Bateau', bus: '🚌 Bus' };
 
 // ---------- Recherche par mots-clés ----------
 
@@ -110,13 +196,13 @@ const INTEREST_WORDS: [RegExp, Interest][] = [
   [/\bmusee|\bexpo|\bart\b|\bpeinture|\bgalerie/, 'musees'],
   [/\bcultur|\bhistoire|\bhistorique|\bmonument|\bpatrimoine|\bruine|\btemple|\bantique|\bdecouverte/, 'culture'],
   [/\bplage|\bmer\b|\bbaignade|\bbronzer|\bsoleil|\biles?\b|\blagon|\bsurf/, 'plage'],
-  [/nature|paysage|parc|foret|lac\b|faune|animaux|volcan/, 'nature'],
+  [/nature|paysage|parc|foret|lac\b|faune|animaux|volcan|aurore|glacier|fjord/, 'nature'],
   [/rando|randonnee|trek|marche|montagne/, 'randonnee'],
   [/gastro|manger|cuisine|food|street food|restaurant|resto|vin\b|tapas/, 'gastronomie'],
   [/shopping|boutique|mode|achats|souk|marche aux puces/, 'shopping'],
   [/\bfete|\bsoiree|\bnuit|\bbars?\b|\bclub|\bsortir|\bnightlife/, 'nightlife'],
   [/detente|repos|reposer|zen|calme|spa|bien etre|farniente/, 'detente'],
-  [/aventure|sensation|safari|desert|road trip|roadtrip/, 'aventure'],
+  [/aventure|sensation|safari|desert/, 'aventure'],
   [/romantique|romance|lune de miel|amoureux/, 'romantique'],
   [/architecture|architectural|design/, 'architecture'],
   [/tendance|instagram|tiktok|photo|instagrammable|branche/, 'tendance'],
@@ -204,4 +290,32 @@ export const EXAMPLE_QUERIES = [
   'Petit budget entre amis',
   'Nature et randonnée',
   'Soleil en hiver',
+  'Road trip en Europe',
 ];
+
+const ROAD_WORDS = /road ?trip|roadtrip|circuit|itinerant|plusieurs villes|plusieurs pays|combiner|en train|tour d/;
+
+/** Road trips qui correspondent : demandés explicitement (« road trip en Europe ») ou contenant une ville citée. */
+export function suggestRoadTrips(query: string, limit = 3): { trip: RoadTrip; score: number }[] {
+  const t = ` ${norm(query)} `;
+  const c = parseQuery(query);
+  const wants = ROAD_WORDS.test(t);
+  const named = DESTINATIONS.filter((d) => t.includes(norm(d.name)) || t.includes(norm(d.country)) || t.includes(` ${norm(d.key)} `));
+  if (!wants && !named.length) return [];
+  const out: { trip: RoadTrip; score: number }[] = [];
+  for (const trip of ROAD_TRIPS) {
+    const ds = trip.stops.map(destinationByKey).filter((d): d is Destination => !!d);
+    if (named.length && !ds.some((d) => named.includes(d))) continue;
+    if (c.continents.length && !ds.some((d) => c.continents.includes(d.continent))) continue;
+    if (c.regions.length && !ds.some((d) => c.regions.some((r) => d.regions?.includes(r)))) continue;
+    let score = named.length ? 10 * ds.filter((d) => named.includes(d)).length : 0;
+    for (const i of c.interests) if (ds.some((d) => d.interests.includes(i))) score += 2;
+    for (const tr of c.travelers) if (ds.every((d) => d.travelers.includes(tr))) score += 2;
+    if (c.budget === 1) score += ds.filter((d) => d.budget === 1).length - ds.filter((d) => d.budget === 3).length;
+    if (c.months.length) score += ds.filter((d) => c.months.some((m) => d.bestMonths.includes(m))).length;
+    if (/\btrain\b/.test(t) && trip.legs.every((l) => l.mode === 'train' || l.mode === 'boat')) score += 3;
+    out.push({ trip, score });
+  }
+  out.sort((a, b) => b.score - a.score || a.trip.name.localeCompare(b.trip.name, 'fr'));
+  return out.slice(0, limit);
+}

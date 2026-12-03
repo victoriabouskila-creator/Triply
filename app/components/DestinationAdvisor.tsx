@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Scene } from '@/components/Scene';
 import { Button, Card, Chip, Field } from '@/components/ui';
-import { EXAMPLE_QUERIES, suggestDestinations, type Destination } from '@/lib/destinations';
+import { destinationByKey, EXAMPLE_QUERIES, LEG_LABEL, suggestDestinations, suggestRoadTrips, type Destination, type RoadTrip } from '@/lib/destinations';
 import { colors, fonts, space, type } from '@/lib/theme';
 
 // Conseil de destinations à partir de mots-clés (« en famille, musées en Europe »).
 // Recherche locale dans le catalogue Triply : instantanée, gratuite, sans IA.
-export function DestinationAdvisor({ onPick, pickLabel = 'Choisir cette destination', title = 'Pas d’idée ? Dites-nous ce qui vous fait envie' }: {
+export function DestinationAdvisor({ onPick, onPickRoadTrip, pickLabel = 'Choisir cette destination', title = 'Pas d’idée ? Dites-nous ce qui vous fait envie' }: {
   onPick: (d: Destination) => void | Promise<void>;
+  onPickRoadTrip?: (t: RoadTrip) => void | Promise<void>;
   pickLabel?: string;
   title?: string;
 }) {
@@ -21,7 +22,13 @@ export function DestinationAdvisor({ onPick, pickLabel = 'Choisir cette destinat
   const pages = Math.max(1, Math.ceil(all.length / PAGE));
   const results = all.slice((page % pages) * PAGE, (page % pages) * PAGE + PAGE);
   const typed = q.trim().length >= 3;
+  // Road trips : villes du catalogue reliées entre elles (si « road trip » est demandé ou si une ville citée en fait partie).
+  const trips = useMemo(() => (onPickRoadTrip ? suggestRoadTrips(q, 3) : []), [q, onPickRoadTrip]);
   const change = (v: string) => { setQ(v); setPage(0); };
+  async function chooseTrip(t: RoadTrip) {
+    await onPickRoadTrip?.(t);
+    setPicked(`rt:${t.key}`);
+  }
   async function choose(d: Destination) {
     await onPick(d);
     setPicked(d.key);
@@ -36,11 +43,46 @@ export function DestinationAdvisor({ onPick, pickLabel = 'Choisir cette destinat
         {EXAMPLE_QUERIES.map((e) => <Chip key={e} label={e} selected={q === e} onPress={() => change(e)} />)}
       </ScrollView>
 
-      {typed && !understood ? (
+      {typed && !understood && !trips.length ? (
         <Text style={type.small}>Essayez avec des mots comme « famille », « plage », « musées », « Asie », « hiver » ou « petit budget ».</Text>
       ) : null}
-      {typed && understood && !results.length ? (
+      {typed && understood && !results.length && !trips.length ? (
         <Text style={type.small}>Aucune destination du catalogue ne correspond à tout cela. Retirez un critère pour voir plus d’idées.</Text>
+      ) : null}
+
+      {typed && trips.length ? (
+        <View style={{ marginBottom: space.sm }}>
+          <Text style={[type.label, { marginTop: space.xs }]}>Road trips possibles</Text>
+          {trips.map(({ trip: t }) => {
+            const ds = t.stops.map(destinationByKey).filter((d): d is Destination => !!d);
+            return (
+              <View key={t.key} style={{ paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.line }}>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {ds.slice(0, 4).map((d) => (
+                    <View key={d.key} style={{ flex: 1, maxWidth: 90 }}>
+                      <Scene scene={d.scene} height={60} ratio={4 / 3} radius={10} />
+                    </View>
+                  ))}
+                </View>
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.ink, marginTop: space.sm }}>{t.name}</Text>
+                <Text style={[type.small, { color: colors.ink }]}>{ds.map((d) => d.name).join(' → ')}</Text>
+                <Text style={type.small}>{t.legs.map((l) => `${LEG_LABEL[l.mode]} ${l.time}`).join(' · ')} · {t.days}</Text>
+                <Text style={[type.small, { marginTop: 2, color: colors.ink }]}>{t.pitch}</Text>
+                {picked === `rt:${t.key}` ? (
+                  <View accessibilityLiveRegion="polite" style={{ marginTop: 6, alignSelf: 'flex-start', backgroundColor: colors.lagoonSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.lagoonInk }}>✓ Road trip choisi</Text>
+                  </View>
+                ) : (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Choisir le road trip ${t.name}`} onPress={() => chooseTrip(t)} style={{ marginTop: 6, alignSelf: 'flex-start', paddingVertical: 6 }}>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.primary }}>Choisir ce road trip ›</Text>
+                  </Pressable>
+                )}
+              </View>
+            );
+          })}
+          <Text style={[type.small, { marginTop: space.xs }]}>Durées de trajet indicatives, à vérifier avant de réserver.</Text>
+          {results.length ? <Text style={[type.label, { marginTop: space.md }]}>Destinations</Text> : null}
+        </View>
       ) : null}
 
       {results.map(({ destination: d, reasons }) => (
