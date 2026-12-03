@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { EmailCodeVerify } from '@/components/EmailCodeVerify';
 import { BackHeader } from '@/components/Header';
 import { Scene } from '@/components/Scene';
 import { Button, ErrorText, Field } from '@/components/ui';
@@ -15,11 +16,13 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [needCode, setNeedCode] = useState(false);
 
   async function submit() {
     setError(null); setInfo(null); setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
+    if (error && /not confirmed/i.test(error.message)) { setNeedCode(true); return; }
     if (error) setError(error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : error.message);
   }
 
@@ -47,6 +50,12 @@ export default function SignIn() {
         <ErrorText>{error}</ErrorText>
         {info ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: colors.certifiedInk, marginBottom: space.md }]}>{info}</Text> : null}
         <Button label="Se connecter" onPress={submit} loading={loading} disabled={!email || !password} />
+        {needCode ? (
+          <View style={{ marginTop: space.lg }}>
+            <Text style={[type.body, { marginBottom: space.sm }]}>Votre adresse n’est pas encore confirmée. Tapez le code reçu par e-mail, ou demandez-en un nouveau.</Text>
+            <EmailCodeVerify email={email} />
+          </View>
+        ) : null}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 16 }}>
           <View style={{ flex: 1, height: 1, backgroundColor: '#E4DACD' }} /><Text style={type.small}>ou</Text><View style={{ flex: 1, height: 1, backgroundColor: '#E4DACD' }} />
