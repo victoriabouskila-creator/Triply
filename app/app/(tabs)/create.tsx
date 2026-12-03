@@ -360,9 +360,17 @@ export default function Create() {
   }
 
   // Ajoute une idée de la communauté comme première étape (le pays est pris dans la base).
+  // Destination choisie dans les idées : remplit l'étape (en road trip, la prochaine étape vide ou une nouvelle).
+  const [pickedIdea, setPickedIdea] = useState<string | null>(null);
   async function pickIdea(label: string, code: string) {
     const { data } = await supabase.from('countries').select('code, name_fr, continent').eq('code', code).maybeSingle();
-    setStops([{ label, country: (data as Country) ?? null }]);
+    const stop = { label, country: (data as Country) ?? null };
+    setStops((cur) => {
+      if (answers.roadTrip !== true) return [stop];
+      const empty = cur.findIndex((x) => !x.label.trim());
+      return empty >= 0 ? cur.map((x, i) => (i === empty ? { ...x, ...stop } : x)) : [...cur, stop];
+    });
+    setPickedIdea(`${label}${stop.country ? `, ${stop.country.name_fr}` : ''}`);
     setError(null);
   }
 
@@ -441,6 +449,13 @@ export default function Create() {
             ) : null}
 
             <DestinationAdvisor onPick={(d) => pickIdea(d.name, d.countryCode)} />
+            {pickedIdea ? (
+              <Card style={{ backgroundColor: colors.lagoonSoft }}>
+                <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonInk }}>✓ Destination : {pickedIdea}</Text>
+                <Text style={[type.small, { marginTop: 2 }]}>Elle est remplie dans l’étape ci-dessus. Vous pouvez passer aux préférences.</Text>
+                <Button label="Suivant : préférences" onPress={nextPage} style={{ marginTop: space.sm }} />
+              </Card>
+            ) : null}
             <CommunityIdeas onPick={pickIdea} />
             <WebIdeas />
             <ErrorText>{error}</ErrorText>
