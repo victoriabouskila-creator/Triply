@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
+import { ReviewPrompt } from '@/components/ReviewPrompt';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Button, Chip, EmptyState, IconButton, styles } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -12,7 +13,7 @@ import { unreadCount } from '@/lib/messages';
 import { myFollowing, myFriends, pendingCount } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, space, type } from '@/lib/theme';
-import type { Trip } from '@/lib/types';
+import { needsReview, type Trip } from '@/lib/types';
 
 type Filter = 'all' | 'friends' | 'following' | 'creators';
 
@@ -30,6 +31,7 @@ export default function Home() {
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(0);
   const [unread, setUnread] = useState(0);
+  const [toReview, setToReview] = useState<Trip[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -42,6 +44,9 @@ export default function Home() {
       listFeedPosts(me).catch(() => null),
       unreadCount().catch(() => 0),
     ]);
+    // Mes voyages terminés, pas encore notés.
+    supabase.from('trips').select('id, title, status, kind, start_date, end_date, reviewed_at').eq('owner_id', me).is('reviewed_at', null).neq('status', 'draft')
+      .then(({ data }) => setToReview(((data ?? []) as unknown as Trip[]).filter(needsReview)));
     setTrips((t.data as unknown as Trip[]) ?? []);
     setFriends(new Set(f.map((x) => x.id)));
     setFollowing(new Set(fo.map((x) => x.id)));
@@ -114,6 +119,7 @@ export default function Home() {
           <Chip label="Créateurs" selected={filter === 'creators'} onPress={() => setFilter('creators')} />
         </ScrollView>
 
+        <ReviewPrompt trips={toReview} />
         {loaded && feed.length === 0 ? (
           <EmptyState
             icon="earth-outline"

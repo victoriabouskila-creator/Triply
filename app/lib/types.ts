@@ -48,6 +48,9 @@ export interface Trip {
   cover_path: string | null;
   cover_source: 'auto' | 'user';
   created_at: string;
+  rating?: number | null;
+  review?: string | null;
+  reviewed_at?: string | null;
   trip_stops?: TripStop[];
   owner?: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_path' | 'updated_at' | 'is_creator'>;
 }
@@ -73,6 +76,11 @@ export function tripPhase(t: Pick<Trip, 'status' | 'start_date' | 'end_date' | '
   if (t.end_date && d > t.end_date) return 'past';
   if (t.start_date && d >= t.start_date) return 'ongoing';
   return 'upcoming';
+}
+
+/** Voyage terminé, pas encore noté : l'appli propose de donner son avis. */
+export function needsReview(t: Pick<Trip, 'status' | 'start_date' | 'end_date' | 'kind' | 'reviewed_at'>) {
+  return !t.reviewed_at && t.status !== 'draft' && tripPhase(t) === 'past';
 }
 
 export const PROFILE_FIELDS = 'id, username, display_name, bio, avatar_path, is_private, is_creator, updated_at';

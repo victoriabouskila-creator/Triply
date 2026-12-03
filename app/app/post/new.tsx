@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
@@ -25,7 +25,9 @@ export default function NewPost() {
   const router = useRouter();
 
   const [body, setBody] = useState('');
-  const [tripId, setTripId] = useState<string | null>(null);
+  // Ouvert depuis « Votre avis » : le voyage est déjà choisi.
+  const params = useLocalSearchParams<{ trip?: string }>();
+  const [tripId, setTripId] = useState<string | null>(params.trip ?? null);
   const [visibility, setVisibility] = useState<Visibility>('friends');
   const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
   const [myTrips, setMyTrips] = useState<MyTrip[]>([]);

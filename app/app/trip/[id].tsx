@@ -6,7 +6,8 @@ import { Scene, Shade } from '@/components/Scene';
 import { TRIP_SELECT, tripScene } from '@/components/TripCard';
 import { MODE_STYLE, TripMap, type Leg, type MapPoint } from '@/components/TripMap';
 import { ideasFor } from '@/lib/ideas';
-import { Avatar, Button, Card, Certified, Chip, EmptyState, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
+import { Avatar, Button, Card, Certified, Chip, EmptyState, ErrorText, Field, Screen, Stars, VisibilityPicker } from '@/components/ui';
+import { ReviewPrompt } from '@/components/ReviewPrompt';
 import { useAuth } from '@/lib/auth';
 import { formatDateRange, t } from '@/lib/i18n';
 import { liveCity, livePlace, mapsSearchUrl } from '@/lib/livecoords';
@@ -15,7 +16,7 @@ import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, space, type } from '@/lib/theme';
 import { fmtEur, type PriceUnit } from '@/lib/pricing';
-import type { Continent, Trip, Visibility } from '@/lib/types';
+import { needsReview, type Continent, type Trip, type Visibility } from '@/lib/types';
 
 interface Day { id: string; day_index: number; date: string | null; title: string | null; stop_id: string | null }
 type Slot = 'morning' | 'lunch' | 'afternoon' | 'dinner' | 'evening';
@@ -24,11 +25,12 @@ interface Activity {
   origin?: string | null; notes?: string | null; place_id?: string | null; place_hint?: string | null;
   est_cost?: { min?: number | null; max?: number | null } | null;
   actual_cost?: { amount: number } | null;
+  done?: boolean | null; rating?: number | null; review?: string | null;
   places?: { name: string; address?: string | null; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null } | null;
   // Recommandation d'un ami : visible seulement si l'utilisateur peut lire le voyage source (RLS).
   recommendation?: { id: string; source_trip_id: string | null; author: { display_name: string } | null } | null;
 }
-const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, places(name, address, lat, lng, verified_at, created_by), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
+const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, done, rating, review, places(name, address, lat, lng, verified_at, created_by), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
 
 // Estimation IA d'une activité (moyenne min/max) ; 0 si aucune estimation.
 function estimateOf(a: Activity): number {
@@ -47,7 +49,7 @@ const SLOTS: { value: Slot; label: string }[] = [
 ];
 
 export default function TripDetail() {
-  const { id, nouveau } = useLocalSearchParams<{ id: string; nouveau?: string }>();
+  const { id, nouveau, avis } = useLocalSearchParams<{ id: string; nouveau?: string; avis?: string }>();
   const { session } = useAuth();
   const router = useRouter();
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -81,7 +83,7 @@ export default function TripDetail() {
 
   const load = useCallback(async () => {
     // La base ne renvoie le voyage QUE si on a le droit de le voir.
-    const { data } = await supabase.from('trips').select(`${TRIP_SELECT}, travelers`).eq('id', id).maybeSingle();
+    const { data } = await supabase.from('trips').select(`${TRIP_SELECT}, travelers, review`).eq('id', id).maybeSingle();
     if (!data) { setState('denied'); return; }
     setTrip(data as unknown as Trip);
     const [d, c, s, a] = await Promise.all([
@@ -466,6 +468,20 @@ export default function TripDetail() {
         </Shade>
       </Scene>
 
+      {isOwner && needsReview(trip) ? <ReviewPrompt trips={[trip]} /> : null}
+      {trip.reviewed_at ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={type.label}>{isOwner ? 'Mon avis' : 'Avis du voyageur'}</Text>
+            {trip.rating ? <Stars value={trip.rating} size={18} label="Note du voyage" /> : null}
+          </View>
+          {trip.review ? <Text style={[type.body, { marginTop: space.xs }]}>{trip.review}</Text> : null}
+          {avis && isOwner ? <Text accessibilityLiveRegion="polite" style={[type.small, { marginTop: space.xs, color: colors.lagoonInk }]}>Merci ! Votre avis est enregistré ; les lieux recommandés sont visibles par vos amis.</Text> : null}
+          {isOwner ? <Button label="Modifier mon avis" icon="star-outline" variant="ghost" small style={{ alignSelf: 'flex-start' }}
+            onPress={() => router.push({ pathname: '/trip/avis', params: { id } })} /> : null}
+        </Card>
+      ) : null}
+
       {!isOwner && trip.owner ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.md }}>
           <Avatar path={trip.owner.avatar_path} name={trip.owner.display_name} size={32} />
@@ -587,6 +603,9 @@ export default function TripDetail() {
               <View key={x.id} style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.line }}>
                 <Text style={[type.small, { fontFamily: fonts.bold }]}>{SLOTS.find((s) => s.value === x.slot)?.label}</Text>
                 <Text style={[type.body, { marginTop: 2 }]}>{i + 1}. {x.title}{x.places?.name ? ` — ${x.places.name}` : ''}</Text>
+                {x.done === false ? <Text style={type.small}>Pas fait finalement</Text> : null}
+                {x.rating ? <View style={{ marginTop: 2 }}><Stars value={x.rating} size={14} label={`Note de ${x.title}`} /></View> : null}
+                {x.review ? <Text style={[type.small, { marginTop: 2, color: colors.ink }]}>« {x.review} »</Text> : null}
                 {x.recommendation?.author ? (
                   x.recommendation.source_trip_id ? (
                     <Pressable accessibilityRole="link" onPress={() => router.push(`/trip/${x.recommendation!.source_trip_id}`)} style={{ minHeight: HIT, justifyContent: 'center' }}>

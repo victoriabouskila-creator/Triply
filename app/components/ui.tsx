@@ -260,3 +260,28 @@ export const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.sm },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, ...shadow },
 });
+
+// Note de 1 à 5 étoiles. Sans onChange : affichage seul.
+export function Stars({ value, onChange, size = 28, label = 'Note' }: { value: number | null | undefined; onChange?: (v: number) => void; size?: number; label?: string }) {
+  const v = value ?? 0;
+  if (!onChange) {
+    return (
+      <View accessible accessibilityLabel={`${label} : ${v} sur 5`} style={{ flexDirection: 'row', gap: 2 }}>
+        {[1, 2, 3, 4, 5].map((i) => <Ionicons key={i} name={i <= v ? 'star' : 'star-outline'} size={size} color={colors.sun} />)}
+      </View>
+    );
+  }
+  return (
+    <View accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 5, now: v, text: v ? `${v} sur 5` : 'pas de note' }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => onChange(Math.max(1, Math.min(5, v + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
+      style={{ flexDirection: 'row', gap: 2 }}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Pressable key={i} onPress={() => onChange(i)} hitSlop={4} accessibilityLabel={`${i} étoile${i > 1 ? 's' : ''}`}
+          style={{ minWidth: HIT, minHeight: HIT, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={i <= v ? 'star' : 'star-outline'} size={size} color={i <= v ? colors.sun : colors.muted} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}

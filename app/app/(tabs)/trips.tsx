@@ -1,13 +1,14 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import { ReviewPrompt } from '@/components/ReviewPrompt';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Button, Chip, EmptyState, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { space, type } from '@/lib/theme';
-import { tripPhase, type Trip, type TripPhase } from '@/lib/types';
+import { needsReview, tripPhase, type Trip, type TripPhase } from '@/lib/types';
 
 const PHASES: TripPhase[] = ['upcoming', 'ongoing', 'past', 'draft'];
 
@@ -41,6 +42,7 @@ export default function MyTrips() {
           <Chip key={p} label={`${t.phases[p]} (${groups[p].length})`} selected={phase === p} onPress={() => setPhase(p)} />
         ))}
       </View>
+      <ReviewPrompt trips={trips.filter(needsReview)} />
       {loaded && groups[phase].length === 0 ? (
         <EmptyState
           title={trips.length ? 'Rien ici' : 'Aucun voyage pour l’instant'}
