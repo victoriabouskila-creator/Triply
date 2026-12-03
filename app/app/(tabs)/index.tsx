@@ -8,6 +8,7 @@ import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Button, Chip, EmptyState, IconButton, styles } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { listFeedPosts, type Post } from '@/lib/posts';
+import { unreadCount } from '@/lib/messages';
 import { myFollowing, myFriends, pendingCount } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, space, type } from '@/lib/theme';
@@ -28,21 +29,24 @@ export default function Home() {
   const [friends, setFriends] = useState<Set<string>>(new Set());
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(0);
+  const [unread, setUnread] = useState(0);
   const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     if (!me) return;
-    const [t, f, fo, p, ps] = await Promise.all([
+    const [t, f, fo, p, ps, u] = await Promise.all([
       supabase.from('trips').select(TRIP_SELECT).neq('owner_id', me).neq('status', 'draft').order('created_at', { ascending: false }).limit(40),
       myFriends(me), myFollowing(me), pendingCount(me),
       listFeedPosts(me).catch(() => null),
+      unreadCount().catch(() => 0),
     ]);
     setTrips((t.data as unknown as Trip[]) ?? []);
     setFriends(new Set(f.map((x) => x.id)));
     setFollowing(new Set(fo.map((x) => x.id)));
     setPending(p);
+    setUnread(u);
     if (ps) setPosts(ps);
     setLoaded(true);
   }, [me]);
@@ -82,6 +86,18 @@ export default function Home() {
             {pending ? (
               <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{pending}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+          {/* Messages privés entre amis ; pastille = conversations non lues. */}
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={unread ? `Messages, ${unread} conversation${unread > 1 ? 's' : ''} non lue${unread > 1 ? 's' : ''}` : 'Messages'}
+            onPress={() => router.push('/messages')}
+            style={({ pressed }) => ({ alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.sunSoft, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.sunInk} />
+            {unread ? (
+              <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{unread}</Text>
               </View>
             ) : null}
           </Pressable>

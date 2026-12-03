@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { Avatar, Button, Card } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { startDm } from '@/lib/messages';
 import { addComment, deleteComment, listComments, MAX_COMMENT, postPhotoUrl, setLike, type Comment, type Post } from '@/lib/posts';
 import { colors, space, type } from '@/lib/theme';
 
@@ -23,6 +24,17 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  // Répondre en privé à l'auteur : ouvre la conversation avec la publication jointe (réservé aux amis).
+  async function replyPrivately() {
+    setErr(null);
+    try {
+      const t = await startDm(post.author_id);
+      router.push({ pathname: '/messages/[id]', params: { id: t, post: post.id } });
+    } catch {
+      setErr('Les messages privés sont réservés aux amis. Vous pouvez commenter la publication.');
+    }
+  }
 
   useEffect(() => {
     let alive = true;
@@ -130,6 +142,19 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
           <Ionicons name="chatbubble-outline" size={20} color={colors.ink} />
           <Text style={type.small}>{commentCount}</Text>
         </Pressable>
+        {me && post.author_id !== me ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Répondre en message privé" onPress={replyPrivately}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+            <Ionicons name="return-down-forward-outline" size={20} color={colors.ink} />
+            <Text style={type.small}>Répondre</Text>
+          </Pressable>
+        ) : null}
+        {me ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Envoyer à un ami" onPress={() => router.push({ pathname: '/messages/new', params: { post: post.id } })}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+            <Ionicons name="paper-plane-outline" size={20} color={colors.ink} />
+          </Pressable>
+        ) : null}
       </View>
 
       {open ? (

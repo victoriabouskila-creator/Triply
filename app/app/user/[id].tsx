@@ -1,10 +1,11 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Avatar, Button, Certified, EmptyState, ErrorText, Screen, SectionTitle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { startDm } from '@/lib/messages';
 import { profileCounts, social, type Counts } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, radius, shadow, space, type } from '@/lib/theme';
@@ -15,6 +16,7 @@ interface Rel { friend: 'none' | 'pending' | 'accepted'; friend_incoming: boolea
 export default function UserProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
+  const router = useRouter();
   const me = session!.user.id;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [rel, setRel] = useState<Rel | null>(null);
@@ -93,6 +95,10 @@ export default function UserProfile() {
                 <Button label={rel.following === 'pending' ? 'En attente' : 'Abonné ✓'} variant="secondary" style={{ flex: 1 }} onPress={() => run(social.unfollow(me, id))} accessibilityHint="Ne plus suivre" />
               )}
             </View>
+            {rel.friend === 'accepted' ? (
+              <Button label="Envoyer un message" icon="chatbubble-ellipses-outline" variant="secondary" style={{ marginTop: 8 }}
+                onPress={async () => { try { const t = await startDm(id); router.push(`/messages/${t}`); } catch (e) { setError(e instanceof Error ? e.message : 'Conversation impossible.'); } }} />
+            ) : null}
             {rel.friend_incoming ? <Button label="Refuser la demande" variant="ghost" small onPress={() => run(social.refuse(me, id))} /> : null}
             <Text style={[type.small, { textAlign: 'center', marginTop: 6 }]}>
               {profile.is_creator ? 'Suivre ne demande pas d’être amis : vous voyez ses carnets publics.' : '« + Ami » donne accès aux carnets « Amis » après acceptation.'}
