@@ -293,7 +293,8 @@ export default function Create() {
     const me = session!.user.id;
     const { data: trip, error: e1 } = await supabase.from('trips').insert({
       owner_id: me, title: title.trim(), visibility, kind,
-      status: kind === 'past' ? 'planned' : 'draft',
+      // Le parcours est terminé : c'est un vrai voyage (modifiable ensuite), pas un brouillon.
+      status: 'planned',
       start_date: dateMode === 'fixed' ? (start || null) : null,
       end_date: dateMode === 'fixed' ? (end || null) : null,
       date_flexibility: dateMode === 'flex'
