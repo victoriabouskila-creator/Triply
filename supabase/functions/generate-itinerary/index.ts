@@ -28,8 +28,26 @@ Règles :
 - Si recommandations_amis est fourni, intègre celles qui correspondent au groupe et aux préférences. Pour une activité venant de ces recommandations, indique dans \"source_ami\" le nom exact de l'ami. Sinon, \"source_ami\" vaut null. N'attribue jamais à un ami une idée absente de cette liste.
 - Enchaîne les lieux géographiquement proches dans une même journée.
 - Si le voyage traverse plusieurs villes (road trip), répartis les villes sur les jours dans l'ordre des étapes.
+- Pour chaque activité, donne dans "lieu" un endroit réel et précis : "nom" = nom officiel dans la langue du pays (ex. "Castel Sant'Angelo", pas "Château Saint-Ange") et "adresse" = rue, numéro, code postal et ville tels qu'écrits localement. Pour un repas, choisis un établissement réel et connu du bon quartier. Si l'activité n'a pas de lieu précis (temps libre, hébergement, balade dans tout un quartier), "lieu" vaut null. N'invente jamais un lieu ou une adresse dont tu n'es pas sûr : mets null.
 - Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, au format :
-{"days":[{"day_index":1,"title":"court titre de la journée","activities":[{"slot":"morning","title":"nom court","description":"description courte","duration_min":90,"est_cost_eur":{"min":0,"max":15},"source_ami":null}]}]}`;
+{"days":[{"day_index":1,"title":"court titre de la journée","activities":[{"slot":"morning","title":"nom court","description":"description courte","lieu":{"nom":"nom officiel","adresse":"rue numéro, code postal ville"},"duration_min":90,"est_cost_eur":{"min":0,"max":15},"source_ami":null}]}]}`;
+
+// Retrouver le lieu réel d'activités déjà créées, pour les placer sur la carte.
+const PLACES_SYSTEM = `Tu aides à localiser les activités d'un voyage sur une carte. Pour chaque activité (id), donne le lieu réel et précis correspondant, dans la ville de l'étape indiquée.
+- "nom" : nom officiel dans la langue du pays (ex. "Colosseo", "Musei Vaticani", "Cementerio de la Recoleta").
+- "adresse" : rue, numéro, code postal et ville tels qu'écrits localement.
+- Pour un repas ou un bar sans établissement précis, propose un établissement réel et connu du bon quartier.
+- Si l'activité n'a pas de lieu précis (temps libre, hébergement, arrivée) ou si tu n'es pas sûr, renvoie null. N'invente jamais d'adresse.
+Réponds UNIQUEMENT avec un JSON valide : {"lieux":[{"id":"…","nom":"…","adresse":"…"} ou {"id":"…","nom":null,"adresse":null}]}`;
+
+function hintOf(l: unknown): string | null {
+  if (!l || typeof l !== 'object') return null;
+  const o = l as Record<string, unknown>;
+  const nom = typeof o.nom === 'string' ? o.nom.trim() : '';
+  const adresse = typeof o.adresse === 'string' ? o.adresse.trim() : '';
+  if (!nom && !adresse) return null;
+  return [nom, adresse].filter(Boolean).join(' | ').slice(0, 300);
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -58,7 +76,7 @@ Deno.serve(async (req) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) return json({ error: 'Connecte-toi pour continuer.' }, 401);
 
-    const { trip_id } = await req.json();
+    const { trip_id, action } = await req.json();
     if (!trip_id) return json({ error: 'Voyage manquant.' }, 400);
 
     // Le voyage doit appartenir à l'utilisateur (vérifié côté serveur).
@@ -69,6 +87,51 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, service);
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+
+    // ---------- Retrouver les lieux d'activités existantes ----------
+    if (action === 'places') {
+      const { count: c2 } = await admin.from('usage_events').select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id).eq('kind', 'ai.places').gte('created_at', since);
+      if ((c2 ?? 0) >= DAILY_LIMIT * 2) return json({ error: 'Limite atteinte pour aujourd’hui : réessayez demain.' }, 429);
+      const [{ data: acts }, { data: dys }, { data: sts }] = await Promise.all([
+        admin.from('activities').select('id, day_id, title, notes').eq('trip_id', trip_id).is('place_id', null).is('place_hint', null).limit(60),
+        admin.from('trip_days').select('id, stop_id').eq('trip_id', trip_id),
+        admin.from('trip_stops').select('id, label, country_code, position').eq('trip_id', trip_id).order('position'),
+      ]);
+      if (!acts?.length) return json({ updated: 0 });
+      const stopOf = new Map((dys ?? []).map((d) => [d.id, d.stop_id]));
+      const stopById = new Map((sts ?? []).map((x) => [x.id, x]));
+      const list = acts.map((a) => {
+        const st = stopById.get(stopOf.get(a.day_id) ?? '') ?? (sts ?? [])[0];
+        return { id: a.id, activite: a.title, details: (a.notes ?? '').slice(0, 200), ville: st?.label ?? null, pays: st?.country_code ?? null };
+      });
+      const r2 = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: MODEL, max_tokens: 6000, system: PLACES_SYSTEM, messages: [{ role: 'user', content: JSON.stringify({ activites: list }) }] }),
+      });
+      if (!r2.ok) return json({ error: 'Le service IA est indisponible pour le moment. Réessaie plus tard.' }, 502);
+      const o2 = await r2.json();
+      let parsed2: { lieux?: unknown };
+      try { parsed2 = parseModelJson((o2.content ?? []).map((b: { text?: string }) => b.text ?? '').join('')); }
+      catch { return json({ error: 'La réponse de l’IA n’a pas pu être lue. Réessaie.' }, 502); }
+      const ids = new Set(acts.map((a) => a.id));
+      let updated = 0;
+      for (const l of Array.isArray(parsed2.lieux) ? parsed2.lieux : []) {
+        const id = (l as { id?: unknown })?.id;
+        if (typeof id !== 'string' || !ids.has(id)) continue;
+        const h = hintOf(l);
+        // « - » marque une activité sans lieu précis, pour ne pas la redemander.
+        const { error } = await admin.from('activities').update({ place_hint: h ?? '-' }).eq('id', id).eq('trip_id', trip_id);
+        if (!error && h) updated++;
+      }
+      await admin.from('usage_events').insert({
+        user_id: user.id, kind: 'ai.places', units: 1,
+        est_cost_micro: Math.round(((o2.usage?.input_tokens ?? 0) * 0.1 + (o2.usage?.output_tokens ?? 0) * 0.5) * USD_TO_EUR),
+      });
+      return json({ updated });
+    }
+
     const { count } = await admin.from('usage_events').select('id', { count: 'exact', head: true })
       .eq('user_id', user.id).eq('kind', 'itinerary').gte('created_at', since);
     if ((count ?? 0) >= DAILY_LIMIT) return json({ error: `Limite atteinte : ${DAILY_LIMIT} programmes par jour.` }, 429);
@@ -178,6 +241,7 @@ Deno.serve(async (req) => {
           trip_id, day_id: target.id, slot: a.slot, position: counters[a.slot] - 1,
           title: String(a.title ?? '').slice(0, 120),
           notes: sourceAmi ? `Recommandé par ${sourceAmi}. ${desc}`.slice(0, 500) : desc,
+          place_hint: hintOf(a.lieu) ?? '-',
           origin: sourceAmi ? 'friend' : 'ai',
           duration_min: Number.isFinite(Number(a.duration_min)) ? Math.min(1440, Math.max(0, Number(a.duration_min))) : null,
           est_cost: Number.isFinite(min) && Number.isFinite(max) ? { min, max, currency: 'EUR', verified: false } : null,

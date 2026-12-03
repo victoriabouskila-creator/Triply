@@ -20,14 +20,14 @@ interface Day { id: string; day_index: number; date: string | null; title: strin
 type Slot = 'morning' | 'lunch' | 'afternoon' | 'dinner' | 'evening';
 interface Activity {
   id: string; day_id: string; slot: Slot; position: number; title: string;
-  origin?: string | null; notes?: string | null; place_id?: string | null;
+  origin?: string | null; notes?: string | null; place_id?: string | null; place_hint?: string | null;
   est_cost?: { min?: number | null; max?: number | null } | null;
   actual_cost?: { amount: number } | null;
   places?: { name: string; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null } | null;
   // Recommandation d'un ami : visible seulement si l'utilisateur peut lire le voyage source (RLS).
   recommendation?: { id: string; source_trip_id: string | null; author: { display_name: string } | null } | null;
 }
-const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, est_cost, actual_cost, places(name, lat, lng, verified_at, created_by), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
+const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, places(name, lat, lng, verified_at, created_by), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
 
 // Estimation IA d'une activité (moyenne min/max) ; 0 si aucune estimation.
 function estimateOf(a: Activity): number {
@@ -286,16 +286,26 @@ export default function TripDetail() {
   const [locateMsg, setLocateMsg] = useState<string | null>(null);
   async function locateAll(list: Activity[] = activities, dayList: Day[] = days) {
     if (!me || locating || !trip) return;
-    const todo = list.filter((x) => !x.place_id);
+    let todo = list.filter((x) => !x.place_id && x.place_hint !== '-');
     if (!todo.length) return;
     setLocating(true); setLocateMsg(null);
+    // 1. L'IA donne le nom officiel et l'adresse des lieux qui n'en ont pas encore.
+    if (todo.some((x) => !x.place_hint && x.origin !== 'user')) {
+      await supabase.functions.invoke('generate-itinerary', { body: { trip_id: id, action: 'places' } }).catch(() => null);
+      const { data } = await supabase.from('activities').select('id, place_hint').eq('trip_id', id);
+      const hints = new Map(((data ?? []) as { id: string; place_hint: string | null }[]).map((r) => [r.id, r.place_hint]));
+      todo = todo.map((x) => ({ ...x, place_hint: hints.get(x.id) ?? x.place_hint })).filter((x) => x.place_hint !== '-');
+    }
+    // 2. Mapbox localise chaque lieu autour de l'étape du jour.
     const stopList = (trip.trip_stops ?? []).slice().sort((a, b) => a.position - b.position);
     let found = 0;
     for (const a of todo) {
       const day = dayList.find((d) => d.id === a.day_id);
       const stop = stopList.find((s) => s.id === day?.stop_id) ?? stopList[0];
       const near = stop?.lat != null && stop?.lng != null ? { lat: stop.lat, lng: stop.lng } : null;
-      const p = await findPlace(a.title, { near, countryCode: stop?.country_code, city: stop?.label });
+      const [hintName, hintAddress] = (a.place_hint ?? '').split(' | ');
+      const p = await findPlace({ name: hintName?.trim() || a.title, address: hintAddress ?? null },
+        { near, countryCode: stop?.country_code, city: stop?.label });
       if (!p) continue;
       const { data: place, error: pe } = await supabase.from('places').insert({
         provider: 'user', name: p.name || a.title, address: p.address, lat: p.lat, lng: p.lng,
@@ -306,9 +316,10 @@ export default function TripDetail() {
       if (!ue) found++;
     }
     setLocating(false);
-    setLocateMsg(found
-      ? `${found} adresse${found > 1 ? 's' : ''} trouvée${found > 1 ? 's' : ''} sur ${todo.length} — à vérifier avant de partir.`
-      : 'Aucune adresse trouvée automatiquement : ajoutez-les à la main pour les activités concernées.');
+    const skipped = list.filter((x) => !x.place_id).length - todo.length;
+    setLocateMsg(`${found} adresse${found > 1 ? 's' : ''} trouvée${found > 1 ? 's' : ''} sur ${todo.length} lieu${todo.length > 1 ? 'x' : ''} précis — à vérifier avant de partir.`
+      + (skipped > 0 ? ` ${skipped} activité${skipped > 1 ? 's' : ''} sans lieu précis (temps libre, balade…).` : '')
+      + (found < todo.length ? ' Pour les autres, ajoutez l’adresse à la main.' : ''));
     await load();
   }
 
@@ -333,7 +344,7 @@ export default function TripDetail() {
   useEffect(() => {
     if (!nouveau || newHandled || !activities.length) return;
     setNewHandled(true);
-    if (activities.some((x) => !x.place_id)) setAutoLocate(true);
+    if (activities.some((x) => !x.place_id && x.place_hint !== '-')) setAutoLocate(true);
   }, [nouveau, newHandled, activities]);
   useEffect(() => {
     if (!autoLocate || !activities.length) return;
@@ -483,8 +494,8 @@ export default function TripDetail() {
             <Text style={type.small}>Propositions à vérifier : horaires, disponibilités et prix ne sont pas garantis.</Text>
           </View>
         ) : null}
-        {isOwner && activities.some((x) => !x.place_id) ? (
-          <Button label={locating ? 'Recherche des adresses…' : `Trouver les adresses (${activities.filter((x) => !x.place_id).length})`}
+        {isOwner && activities.some((x) => !x.place_id && x.place_hint !== '-') ? (
+          <Button label={locating ? 'Recherche des adresses…' : `Trouver les adresses (${activities.filter((x) => !x.place_id && x.place_hint !== '-').length})`}
             icon="location-outline" variant="secondary" small loading={locating} onPress={() => locateAll()} style={{ marginTop: space.sm }}
             accessibilityHint="Cherche sur la carte l’adresse des activités qui n’en ont pas" />
         ) : null}
