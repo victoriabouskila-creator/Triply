@@ -1,5 +1,7 @@
 // Messagerie privée entre amis (tables dm_threads / dm_messages).
 // Les règles de la base garantissent : seuls les deux participants lisent, seuls des amis non bloqués écrivent.
+import { decode } from 'base64-arraybuffer';
+import { preparePostPhoto } from './posts';
 import { PERSON, type Person } from './social';
 import { supabase } from './supabase';
 
@@ -11,6 +13,7 @@ export interface DmMessage {
   sender_id: string;
   body: string | null;
   post_id: string | null;
+  photo_path: string | null;
   created_at: string;
 }
 
@@ -39,7 +42,7 @@ export async function listThreads(me: string): Promise<Thread[]> {
   const rows = (data ?? []) as any[];
   if (!rows.length) return [];
   const { data: msgs } = await supabase.from('dm_messages')
-    .select('id, thread_id, sender_id, body, post_id, created_at')
+    .select('id, thread_id, sender_id, body, post_id, photo_path, created_at')
     .in('thread_id', rows.map((r) => r.id)).order('created_at', { ascending: false }).limit(400);
   const lastByThread = new Map<string, DmMessage>();
   for (const m of (msgs ?? []) as DmMessage[]) if (!lastByThread.has(m.thread_id)) lastByThread.set(m.thread_id, m);
@@ -59,17 +62,17 @@ export async function listThreads(me: string): Promise<Thread[]> {
 export async function loadThread(id: string, me: string): Promise<{ other: Person | null; messages: DmMessage[] }> {
   const [{ data: t }, { data: msgs }] = await Promise.all([
     supabase.from('dm_threads').select(`user_a, a:profiles!dm_threads_user_a_fkey(${PERSON}), b:profiles!dm_threads_user_b_fkey(${PERSON})`).eq('id', id).maybeSingle(),
-    supabase.from('dm_messages').select('id, thread_id, sender_id, body, post_id, created_at').eq('thread_id', id).order('created_at').limit(500),
+    supabase.from('dm_messages').select('id, thread_id, sender_id, body, post_id, photo_path, created_at').eq('thread_id', id).order('created_at').limit(500),
   ]);
   const row = t as any;
   return { other: row ? (row.user_a === me ? row.b : row.a) : null, messages: (msgs ?? []) as DmMessage[] };
 }
 
-export async function sendMessage(threadId: string, me: string, body: string, postId?: string | null) {
+export async function sendMessage(threadId: string, me: string, body: string, postId?: string | null, photoPath?: string | null) {
   const text = body.trim().slice(0, MAX_MESSAGE);
   const { data, error } = await supabase.from('dm_messages')
-    .insert({ thread_id: threadId, sender_id: me, body: text || null, post_id: postId ?? null })
-    .select('id, thread_id, sender_id, body, post_id, created_at').single();
+    .insert({ thread_id: threadId, sender_id: me, body: text || null, post_id: postId ?? null, photo_path: photoPath ?? null })
+    .select('id, thread_id, sender_id, body, post_id, photo_path, created_at').single();
   if (error) throw new Error('Message non envoyé. Vérifiez que vous êtes toujours amis, puis réessayez.');
   return data as DmMessage;
 }
@@ -98,4 +101,21 @@ export function subscribeThread(threadId: string, onMessage: (m: DmMessage) => v
       (payload) => onMessage(payload.new as DmMessage))
     .subscribe();
   return () => { supabase.removeChannel(channel); };
+}
+
+/** Compresse et envoie une photo dans l'espace privé de la conversation. Renvoie son chemin. */
+export async function uploadDmPhoto(threadId: string, uri: string): Promise<string> {
+  const p = await preparePostPhoto(uri);
+  const path = `${threadId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+  const { error } = await supabase.storage.from('dm-photos').upload(path, decode(p.base64), { contentType: 'image/jpeg', upsert: false });
+  if (error) throw new Error('La photo n’a pas pu être envoyée. Réessayez.');
+  return path;
+}
+
+/** Liens temporaires (1 h) vers les photos d'une conversation ; seuls les participants y ont droit. */
+export async function dmPhotoUrls(paths: string[]): Promise<Map<string, string>> {
+  const uniq = [...new Set(paths)];
+  if (!uniq.length) return new Map();
+  const { data } = await supabase.storage.from('dm-photos').createSignedUrls(uniq, 3600);
+  return new Map((data ?? []).filter((d) => d.signedUrl && d.path).map((d) => [d.path as string, d.signedUrl as string]));
 }

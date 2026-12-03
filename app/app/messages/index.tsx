@@ -26,7 +26,7 @@ export default function Messages() {
 
   return (
     <Screen header={<BackHeader title="Messages" subtitle="Vos conversations avec vos amis" fallback="/" />}>
-      <Button label="Nouveau message" icon="create-outline" onPress={() => router.push('/messages/new')} />
+      <Button label="Nouveau message" icon="create-outline" onPress={() => router.push('/messages/new')} style={{ marginBottom: space.xl }} />
       {threads && !threads.length ? (
         <EmptyState icon="chatbubbles-outline" title="Aucune conversation" text="Écrivez à un ami, ou répondez à l’une de ses publications depuis l’accueil." />
       ) : null}
@@ -41,7 +41,7 @@ export default function Messages() {
               <Text style={type.small}>{when(t.last_message_at)}</Text>
             </View>
             <Text style={[type.small, { color: t.unread ? colors.ink : colors.muted, fontFamily: t.unread ? fonts.semibold : undefined }]} numberOfLines={1}>
-              {t.last?.sender_id === me ? 'Vous : ' : ''}{t.last?.body ?? 'Publication partagée'}
+              {t.last?.sender_id === me ? 'Vous : ' : ''}{t.last?.body ?? (t.last?.photo_path ? '📷 Photo' : 'Publication partagée')}
             </Text>
           </View>
           {t.unread ? <View accessibilityElementsHidden style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} /> : null}

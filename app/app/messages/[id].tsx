@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/Header';
 import { Avatar, ErrorText } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
-  loadThread, markRead, MAX_MESSAGE, sendMessage, sharedPosts, subscribeThread, type DmMessage, type SharedPost,
+  dmPhotoUrls, loadThread, markRead, MAX_MESSAGE, sendMessage, sharedPosts, subscribeThread, uploadDmPhoto, type DmMessage, type SharedPost,
 } from '@/lib/messages';
+import { PhotoError, pickPhoto } from '@/lib/photos';
 import type { Person } from '@/lib/social';
 import { colors, fonts, space, type } from '@/lib/theme';
 
@@ -30,12 +31,22 @@ export default function Conversation() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [photo, setPhoto] = useState<{ uri: string; width: number; height: number } | null>(null);
+  const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
+  const { width: winW } = useWindowDimensions();
+  const bubbleW = Math.min(winW, 480) * 0.62;
   const scroller = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
 
   const refreshPosts = useCallback(async (list: DmMessage[], extra?: string | null) => {
     const ids = list.map((m) => m.post_id).filter((x): x is string => !!x);
     if (extra) ids.push(extra);
-    setPosts(await sharedPosts(ids));
+    const found = await sharedPosts(ids);
+    setPosts((cur) => new Map([...cur, ...found]));
+    const paths = list.map((m) => m.photo_path).filter((x): x is string => !!x);
+    if (paths.length) {
+      const urls = await dmPhotoUrls(paths);
+      setPhotoUrls((cur) => new Map([...cur, ...urls]));
+    }
   }, []);
 
   useEffect(() => {
@@ -49,19 +60,33 @@ export default function Conversation() {
     });
     const stop = subscribeThread(String(id), (m) => {
       setMessages((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]));
-      if (m.post_id) refreshPosts([m]).then(() => undefined);
+      if (m.post_id || m.photo_path) refreshPosts([m]).then(() => undefined);
       if (m.sender_id !== me) markRead(String(id));
     });
     return () => { alive = false; stop(); };
   }, [id, me, post, refreshPosts]);
 
+  async function choosePhoto() {
+    setError(null);
+    try {
+      const p = await pickPhoto('library');
+      if (p) setPhoto(p);
+    } catch (e) {
+      setError(e instanceof PhotoError ? e.message : 'Impossible d’ouvrir les photos.');
+    }
+  }
+
+  const canSend = !busy && (!!draft.trim() || !!attached || !!photo);
+
   async function send() {
-    if (busy || (!draft.trim() && !attached)) return;
+    if (!canSend) return;
     setError(null); setBusy(true);
     try {
-      const m = await sendMessage(String(id), me, draft, attached);
+      const path = photo ? await uploadDmPhoto(String(id), photo.uri) : null;
+      const m = await sendMessage(String(id), me, draft, attached, path);
       setMessages((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]));
-      setDraft(''); setAttached(null);
+      if (path && photo) setPhotoUrls((cur) => new Map(cur).set(path, photo.uri));
+      setDraft(''); setAttached(null); setPhoto(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Message non envoyé.');
     } finally { setBusy(false); }
@@ -94,6 +119,14 @@ export default function Conversation() {
                       {p ? <Text numberOfLines={3} style={{ fontSize: 13, color: mine ? '#FFFFFF' : colors.ink }}>{p.body}</Text> : null}
                     </View>
                   ) : null}
+                  {m.photo_path ? (
+                    photoUrls.get(m.photo_path) ? (
+                      <Image source={{ uri: photoUrls.get(m.photo_path) }} accessibilityLabel="Photo envoyée"
+                        style={{ width: bubbleW, height: bubbleW * 0.75, borderRadius: 12, marginBottom: m.body ? 6 : 0, backgroundColor: colors.chip }} resizeMode="cover" />
+                    ) : (
+                      <View style={{ width: bubbleW, height: bubbleW * 0.75, borderRadius: 12, marginBottom: m.body ? 6 : 0, backgroundColor: colors.chip }} />
+                    )
+                  ) : null}
                   {m.body ? <Text style={{ fontSize: 15, color: mine ? '#FFFFFF' : colors.ink }}>{m.body}</Text> : null}
                 </View>
                 <Text style={[type.small, { fontSize: 11, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2 }]}>{time(m.created_at)}</Text>
@@ -114,15 +147,28 @@ export default function Conversation() {
               </Pressable>
             </View>
           ) : null}
+          {photo ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              <Image source={{ uri: photo.uri }} style={{ width: 64, height: 64, borderRadius: 10 }} accessibilityLabel="Photo à envoyer" />
+              <Text style={[type.small, { flex: 1 }]}>Photo prête à être envoyée</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Retirer la photo" onPress={() => setPhoto(null)} style={{ padding: 6 }}>
+                <Ionicons name="close" size={20} color={colors.ink} />
+              </Pressable>
+            </View>
+          ) : null}
           <ErrorText>{error}</ErrorText>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Ajouter une photo" onPress={choosePhoto} disabled={busy}
+              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.chip }}>
+              <Ionicons name="image-outline" size={22} color={colors.ink} />
+            </Pressable>
             <TextInput
               value={draft} onChangeText={setDraft} placeholder="Votre message…" placeholderTextColor={colors.muted}
               multiline maxLength={MAX_MESSAGE} accessibilityLabel="Votre message"
               style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15, color: colors.ink }}
             />
-            <Pressable accessibilityRole="button" accessibilityLabel="Envoyer" onPress={send} disabled={busy || (!draft.trim() && !attached)}
-              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: busy || (!draft.trim() && !attached) ? 0.4 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Envoyer" onPress={send} disabled={!canSend}
+              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: canSend ? 1 : 0.4 }}>
               <Ionicons name="send" size={18} color="#FFFFFF" />
             </Pressable>
           </View>
