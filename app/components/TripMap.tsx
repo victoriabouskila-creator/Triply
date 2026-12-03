@@ -1,5 +1,6 @@
-import { type ComponentType, useMemo } from 'react';
+import { type ComponentType, useEffect, useMemo, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
+import { googleConfig } from '@/lib/google';
 import { MAPBOX_TOKEN } from '@/lib/mapbox';
 import { colors, radius, space, type } from '@/lib/theme';
 
@@ -19,6 +20,50 @@ export const MODE_STYLE: Record<string, { emoji: string; label: string; color: s
 
 // Cadre web : on n'utilise un iframe que sur le web (le site Netlify, aussi sur iPhone via Safari).
 const Frame = 'iframe' as unknown as ComponentType<Record<string, unknown>>;
+
+// Carte Google (obligatoire pour afficher des lieux Google). Clé « carte » restreinte aux sites Triply.
+function buildGoogleHtml(points: MapPoint[], connect: boolean, legs: Leg[], key: string): string {
+  const data = JSON.stringify(points.map((p, i) => ({ n: String(p.n ?? i + 1), lat: p.lat, lng: p.lng, label: p.label })));
+  const legData = JSON.stringify(legs.map((l) => {
+    const st = MODE_STYLE[l.mode ?? 'car'] ?? MODE_STYLE.car;
+    return { a: { lat: l.lat1, lng: l.lng1 }, b: { lat: l.lat2, lng: l.lng2 }, color: st.color, dash: st.dash, label: st.emoji + ' ' + st.label };
+  }));
+  return `<!doctype html><html><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<style>html,body,#map{margin:0;height:100%;width:100%}</style>
+</head><body><div id="map"></div>
+<script>
+var points = ${data};
+var legs = ${legData};
+function init() {
+  var map = new google.maps.Map(document.getElementById('map'), {
+    center: { lat: 48.85, lng: 2.35 }, zoom: 3, streetViewControl: false, mapTypeControl: false, fullscreenControl: false, clickableIcons: false,
+  });
+  var info = new google.maps.InfoWindow();
+  var bounds = new google.maps.LatLngBounds();
+  legs.forEach(function (l) {
+    var line = { path: [l.a, l.b], strokeColor: l.color, strokeWeight: 4, map: map };
+    if (l.dash) { line.strokeOpacity = 0; line.icons = [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: l.color, scale: 3 }, offset: '0', repeat: '14px' }]; }
+    new google.maps.Polyline(line);
+    new google.maps.Marker({ position: { lat: (l.a.lat + l.b.lat) / 2, lng: (l.a.lng + l.b.lng) / 2 }, map: map,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 0 }, label: { text: l.label, fontSize: '12px', fontWeight: '600' } });
+  });
+  points.forEach(function (p) {
+    bounds.extend(p);
+    var m = new google.maps.Marker({ position: { lat: p.lat, lng: p.lng }, map: map,
+      label: { text: p.n, color: '#fff', fontWeight: '700' },
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 13, fillColor: '#E0412F', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 } });
+    m.addListener('click', function () { info.setContent(p.label.replace(/[<>&]/g, '')); info.open({ map: map, anchor: m }); });
+  });
+  ${connect && legs.length === 0 ? `if (points.length > 1) new google.maps.Polyline({ path: points, strokeColor: '#E0412F', strokeOpacity: 0, map: map,
+    icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: '#E0412F', scale: 3 }, offset: '0', repeat: '14px' }] });` : ''}
+  if (points.length === 1) { map.setCenter(points[0]); map.setZoom(13); }
+  else if (points.length > 1) map.fitBounds(bounds, 48);
+}
+</script>
+<script async src="https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&language=fr&callback=init"></script>
+</body></html>`;
+}
 
 function buildHtml(points: MapPoint[], connect: boolean, legs: Leg[]): string {
   const data = JSON.stringify(points.map((p, i) => ({ n: p.n ?? i + 1, lat: p.lat, lng: p.lng, label: p.label })));
@@ -70,7 +115,10 @@ map.on('load', function () {
 export function TripMap({ points, connect = false, legs = [], height = 300, emptyText }: {
   points: MapPoint[]; connect?: boolean; legs?: Leg[]; height?: number; emptyText: string;
 }) {
-  const html = useMemo(() => buildHtml(points, connect, legs), [points, connect, legs]);
+  // Google si configuré (clé de carte présente), sinon Mapbox.
+  const [g, setG] = useState<{ ready: boolean; key: string | null }>({ ready: false, key: null });
+  useEffect(() => { googleConfig().then((c) => setG({ ready: true, key: c.configured ? c.mapKey : null })); }, []);
+  const html = useMemo(() => (g.key ? buildGoogleHtml(points, connect, legs, g.key) : buildHtml(points, connect, legs)), [points, connect, legs, g.key]);
 
   if (points.length === 0) {
     return (
@@ -80,10 +128,16 @@ export function TripMap({ points, connect = false, legs = [], height = 300, empt
     );
   }
 
+  if (!g.ready) return <View style={{ height, borderRadius: radius.lg, backgroundColor: colors.chip }} />;
+
   if (Platform.OS !== 'web') {
+    // iPhone / Android : même carte, dans une vue web. L'adresse de base correspond au site Triply (clé restreinte).
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { WebView } = require('react-native-webview') as typeof import('react-native-webview');
     return (
-      <View style={{ height, borderRadius: radius.lg, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center', padding: space.lg }}>
-        <Text style={[type.small, { textAlign: 'center' }]}>La carte s’affiche sur le site Triply pour l’instant.</Text>
+      <View style={{ height, borderRadius: radius.lg, overflow: 'hidden' }}>
+        <WebView originWhitelist={['*']} source={{ html, baseUrl: 'https://triply-voyage.netlify.app/' }}
+          style={{ flex: 1 }} scrollEnabled={false} accessibilityLabel="Carte du voyage" />
       </View>
     );
   }

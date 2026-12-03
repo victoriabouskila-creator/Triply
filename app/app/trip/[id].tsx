@@ -26,11 +26,11 @@ interface Activity {
   est_cost?: { min?: number | null; max?: number | null } | null;
   actual_cost?: { amount: number } | null;
   done?: boolean | null; rating?: number | null; review?: string | null;
-  places?: { name: string; address?: string | null; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null } | null;
+  places?: { name: string; address?: string | null; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null; provider?: string | null; coords_at?: string | null } | null;
   // Recommandation d'un ami : visible seulement si l'utilisateur peut lire le voyage source (RLS).
   recommendation?: { id: string; source_trip_id: string | null; author: { display_name: string } | null } | null;
 }
-const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, done, rating, review, places(name, address, lat, lng, verified_at, created_by), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
+const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, done, rating, review, places(name, address, lat, lng, verified_at, created_by, provider, coords_at), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
 
 // Estimation IA d'une activité (moyenne min/max) ; 0 si aucune estimation.
 function estimateOf(a: Activity): number {
@@ -145,7 +145,7 @@ export default function TripDetail() {
     return stopCoords[stop.id] ?? (await liveCity(stop.label, stop.country_code));
   }
   // Un nom de lieu ou une adresse tapés à la main, autour de l'étape.
-  async function locateText(text: string, stop: Stop | undefined) {
+  async function locateText(text: string, stop: Stop | undefined): Promise<{ lat: number; lng: number; placeId?: string | null } | null> {
     const near = await stopPoint(stop);
     return (await livePlace({ name: text, address: /\d/.test(text) ? text : null }, { near, countryCode: stop?.country_code, city: stop?.label }))
       ?? (await liveCity(stop ? `${text}, ${stop.label}` : text, stop?.country_code, near));
@@ -177,13 +177,17 @@ export default function TripDetail() {
     let placeId: string | null = null;
     if (placeText) {
       const stop = stopOfDay(dayId);
-      if (!(await locateText(placeText, stop))) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${placeText} »).`); return false; }
-      // On garde le texte saisi ; la position est recherchée à l'affichage (conditions Mapbox).
-      const { data: place, error: pe } = await supabase.from('places').insert({
-        provider: 'user', name: placeText, country_code: stop?.country_code ?? null, created_by: me,
-      }).select('id').single();
-      if (pe) { setError(pe.message); return false; }
-      placeId = place.id as string;
+      const found = await locateText(placeText, stop);
+      if (!found) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${placeText} »).`); return false; }
+      if (found.placeId) placeId = found.placeId; // lieu Google, enregistré par le serveur
+      else {
+        // Mapbox : on garde le texte saisi ; la position est recherchée à l'affichage.
+        const { data: place, error: pe } = await supabase.from('places').insert({
+          provider: 'user', name: placeText, country_code: stop?.country_code ?? null, created_by: me,
+        }).select('id').single();
+        if (pe) { setError(pe.message); return false; }
+        placeId = place.id as string;
+      }
     }
     const position = activities.filter((x) => x.day_id === dayId).length + 1;
     const { data, error } = await supabase.from('activities').insert({
@@ -243,15 +247,25 @@ export default function TripDetail() {
     (async () => {
       const stop = stopOfDay(currentDay?.id);
       const near = stop ? stopCoords[stop.id] ?? (await stopPoint(stop)) : null;
-      for (const a of dayActs) {
-        if (a.id in actCoords) continue;
+      const fresh = Date.now() - 30 * 86400000;
+      await Promise.all(dayActs.map(async (a) => {
+        if (a.id in actCoords) return;
+        // Lieu Google déjà connu, position de moins de 30 jours : aucun appel.
+        if (a.places?.lat != null && a.places?.lng != null && a.places.coords_at && Date.parse(a.places.coords_at) > fresh) {
+          setActCoords((m) => ({ ...m, [a.id]: { lat: a.places!.lat as number, lng: a.places!.lng as number } }));
+          return;
+        }
         const t = placeText(a);
-        if (!t) continue;
-        let p: { lat: number; lng: number } | null = await livePlace({ name: t.name, address: t.address }, { near, countryCode: stop?.country_code, city: stop?.label });
+        if (!t) return;
+        let p: { lat: number; lng: number; placeId?: string | null } | null = await livePlace({ name: t.name, address: t.address }, { near, countryCode: stop?.country_code, city: stop?.label });
         if (!p && t.typed) p = await liveCity(stop ? `${t.address ?? t.name}, ${stop.label}` : t.address ?? t.name, stop?.country_code, near);
         if (!alive) return;
         setActCoords((m) => ({ ...m, [a.id]: p ? { lat: p.lat, lng: p.lng } : null }));
-      }
+        // Le propriétaire relie l'activité au lieu Google trouvé (identifiant conservé, pas de nouvelle recherche ensuite).
+        if (p?.placeId && isOwner && a.place_id !== p.placeId && a.places?.provider !== 'google') {
+          await supabase.from('activities').update({ place_id: p.placeId }).eq('id', a.id);
+        }
+      }));
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -330,13 +344,17 @@ export default function TripDetail() {
     const stop = stopOfDay(a.day_id);
     const geo = await locateText(text, stop);
     if (!geo) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${text} »).`); return; }
-    const { data: place, error: pe } = await supabase.from('places').insert({
-      provider: 'user', name: text, country_code: stop?.country_code ?? null, created_by: me,
-    }).select('id').single();
-    if (pe) { setError(pe.message); return; }
-    const { error: ue } = await supabase.from('activities').update({ place_id: place.id }).eq('id', a.id);
+    let newId = geo.placeId ?? null;
+    if (!newId) {
+      const { data: place, error: pe } = await supabase.from('places').insert({
+        provider: 'user', name: text, country_code: stop?.country_code ?? null, created_by: me,
+      }).select('id').single();
+      if (pe) { setError(pe.message); return; }
+      newId = place.id as string;
+    }
+    const { error: ue } = await supabase.from('activities').update({ place_id: newId }).eq('id', a.id);
     if (ue) { setError(ue.message); return; }
-    setActivities((list) => list.map((x) => (x.id === a.id ? { ...x, place_id: place.id as string, places: { name: text, lat: null, lng: null } } : x)));
+    setActivities((list) => list.map((x) => (x.id === a.id ? { ...x, place_id: newId, places: { name: text, lat: null, lng: null } } : x)));
     setActCoords((m) => ({ ...m, [a.id]: { lat: geo.lat, lng: geo.lng } }));
     setAddrFor(null); setAddrText('');
   }
@@ -379,6 +397,11 @@ export default function TripDetail() {
         { near, countryCode: stop?.country_code, city: stop?.label });
       if (!p) continue;
       setActCoords((m) => ({ ...m, [a.id]: { lat: p.lat, lng: p.lng } }));
+      if (p.placeId) {
+        const { error: ge } = await supabase.from('activities').update({ place_id: p.placeId }).eq('id', a.id);
+        if (!ge) found++;
+        continue;
+      }
       const { data: place, error: pe } = await supabase.from('places').insert({
         provider: 'user', name, address: hintAddress?.trim() || null,
         country_code: stop?.country_code ?? null, created_by: me,
@@ -647,7 +670,7 @@ export default function TripDetail() {
                     <Button label="Supprimer" variant="ghost" small onPress={() => removeActivity(x.id)} />
                   </View>
                 ) : null}
-                {isOwner && x.place_id && x.places && x.places.created_by === me ? (
+                {isOwner && x.place_id && x.places && x.places.provider !== 'google' && x.places.created_by === me ? (
                   x.places.verified_at ? (
                     <Text style={[type.small, { marginTop: 4 }]}>Adresse confirmée</Text>
                   ) : (
