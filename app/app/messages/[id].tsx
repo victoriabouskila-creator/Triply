@@ -7,7 +7,7 @@ import { BackHeader } from '@/components/Header';
 import { Avatar, ErrorText } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
-  dmPhotoUrls, loadThread, markRead, MAX_MESSAGE, sendMessage, sharedPosts, subscribeThread, uploadDmPhoto, type DmMessage, type SharedPost,
+  dmPhotoUrls, loadThread, subscribeReads, markRead, MAX_MESSAGE, sendMessage, sharedPosts, subscribeThread, uploadDmPhoto, type DmMessage, type SharedPost,
 } from '@/lib/messages';
 import { PhotoError, pickPhoto } from '@/lib/photos';
 import type { Person } from '@/lib/social';
@@ -31,6 +31,7 @@ export default function Conversation() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [otherReadAt, setOtherReadAt] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ uri: string; width: number; height: number } | null>(null);
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
   const { width: winW } = useWindowDimensions();
@@ -54,7 +55,7 @@ export default function Conversation() {
     let alive = true;
     loadThread(String(id), me).then(async (r) => {
       if (!alive) return;
-      setOther(r.other); setMessages(r.messages); setLoaded(true);
+      setOther(r.other); setMessages(r.messages); setOtherReadAt(r.otherReadAt); setLoaded(true);
       await refreshPosts(r.messages, post ? String(post) : null);
       markRead(String(id));
     });
@@ -63,7 +64,8 @@ export default function Conversation() {
       if (m.post_id || m.photo_path) refreshPosts([m]).then(() => undefined);
       if (m.sender_id !== me) markRead(String(id));
     });
-    return () => { alive = false; stop(); };
+    const stopReads = subscribeReads(String(id), me, setOtherReadAt);
+    return () => { alive = false; stop(); stopReads(); };
   }, [id, me, post, refreshPosts]);
 
   async function choosePhoto() {
@@ -105,8 +107,10 @@ export default function Conversation() {
           {loaded && !messages.length ? (
             <Text style={[type.small, { textAlign: 'center', marginTop: space.xl }]}>Écrivez le premier message.</Text>
           ) : null}
-          {messages.map((m) => {
+          {messages.map((m, i) => {
             const mine = m.sender_id === me;
+            const isLast = i === messages.length - 1;
+            const seen = mine && isLast && !!otherReadAt && Date.parse(otherReadAt) >= Date.parse(m.created_at);
             const p = m.post_id ? posts.get(m.post_id) : null;
             return (
               <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
@@ -129,7 +133,9 @@ export default function Conversation() {
                   ) : null}
                   {m.body ? <Text style={{ fontSize: 15, color: mine ? '#FFFFFF' : colors.ink }}>{m.body}</Text> : null}
                 </View>
-                <Text style={[type.small, { fontSize: 11, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2 }]}>{time(m.created_at)}</Text>
+                <Text style={[type.small, { fontSize: 11, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2 }]}>
+                  {time(m.created_at)}{seen ? ` · Vu ${time(otherReadAt!)}` : ''}
+                </Text>
               </View>
             );
           })}
@@ -158,10 +164,6 @@ export default function Conversation() {
           ) : null}
           <ErrorText>{error}</ErrorText>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Ajouter une photo" onPress={choosePhoto} disabled={busy}
-              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.chip }}>
-              <Ionicons name="image-outline" size={22} color={colors.ink} />
-            </Pressable>
             <TextInput
               value={draft} onChangeText={setDraft} placeholder="Votre message…" placeholderTextColor={colors.muted}
               multiline maxLength={MAX_MESSAGE} accessibilityLabel="Votre message"
@@ -170,6 +172,10 @@ export default function Conversation() {
             <Pressable accessibilityRole="button" accessibilityLabel="Envoyer" onPress={send} disabled={!canSend}
               style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: canSend ? 1 : 0.4 }}>
               <Ionicons name="send" size={18} color="#FFFFFF" />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Ajouter une photo" onPress={choosePhoto} disabled={busy}
+              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.chip }}>
+              <Ionicons name="image-outline" size={22} color={colors.ink} />
             </Pressable>
           </View>
         </View>

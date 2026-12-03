@@ -59,13 +59,29 @@ export async function listThreads(me: string): Promise<Thread[]> {
     .filter((t) => t.other && t.last);
 }
 
-export async function loadThread(id: string, me: string): Promise<{ other: Person | null; messages: DmMessage[] }> {
+export async function loadThread(id: string, me: string): Promise<{ other: Person | null; messages: DmMessage[]; otherReadAt: string | null }> {
   const [{ data: t }, { data: msgs }] = await Promise.all([
-    supabase.from('dm_threads').select(`user_a, a:profiles!dm_threads_user_a_fkey(${PERSON}), b:profiles!dm_threads_user_b_fkey(${PERSON})`).eq('id', id).maybeSingle(),
+    supabase.from('dm_threads').select(`user_a, a_read_at, b_read_at, a:profiles!dm_threads_user_a_fkey(${PERSON}), b:profiles!dm_threads_user_b_fkey(${PERSON})`).eq('id', id).maybeSingle(),
     supabase.from('dm_messages').select('id, thread_id, sender_id, body, post_id, photo_path, created_at').eq('thread_id', id).order('created_at').limit(500),
   ]);
   const row = t as any;
-  return { other: row ? (row.user_a === me ? row.b : row.a) : null, messages: (msgs ?? []) as DmMessage[] };
+  return {
+    other: row ? (row.user_a === me ? row.b : row.a) : null,
+    messages: (msgs ?? []) as DmMessage[],
+    otherReadAt: row ? (row.user_a === me ? row.b_read_at : row.a_read_at) : null,
+  };
+}
+
+/** Quand l'autre personne lit la conversation : renvoie sa nouvelle date de lecture. */
+export function subscribeReads(threadId: string, me: string, onRead: (otherReadAt: string | null) => void) {
+  const channel = supabase.channel(`dm-read-${threadId}`)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'dm_threads', filter: `id=eq.${threadId}` },
+      (payload) => {
+        const r = payload.new as { user_a: string; a_read_at: string | null; b_read_at: string | null };
+        onRead(r.user_a === me ? r.b_read_at : r.a_read_at);
+      })
+    .subscribe();
+  return () => { supabase.removeChannel(channel); };
 }
 
 export async function sendMessage(threadId: string, me: string, body: string, postId?: string | null, photoPath?: string | null) {
