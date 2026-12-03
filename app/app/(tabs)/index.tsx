@@ -73,15 +73,14 @@ export default function Home() {
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <IconButton icon="create-outline" label="Écrire un récit" onPress={() => router.push('/post/new')} bg={colors.coralSoft} color={colors.coralInk} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Mes amis" onPress={() => router.push('/friends')}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.lagoonSoft, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name="people-outline" size={22} color={colors.lagoonInk} />
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={pending ? `Messages, ${pending} nouveau${pending > 1 ? 'x' : ''}` : 'Messages'} onPress={() => router.push('/requests')}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.sunSoft, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.sunInk} />
+          {/* Amis : les demandes d'amitié en attente s'affichent ici (pastille), et s'ouvrent depuis la page Amis. */}
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={pending ? `Mes amis, ${pending} demande${pending > 1 ? 's' : ''} en attente` : 'Mes amis'}
+            onPress={() => router.push(pending ? '/requests' : '/friends')}
+            style={({ pressed }) => ({ alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.lagoonSoft, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name={pending ? 'person-add-outline' : 'people-outline'} size={22} color={colors.lagoonInk} />
             {pending ? (
-              <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{pending}</Text>
               </View>
             ) : null}

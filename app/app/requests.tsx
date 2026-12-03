@@ -37,7 +37,7 @@ export default function Requests() {
   }
 
   return (
-    <Screen header={<BackHeader title="Messages" subtitle="Invitations, demandes et petits mots de vos amis" fallback="/" />}>
+    <Screen header={<BackHeader title="Demandes d’amis" subtitle="Acceptez ou refusez les personnes qui veulent devenir vos amis" fallback="/friends" />}>
       <Segmented label="Demandes d’amitié" value={tab} onChange={setTab} options={[
         { value: 'received', label: `Reçues ${req.received.length}` },
         { value: 'sent', label: `Envoyées ${req.sent.length}` },
