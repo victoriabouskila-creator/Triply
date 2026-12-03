@@ -9,7 +9,7 @@ import { ideasFor } from '@/lib/ideas';
 import { Avatar, Button, Card, Certified, Chip, EmptyState, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatDateRange, t } from '@/lib/i18n';
-import { findPlace, geocode } from '@/lib/mapbox';
+import { liveCity, livePlace, mapsSearchUrl } from '@/lib/livecoords';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, space, type } from '@/lib/theme';
@@ -23,11 +23,11 @@ interface Activity {
   origin?: string | null; notes?: string | null; place_id?: string | null; place_hint?: string | null;
   est_cost?: { min?: number | null; max?: number | null } | null;
   actual_cost?: { amount: number } | null;
-  places?: { name: string; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null } | null;
+  places?: { name: string; address?: string | null; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null } | null;
   // Recommandation d'un ami : visible seulement si l'utilisateur peut lire le voyage source (RLS).
   recommendation?: { id: string; source_trip_id: string | null; author: { display_name: string } | null } | null;
 }
-const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, places(name, lat, lng, verified_at, created_by), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
+const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, places(name, address, lat, lng, verified_at, created_by), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
 
 // Estimation IA d'une activité (moyenne min/max) ; 0 si aucune estimation.
 function estimateOf(a: Activity): number {
@@ -128,15 +128,56 @@ export default function TripDetail() {
     }
   }
 
+  // ---------- Positions en direct (jamais enregistrées) ----------
+  type Stop = NonNullable<Trip['trip_stops']>[number];
+  const [stopCoords, setStopCoords] = useState<Record<string, { lat: number; lng: number }>>({});
+  const [actCoords, setActCoords] = useState<Record<string, { lat: number; lng: number } | null>>({});
+  function stopOfDay(dayId: string | null | undefined): Stop | undefined {
+    const list = (trip?.trip_stops ?? []).slice().sort((a, b) => a.position - b.position);
+    return list.find((s) => s.id === days.find((d) => d.id === dayId)?.stop_id) ?? list[0];
+  }
+  async function stopPoint(stop: Stop | undefined) {
+    if (!stop) return null;
+    if (stop.lat != null && stop.lng != null) return { lat: stop.lat, lng: stop.lng };
+    return stopCoords[stop.id] ?? (await liveCity(stop.label, stop.country_code));
+  }
+  // Un nom de lieu ou une adresse tapés à la main, autour de l'étape.
+  async function locateText(text: string, stop: Stop | undefined) {
+    const near = await stopPoint(stop);
+    return (await livePlace({ name: text, address: /\d/.test(text) ? text : null }, { near, countryCode: stop?.country_code, city: stop?.label }))
+      ?? (await liveCity(stop ? `${text}, ${stop.label}` : text, stop?.country_code, near));
+  }
+  // Ce qu'on sait d'un lieu, en texte : lieu enregistré, sinon indication de l'IA « Nom | adresse ».
+  function placeText(a: Activity): { name: string; address: string | null; typed: boolean } | null {
+    if (a.places) return { name: a.places.name, address: a.places.address ?? null, typed: true };
+    if (a.place_hint && a.place_hint !== '-') {
+      const [n, ad] = a.place_hint.split(' | ');
+      return { name: n.trim(), address: ad?.trim() || null, typed: false };
+    }
+    return null;
+  }
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const list = (trip?.trip_stops ?? []);
+      const sc: Record<string, { lat: number; lng: number }> = {};
+      for (const s of list) { const p = await stopPoint(s); if (p) sc[s.id] = p; }
+      if (alive) setStopCoords(sc);
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trip]);
+
   // Ajoute une activité à une journée. Le lieu est localisé ; s'il est introuvable, on ne l'enregistre pas.
   async function insertActivity(dayId: string, title: string, slot: Slot, placeText: string, notes: string | null): Promise<boolean> {
     setError(null);
     let placeId: string | null = null;
     if (placeText) {
-      const geo = await geocode(placeText);
-      if (!geo) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${placeText} »).`); return false; }
+      const stop = stopOfDay(dayId);
+      if (!(await locateText(placeText, stop))) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${placeText} »).`); return false; }
+      // On garde le texte saisi ; la position est recherchée à l'affichage (conditions Mapbox).
       const { data: place, error: pe } = await supabase.from('places').insert({
-        provider: 'user', name: placeText, lat: geo.lat, lng: geo.lng, created_by: me,
+        provider: 'user', name: placeText, country_code: stop?.country_code ?? null, created_by: me,
       }).select('id').single();
       if (pe) { setError(pe.message); return false; }
       placeId = place.id as string;
@@ -180,17 +221,38 @@ export default function TripDetail() {
   // Le numéro d'une activité est le même sur la liste et sur la carte.
   const dayPoints: MapPoint[] = dayActs
     .map((a, i) => ({ a, n: i + 1 }))
-    .filter(({ a }) => a.places?.lat != null && a.places?.lng != null)
-    .map(({ a, n }) => ({ key: a.id, lat: a.places!.lat as number, lng: a.places!.lng as number, label: `${a.title} — ${a.places!.name}`, n }));
+    .filter(({ a }) => !!actCoords[a.id])
+    .map(({ a, n }) => ({ key: a.id, lat: actCoords[a.id]!.lat, lng: actCoords[a.id]!.lng, label: `${a.title} — ${placeText(a)?.name ?? ''}`, n }));
   const stopPoints: MapPoint[] = stops
-    .filter((s) => s.lat != null && s.lng != null)
-    .map((s, i) => ({ key: s.id, lat: s.lat as number, lng: s.lng as number, label: s.label, n: i + 1 }));
+    .filter((s) => !!stopCoords[s.id])
+    .map((s, i) => ({ key: s.id, lat: stopCoords[s.id].lat, lng: stopCoords[s.id].lng, label: s.label, n: i + 1 }));
   // Trajets du road trip : un segment par paire d'étapes, avec le moyen de transport choisi.
   const legs: Leg[] = stops.slice(0, -1).flatMap((s, i) => {
-    const next = stops[i + 1];
-    if (s.lat == null || s.lng == null || next.lat == null || next.lng == null) return [];
-    return [{ lat1: s.lat, lng1: s.lng, lat2: next.lat, lng2: next.lng, mode: s.transport_to_next ?? null }];
+    const a = stopCoords[s.id]; const b = stopCoords[stops[i + 1].id];
+    if (!a || !b) return [];
+    return [{ lat1: a.lat, lng1: a.lng, lat2: b.lat, lng2: b.lng, mode: s.transport_to_next ?? null }];
   });
+
+  // Positions des lieux du jour affiché, demandées à Mapbox au moment de l'affichage.
+  const dayKey = dayActs.map((a) => `${a.id}:${a.place_id ?? ''}:${a.place_hint ?? ''}`).join(',');
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const stop = stopOfDay(currentDay?.id);
+      const near = stop ? stopCoords[stop.id] ?? (await stopPoint(stop)) : null;
+      for (const a of dayActs) {
+        if (a.id in actCoords) continue;
+        const t = placeText(a);
+        if (!t) continue;
+        let p: { lat: number; lng: number } | null = await livePlace({ name: t.name, address: t.address }, { near, countryCode: stop?.country_code, city: stop?.label });
+        if (!p && t.typed) p = await liveCity(stop ? `${t.address ?? t.name}, ${stop.label}` : t.address ?? t.name, stop?.country_code, near);
+        if (!alive) return;
+        setActCoords((m) => ({ ...m, [a.id]: p ? { lat: p.lat, lng: p.lng } : null }));
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayKey, stopCoords]);
 
   // Réordonner : on échange la place (moment de la journée et rang) avec la voisine.
   async function moveActivity(a: Activity, dir: -1 | 1) {
@@ -207,11 +269,13 @@ export default function TripDetail() {
       x.id === a.id ? { ...x, slot: n.slot, position: n.position } : x.id === n.id ? { ...x, slot: a.slot, position: a.position } : x));
   }
 
-  function openInMaps(lat: number, lng: number, name: string) {
-    const url = Platform.OS === 'ios'
-      ? `http://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(name)}`
-      : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-    Linking.openURL(url);
+  // Ouvre l'appli de cartes sur le nom et l'adresse du lieu (recherche texte).
+  function openInMaps(a: Activity, apple: boolean) {
+    const t = placeText(a);
+    if (!t) return;
+    const city = stopOfDay(a.day_id)?.label;
+    const text = [t.name, t.address ?? city].filter(Boolean).join(', ');
+    Linking.openURL(mapsSearchUrl(text, apple));
   }
 
   // Ajoute plus tard une adresse à une activité sans lieu : elle apparaît alors sur la carte.
@@ -260,15 +324,17 @@ export default function TripDetail() {
     const text = addrText.trim();
     if (!text) { setError('Saisissez une adresse ou un lieu.'); return; }
     setError(null);
-    const geo = await geocode(text);
+    const stop = stopOfDay(a.day_id);
+    const geo = await locateText(text, stop);
     if (!geo) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${text} »).`); return; }
     const { data: place, error: pe } = await supabase.from('places').insert({
-      provider: 'user', name: text, lat: geo.lat, lng: geo.lng, created_by: me,
+      provider: 'user', name: text, country_code: stop?.country_code ?? null, created_by: me,
     }).select('id').single();
     if (pe) { setError(pe.message); return; }
     const { error: ue } = await supabase.from('activities').update({ place_id: place.id }).eq('id', a.id);
     if (ue) { setError(ue.message); return; }
-    setActivities((list) => list.map((x) => (x.id === a.id ? { ...x, places: { name: text, lat: geo.lat, lng: geo.lng } } : x)));
+    setActivities((list) => list.map((x) => (x.id === a.id ? { ...x, place_id: place.id as string, places: { name: text, lat: null, lng: null } } : x)));
+    setActCoords((m) => ({ ...m, [a.id]: { lat: geo.lat, lng: geo.lng } }));
     setAddrFor(null); setAddrText('');
   }
 
@@ -297,18 +363,21 @@ export default function TripDetail() {
       todo = todo.map((x) => ({ ...x, place_hint: hints.get(x.id) ?? x.place_hint })).filter((x) => x.place_hint !== '-');
     }
     // 2. Mapbox localise chaque lieu autour de l'étape du jour.
+    // On enregistre le nom et l'adresse en texte (ceux de l'IA) ; la position, elle, n'est jamais stockée.
     const stopList = (trip.trip_stops ?? []).slice().sort((a, b) => a.position - b.position);
     let found = 0;
     for (const a of todo) {
       const day = dayList.find((d) => d.id === a.day_id);
       const stop = stopList.find((s) => s.id === day?.stop_id) ?? stopList[0];
-      const near = stop?.lat != null && stop?.lng != null ? { lat: stop.lat, lng: stop.lng } : null;
+      const near = await stopPoint(stop);
       const [hintName, hintAddress] = (a.place_hint ?? '').split(' | ');
-      const p = await findPlace({ name: hintName?.trim() || a.title, address: hintAddress ?? null },
+      const name = hintName?.trim() || a.title;
+      const p = await livePlace({ name, address: hintAddress?.trim() || null },
         { near, countryCode: stop?.country_code, city: stop?.label });
       if (!p) continue;
+      setActCoords((m) => ({ ...m, [a.id]: { lat: p.lat, lng: p.lng } }));
       const { data: place, error: pe } = await supabase.from('places').insert({
-        provider: 'user', name: p.name || a.title, address: p.address, lat: p.lat, lng: p.lng,
+        provider: 'user', name, address: hintAddress?.trim() || null,
         country_code: stop?.country_code ?? null, created_by: me,
       }).select('id').single();
       if (pe || !place) continue;
@@ -519,10 +588,14 @@ export default function TripDetail() {
                 ) : x.origin === 'friend' && x.notes ? (
                   <Text style={[type.small, { marginTop: 2 }]}>{x.notes}</Text>
                 ) : null}
-                {x.places?.lat != null && x.places?.lng != null ? (
-                  <View style={{ flexDirection: 'row', gap: space.sm, marginTop: 4 }}>
-                    <Button label="Google Maps" variant="ghost" small onPress={() => openInMaps(x.places!.lat as number, x.places!.lng as number, x.places!.name)} />
-                    <Button label="Apple Maps" variant="ghost" small onPress={() => openInMaps(x.places!.lat as number, x.places!.lng as number, x.places!.name)} />
+                {x.places ? (
+                  <View style={{ marginTop: 4 }}>
+                    {x.places.address ? <Text style={type.small}>{x.places.address}</Text> : null}
+                    {actCoords[x.id] === null ? <Text style={type.small}>Position introuvable sur la carte pour le moment.</Text> : null}
+                    <View style={{ flexDirection: 'row', gap: space.sm }}>
+                      <Button label="Google Maps" variant="ghost" small onPress={() => openInMaps(x, false)} />
+                      <Button label="Apple Maps" variant="ghost" small onPress={() => openInMaps(x, true)} />
+                    </View>
                   </View>
                 ) : isOwner ? (
                   <View style={{ marginTop: 4 }}>
