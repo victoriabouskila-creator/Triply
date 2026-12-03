@@ -329,7 +329,7 @@ export default function Create() {
     setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd(''); setKind(null);
     setDateMode('fixed'); setFlexDays(''); setFlexPeriod('');
     setAnswers(EMPTY_ANSWERS); setWizard('general');
-    router.push(`/trip/${trip.id}`);
+    router.push(kind === 'future' ? `/trip/${trip.id}?nouveau=1` : `/trip/${trip.id}`);
   }
 
   // Accepte « Ville, Pays » dans un seul champ : le pays est reconnu dans la liste des pays.

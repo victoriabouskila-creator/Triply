@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
 import { Scene, Shade } from '@/components/Scene';
@@ -9,7 +9,7 @@ import { ideasFor } from '@/lib/ideas';
 import { Avatar, Button, Card, Certified, Chip, EmptyState, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatDateRange, t } from '@/lib/i18n';
-import { geocode } from '@/lib/mapbox';
+import { findPlace, geocode } from '@/lib/mapbox';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, space, type } from '@/lib/theme';
@@ -46,7 +46,7 @@ const SLOTS: { value: Slot; label: string }[] = [
 ];
 
 export default function TripDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, nouveau } = useLocalSearchParams<{ id: string; nouveau?: string }>();
   const { session } = useAuth();
   const router = useRouter();
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -280,6 +280,38 @@ export default function TripDetail() {
   }
 
   // Programme proposé par l'IA (serveur) : suggestions à vérifier, jamais présentées comme certaines.
+  // Cherche l'adresse des activités qui n'en ont pas, autour de l'étape du jour (Mapbox).
+  // Les lieux trouvés restent « à vérifier » ; ceux qu'on ne trouve pas gardent le bouton d'ajout manuel.
+  const [locating, setLocating] = useState(false);
+  const [locateMsg, setLocateMsg] = useState<string | null>(null);
+  async function locateAll(list: Activity[] = activities, dayList: Day[] = days) {
+    if (!me || locating || !trip) return;
+    const todo = list.filter((x) => !x.place_id);
+    if (!todo.length) return;
+    setLocating(true); setLocateMsg(null);
+    const stopList = (trip.trip_stops ?? []).slice().sort((a, b) => a.position - b.position);
+    let found = 0;
+    for (const a of todo) {
+      const day = dayList.find((d) => d.id === a.day_id);
+      const stop = stopList.find((s) => s.id === day?.stop_id) ?? stopList[0];
+      const near = stop?.lat != null && stop?.lng != null ? { lat: stop.lat, lng: stop.lng } : null;
+      const p = await findPlace(a.title, { near, countryCode: stop?.country_code, city: stop?.label });
+      if (!p) continue;
+      const { data: place, error: pe } = await supabase.from('places').insert({
+        provider: 'user', name: p.name || a.title, address: p.address, lat: p.lat, lng: p.lng,
+        country_code: stop?.country_code ?? null, created_by: me,
+      }).select('id').single();
+      if (pe || !place) continue;
+      const { error: ue } = await supabase.from('activities').update({ place_id: place.id }).eq('id', a.id);
+      if (!ue) found++;
+    }
+    setLocating(false);
+    setLocateMsg(found
+      ? `${found} adresse${found > 1 ? 's' : ''} trouvée${found > 1 ? 's' : ''} sur ${todo.length} — à vérifier avant de partir.`
+      : 'Aucune adresse trouvée automatiquement : ajoutez-les à la main pour les activités concernées.');
+    await load();
+  }
+
   async function generateProgram() {
     if (generating) return;
     setGenerating(true); setError(null);
@@ -292,6 +324,28 @@ export default function TripDetail() {
     }
     if (data?.error) { setError(data.error); return; }
     await load();
+    setAutoLocate(true);
+  }
+  // Après un programme IA : recherche des adresses une fois les activités rechargées.
+  const [autoLocate, setAutoLocate] = useState(false);
+  // Voyage tout juste créé avec un programme IA : on cherche les adresses une fois, automatiquement.
+  const [newHandled, setNewHandled] = useState(false);
+  useEffect(() => {
+    if (!nouveau || newHandled || !activities.length) return;
+    setNewHandled(true);
+    if (activities.some((x) => !x.place_id)) setAutoLocate(true);
+  }, [nouveau, newHandled, activities]);
+  useEffect(() => {
+    if (!autoLocate || !activities.length) return;
+    setAutoLocate(false);
+    locateAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoLocate, activities]);
+
+  // « OK pour ce voyage » : le voyage est validé (plus un brouillon) et on revient à Mes voyages.
+  async function finish() {
+    if (trip?.status === 'draft') await supabase.from('trips').update({ status: 'planned' }).eq('id', id);
+    router.replace('/trips');
   }
 
   async function remove() {
@@ -429,6 +483,12 @@ export default function TripDetail() {
             <Text style={type.small}>Propositions à vérifier : horaires, disponibilités et prix ne sont pas garantis.</Text>
           </View>
         ) : null}
+        {isOwner && activities.some((x) => !x.place_id) ? (
+          <Button label={locating ? 'Recherche des adresses…' : `Trouver les adresses (${activities.filter((x) => !x.place_id).length})`}
+            icon="location-outline" variant="secondary" small loading={locating} onPress={() => locateAll()} style={{ marginTop: space.sm }}
+            accessibilityHint="Cherche sur la carte l’adresse des activités qui n’en ont pas" />
+        ) : null}
+        {locateMsg ? <Text style={[type.small, { marginTop: space.xs }]}>{locateMsg}</Text> : null}
         {error ? <ErrorText>{error}</ErrorText> : null}
         {recMsg ? <Text style={[type.small, { marginTop: space.sm }]}>{recMsg}</Text> : null}
         {currentDay ? (
@@ -554,6 +614,8 @@ export default function TripDetail() {
           <Button label="Modifier avec l’assistant" variant="secondary" onPress={() => router.push({ pathname: '/trip/chat', params: { id } })} />
           <VisibilityPicker value={trip.visibility} onChange={setVisibility} />
           <ErrorText>{error}</ErrorText>
+          <Button label="OK pour ce voyage ✓" onPress={finish} style={{ marginTop: space.md }}
+            accessibilityHint="Enregistre le voyage et revient à Mes voyages. Vous pourrez encore le modifier." />
           <Button label="Supprimer le voyage" variant="danger" onPress={remove} />
         </>
       ) : (
