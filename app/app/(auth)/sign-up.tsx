@@ -4,7 +4,6 @@ import { Text, View } from 'react-native';
 import { Check, Steps } from '@/components/Form';
 import { EmailCodeVerify } from '@/components/EmailCodeVerify';
 import { BackHeader } from '@/components/Header';
-import { Scene } from '@/components/Scene';
 import { Button, Chip, ErrorText, Field, Screen } from '@/components/ui';
 import { onboarding } from '@/lib/auth';
 import { siteUrl } from '@/lib/links';
@@ -90,7 +89,6 @@ export default function SignUp() {
   const unameState = !username ? null : !USERNAME_RE.test(uname) ? 'invalid' : available === null ? 'checking' : available ? 'ok' : 'taken';
   return (
     <Screen header={<><BackHeader fallback="/welcome" subtitle="Étape 1 sur 2" /><Steps current={1} total={2} /></>} bottomPad={40}>
-      <Scene scene="greece" height={0} radius={24} style={{ marginBottom: space.lg }} />
       <Text accessibilityRole="header" style={type.title}>Créer un compte</Text>
       <Text style={[type.body, { color: colors.muted, marginBottom: space.lg }]}>Moins d’une minute.</Text>
       <Field label="Prénom et nom" value={displayName} onChangeText={setDisplayName} autoComplete="name" maxLength={60} />
