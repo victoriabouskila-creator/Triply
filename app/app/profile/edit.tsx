@@ -33,9 +33,9 @@ export default function EditProfile() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (!profile) return null;
-
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
+
+  if (!profile) return null;
 
   async function choose(source: PickSource) {
     setError(null);
@@ -100,36 +100,28 @@ export default function EditProfile() {
     <AvatarCropper
       photo={picked}
       onCancel={() => setPicked(null)}
+      confirmLabel="Enregistrer"
       onConfirm={async (crop) => {
+        // Un seul geste : cadrer puis « Enregistrer » — la photo est recadrée, envoyée et affichée partout.
         if (!picked) return;
-        try { setPreview(await cropToSquare(picked, crop)); }
-        catch (e) { setError(e instanceof Error ? e.message : 'Impossible de préparer la photo.'); }
-        finally { setPicked(null); }
+        try {
+          const c = await cropToSquare(picked, crop);
+          await uploadAvatar(profile!.id, c.base64, profile!.avatar_path);
+          await refreshProfile();
+        } catch (e) {
+          setError(e instanceof Error ? e.message : 'Impossible d’enregistrer la photo.');
+        } finally { setPicked(null); }
       }}
     />
     <Screen header={<BackHeader title="Modifier le profil" fallback="/profile" />}>
       <Card>
         <Text style={[type.label, { marginBottom: space.md }]}>Photo de profil</Text>
         <View style={{ alignItems: 'center', marginBottom: space.md }}>
-          {preview ? (
-            <Image source={{ uri: preview.uri }} style={{ width: 120, height: 120, borderRadius: 60 }} accessibilityLabel="Aperçu de la nouvelle photo" />
-          ) : (
-            <Avatar path={profile.avatar_path} name={profile.display_name} size={120} />
-          )}
+          <Avatar path={profile.avatar_path} name={profile.display_name} size={120} />
         </View>
-        {preview ? (
-          <>
-            <Text style={[type.small, { textAlign: 'center' }]}>Aperçu de la nouvelle photo</Text>
-            <Button label="Enregistrer la photo" onPress={savePhoto} loading={busy === 'photo'} />
-            <Button label="Annuler" variant="ghost" onPress={() => setPreview(null)} />
-          </>
-        ) : (
-          <>
-            <Button label="Choisir dans la galerie ou les fichiers" variant="secondary" onPress={() => choose('library')} />
-            {Platform.OS !== 'web' ? <Button label="Prendre une photo" variant="secondary" onPress={() => choose('camera')} /> : null}
-            {profile.avatar_path ? <Button label="Supprimer la photo" variant="ghost" onPress={deletePhoto} loading={busy === 'photo'} /> : null}
-          </>
-        )}
+        <Button label="Choisir dans la galerie ou les fichiers" variant="secondary" onPress={() => choose('library')} />
+        {Platform.OS !== 'web' ? <Button label="Prendre une photo" variant="secondary" onPress={() => choose('camera')} /> : null}
+        {profile.avatar_path ? <Button label="Supprimer la photo" variant="ghost" onPress={deletePhoto} loading={busy === 'photo'} /> : null}
       </Card>
 
       <Field label="Nom affiché" value={displayName} onChangeText={setDisplayName} maxLength={60} />
