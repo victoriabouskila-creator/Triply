@@ -34,7 +34,7 @@ function answersPayload(a: TripAnswers) {
     travelers: {
       type: a.travelerType, type_other: a.travelerType === 'other' ? a.travelerTypeOther.trim() || null : null,
       count: Math.max(1, Number(a.count) || 1),
-      child_ages: a.childAges.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n >= 0 && n < 18),
+      child_ages: a.childAges.split(',').map((x) => x.trim()).filter((x) => x !== '').map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 18),
       needs: a.needs.trim() || null,
     },
     budget: {

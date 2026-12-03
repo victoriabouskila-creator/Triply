@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { Card, Chip, Field } from '@/components/ui';
+import { Button, Card, Chip, Field } from '@/components/ui';
 import { listMyBoards } from '@/lib/boards';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -34,7 +34,7 @@ export interface TripAnswers {
 export interface ChosenPlace { name: string; category: string; source: string }
 
 export const EMPTY_ANSWERS: TripAnswers = {
-  travelerType: null, travelerTypeOther: '', count: '1', childAges: '', needs: '',
+  travelerType: null, travelerTypeOther: '', count: '', childAges: '', needs: '',
   budgetAmount: '', budgetPer: null, budgetFlexible: null, included: [],
   interests: [], interestsOther: '', pace: null,
   trending: null, trendingOther: '', mustDo: '', avoid: '',
@@ -139,20 +139,24 @@ export function TripQuestionnaire({ value, onChange, section = 'all' }: { value:
         <Group label="Qui voyage ?">
           {TRAVELERS.map((o) => (
             <Chip key={o.value} label={o.label} selected={value.travelerType === o.value}
-              onPress={() => set({ travelerType: o.value })} />
+              onPress={() => set({
+                travelerType: o.value,
+                // Seul·e = 1, en couple = 2 ; sinon on laisse saisir le nombre.
+                count: o.value === 'solo' ? '1' : o.value === 'couple' ? '2' : (value.travelerType === 'solo' || value.travelerType === 'couple' ? '' : value.count),
+                childAges: o.value === 'family' ? value.childAges : '',
+              })} />
           ))}
         </Group>
         {value.travelerType === 'other' ? (
           <Field label="Précisez" value={value.travelerTypeOther} onChangeText={(v) => set({ travelerTypeOther: v })} />
         ) : null}
-        <View style={{ flexDirection: 'row', gap: space.md }}>
-          <View style={{ flex: 1 }}>
-            <Field label="Nombre de voyageurs" value={value.count} onChangeText={(v) => set({ count: v.replace(/\D/g, '') })} keyboardType="number-pad" />
-          </View>
-        </View>
-        {isFamily ? (
-          <Field label="Âges des enfants (facultatif)" hint="Ex. 4, 9" value={value.childAges} onChangeText={(v) => set({ childAges: v })} />
+        {value.travelerType === 'solo' || value.travelerType === 'couple' ? (
+          <Text style={[type.small, { marginBottom: space.md }]}>{value.travelerType === 'solo' ? '1 voyageur' : '2 voyageurs'}</Text>
+        ) : value.travelerType ? (
+          <Field label="Nombre de voyageurs" value={value.count} placeholder={isFamily ? 'Ex. : 4 (adultes et enfants)' : 'Ex. : 4'} maxLength={2}
+            onChangeText={(v) => set({ count: v.replace(/\D/g, '') })} keyboardType="number-pad" />
         ) : null}
+        {isFamily ? <ChildAges value={value.childAges} onChange={(v) => set({ childAges: v })} /> : null}
         <Field label="Besoins particuliers (facultatif)" hint="Accessibilité, régime, rythme de sommeil…" value={value.needs} onChangeText={(v) => set({ needs: v })} />
       </Card>)}
 
@@ -215,5 +219,27 @@ export function TripQuestionnaire({ value, onChange, section = 'all' }: { value:
         <FriendInspiration value={value} onChange={onChange} />
       </Card>)}
     </>
+  );
+}
+
+// Âge des enfants : une ligne par enfant. Gardé sous la forme « 4,9 » (une virgule entre les âges).
+function ChildAges({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const ages = value === '' ? [] : value.split(',').map((x) => x.trim());
+  const save = (list: string[]) => onChange(list.length ? (list.join(',') || ' ') : '');
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <Text style={[type.label, { marginBottom: space.xs }]}>Âge des enfants (facultatif)</Text>
+      {ages.map((a, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <View style={{ flex: 1 }}>
+            <Field label={`Enfant ${i + 1}`} value={a} placeholder="Âge en années (0 pour un bébé)" maxLength={2} keyboardType="number-pad"
+              onChangeText={(v) => save(ages.map((x, j) => (j === i ? v.replace(/\D/g, '') : x)))} />
+          </View>
+          <Button label="Retirer" variant="ghost" small onPress={() => save(ages.filter((_, j) => j !== i))} />
+        </View>
+      ))}
+      <Button label={ages.length ? 'Ajouter un autre enfant' : 'Ajouter un enfant'} icon="add" variant="secondary" small
+        style={{ alignSelf: 'flex-start' }} onPress={() => save([...ages, ''])} />
+    </View>
   );
 }
