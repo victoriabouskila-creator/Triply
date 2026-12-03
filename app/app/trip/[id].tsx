@@ -10,6 +10,7 @@ import { Avatar, Button, Card, Certified, Chip, EmptyState, ErrorText, Field, Sc
 import { useAuth } from '@/lib/auth';
 import { formatDateRange, t } from '@/lib/i18n';
 import { liveCity, livePlace, mapsSearchUrl } from '@/lib/livecoords';
+import { generateProgram as runProgram } from '@/lib/itinerary';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, space, type } from '@/lib/theme';
@@ -392,29 +393,35 @@ export default function TripDetail() {
     await load();
   }
 
+  // Programme IA par morceaux de 3 journées : chaque morceau s'affiche dès qu'il est prêt.
+  const [genMsg, setGenMsg] = useState<string | null>(null);
   async function generateProgram() {
     if (generating) return;
     setGenerating(true); setError(null);
-    const { data, error: fnError } = await supabase.functions.invoke('generate-itinerary', { body: { trip_id: id } });
-    setGenerating(false);
-    if (fnError) {
-      let msg = 'Le programme n’a pas pu être généré. Réessaie plus tard.';
-      try { const body = await (fnError as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.(); if (body?.error) msg = body.error; } catch { /* message par défaut */ }
-      setError(msg); return;
-    }
-    if (data?.error) { setError(data.error); return; }
+    setGenMsg('Préparation des premières journées…');
+    const r = await runProgram(id, async ({ done, remaining }) => {
+      await load();
+      setGenMsg(remaining > 0
+        ? `Jours ${done[0]} à ${done[done.length - 1]} prêts. Encore ${remaining} jour${remaining > 1 ? 's' : ''} à préparer…`
+        : null);
+    });
+    setGenerating(false); setGenMsg(null);
+    if (r.error) setError(r.inserted ? `${r.error} Les journées déjà prêtes sont gardées : relancez pour compléter.` : r.error);
     await load();
-    setAutoLocate(true);
+    if (r.inserted) setAutoLocate(true);
   }
   // Après un programme IA : recherche des adresses une fois les activités rechargées.
   const [autoLocate, setAutoLocate] = useState(false);
   // Voyage tout juste créé avec un programme IA : on cherche les adresses une fois, automatiquement.
   const [newHandled, setNewHandled] = useState(false);
   useEffect(() => {
-    if (!nouveau || newHandled || !activities.length) return;
+    if (!nouveau || newHandled || state !== 'ok' || !isOwner) return;
     setNewHandled(true);
-    if (activities.some((x) => !x.place_id && x.place_hint !== '-')) setAutoLocate(true);
-  }, [nouveau, newHandled, activities]);
+    // Voyage tout juste créé : le programme IA démarre ici, journée après journée.
+    if (!activities.length && days.length) generateProgram();
+    else if (activities.some((x) => !x.place_id && x.place_hint !== '-')) setAutoLocate(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nouveau, newHandled, state, isOwner, activities, days]);
   useEffect(() => {
     if (!autoLocate || !activities.length) return;
     setAutoLocate(false);
@@ -557,9 +564,12 @@ export default function TripDetail() {
 
       <Card>
         <Text style={type.label}>{currentDay ? `Jour ${currentDay.day_index}${stops.find((s) => s.id === currentDay.stop_id) ? ` — ${stops.find((s) => s.id === currentDay.stop_id)!.label}` : ''}` : 'Programme'}</Text>
-        {isOwner && days.length > 0 && activities.length === 0 ? (
+        {isOwner && (generating || days.some((d) => !activities.some((a) => a.day_id === d.id))) ? (
           <View style={{ gap: space.sm, marginTop: space.sm, marginBottom: space.md }}>
-            <Button label={generating ? 'Génération en cours…' : 'Proposer un programme avec l’IA'} onPress={generateProgram} />
+            <Button
+              label={generating ? 'Programme en préparation…' : activities.length ? `Compléter le programme (${days.filter((d) => !activities.some((a) => a.day_id === d.id)).length} jour(s) vide(s))` : 'Proposer un programme avec l’IA'}
+              loading={generating} onPress={generateProgram} variant={activities.length ? 'secondary' : 'primary'} />
+            {genMsg ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: colors.ink }]}>{genMsg}</Text> : null}
             <Text style={type.small}>Propositions à vérifier : horaires, disponibilités et prix ne sont pas garantis.</Text>
           </View>
         ) : null}
