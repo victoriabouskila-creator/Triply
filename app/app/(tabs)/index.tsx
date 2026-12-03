@@ -5,6 +5,8 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { ReviewPrompt } from '@/components/ReviewPrompt';
+import { StoriesBar } from '@/components/StoriesBar';
+import { cleanupMyExpiredStories, listStoryGroups, type StoryGroup } from '@/lib/stories';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
 import { Button, Chip, EmptyState, IconButton, styles } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -22,7 +24,7 @@ type FeedItem = { kind: 'trip'; at: string; trip: Trip } | { kind: 'post'; at: s
 // Accueil : les récits et les carnets de voyage des amis, des abonnements et des créateurs.
 // Uniquement des données réelles, filtrées par la base selon les droits de chacun.
 export default function Home() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const me = session?.user.id;
   const router = useRouter();
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -32,6 +34,7 @@ export default function Home() {
   const [pending, setPending] = useState(0);
   const [unread, setUnread] = useState(0);
   const [toReview, setToReview] = useState<Trip[]>([]);
+  const [stories, setStories] = useState<StoryGroup[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -44,6 +47,8 @@ export default function Home() {
       listFeedPosts(me).catch(() => null),
       unreadCount().catch(() => 0),
     ]);
+    listStoryGroups(me).then(setStories).catch(() => null);
+    cleanupMyExpiredStories(me).catch(() => null);
     // Mes voyages terminés, pas encore notés.
     supabase.from('trips').select('id, title, status, kind, start_date, end_date, reviewed_at').eq('owner_id', me).is('reviewed_at', null).neq('status', 'draft')
       .then(({ data }) => setToReview(((data ?? []) as unknown as Trip[]).filter(needsReview)));
@@ -112,6 +117,7 @@ export default function Home() {
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 120 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
+        {me ? <StoriesBar groups={stories} me={me} myName={profile?.display_name ?? 'Moi'} myAvatar={profile?.avatar_path ?? null} /> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.sm, paddingHorizontal: 4 }}>
           <Chip label="Tout" selected={filter === 'all'} onPress={() => setFilter('all')} />
           <Chip label="Mes amis" selected={filter === 'friends'} onPress={() => setFilter('friends')} />

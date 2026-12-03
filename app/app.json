@@ -27,8 +27,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Triply accède à vos photos pour changer votre photo de profil et illustrer vos voyages.",
-          "cameraPermission": "Triply utilise l’appareil photo pour prendre votre photo de profil."
+          "photosPermission": "Triply accède à vos photos et vidéos pour votre photo de profil, vos récits et vos stories.",
+          "cameraPermission": "Triply utilise l’appareil photo pour votre photo de profil et pour filmer vos stories.",
+          "microphonePermission": "Triply utilise le micro pour enregistrer le son de vos vidéos de stories."
         }
       ]
     ],
