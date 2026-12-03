@@ -19,7 +19,8 @@ interface ChatMessage {
 type Op =
   | { op: 'update_activity'; id: string; fields: Record<string, unknown> }
   | { op: 'delete_activity'; id: string }
-  | { op: 'add_activity'; day_index: number; slot: string; title: string };
+  | { op: 'add_activity'; day_index: number; slot: string; title: string }
+  | { op: 'add_friend'; day_index: number; slot: string; title: string; ami: string };
 
 interface Version { id: string; reason: string | null; created_at: string }
 
@@ -28,6 +29,7 @@ const SUGGESTIONS = ['Ajoute plus de shopping', 'Réduis le budget', 'Cette jour
 
 // Décrit une opération en français, pour que le propriétaire sache exactement ce qui changera.
 function describeOp(o: Op): string {
+  if (o.op === 'add_friend') return `Ajouter « ${o.title} », recommandé par ${o.ami}, au jour ${o.day_index} (${SLOT_LABEL[o.slot] ?? o.slot})`;
   if (o.op === 'add_activity') return `Ajouter « ${o.title} » au jour ${o.day_index} (${SLOT_LABEL[o.slot] ?? o.slot})`;
   if (o.op === 'delete_activity') return 'Supprimer une activité';
   const t = typeof o.fields.title === 'string' ? ` : nouveau nom « ${o.fields.title} »` : '';
@@ -138,7 +140,7 @@ export default function TripChat() {
 
       {messages.length === 0 ? (
         <View style={{ marginTop: space.md }}>
-          <EmptyState icon="chatbubbles-outline" title="Demandez un changement" text="Par exemple : « Change le restaurant du deuxième jour »." />
+          <EmptyState icon="chatbubbles-outline" title="Demandez un changement" text="Par exemple : « Change le restaurant du deuxième jour » ou « Ajoute le brunch recommandé par Sarah »." />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: space.sm }}>
             {SUGGESTIONS.map((s) => <Chip key={s} label={s} onPress={() => send(s)} />)}
           </View>
