@@ -33,8 +33,8 @@ export default function SignIn() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <Scene scene="lisbon" height={210} fit="contain">
-        <View style={{ position: 'absolute', top: 40, left: 4 }}><BackHeader fallback="/welcome" /></View>
+      <Scene scene="greece" height={210} fit="contain">
+        <View style={{ position: 'absolute', top: 40, left: 12, backgroundColor: 'rgba(255,255,255,.92)', borderRadius: 999 }}><BackHeader fallback="/welcome" /></View>
       </Scene>
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -26, padding: 20, paddingTop: 24 }}>
         <Text accessibilityRole="header" style={type.title}>Bon retour !</Text>

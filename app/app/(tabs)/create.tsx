@@ -465,10 +465,10 @@ export default function Create() {
       <Screen>
         <Text accessibilityRole="header" style={type.title}>Créer</Text>
         <Text style={[type.body, { color: colors.muted, marginBottom: space.lg, marginTop: 2 }]}>Un voyage à venir, ou un voyage à raconter ?</Text>
-        <PathCard scene="greece" badge="VOYAGE À VENIR" badgeColor={colors.coralInk} title="Organiser mon prochain voyage"
+        <PathCard scene="taj" badge="VOYAGE À VENIR" badgeColor={colors.coralInk} title="Organiser mon prochain voyage"
           text="Destination, dates, étapes et un court questionnaire. Vous ajoutez vos activités jour par jour."
           tags={['Questionnaire', 'Amis + favoris', 'Assistant IA']} onPress={() => { setKind('future'); setTitle(''); }} />
-        <PathCard scene="rio" badge="VOYAGE RÉALISÉ" badgeColor={colors.lagoonInk} title="Raconter un voyage réalisé"
+        <PathCard scene="venice" badge="VOYAGE RÉALISÉ" badgeColor={colors.lagoonInk} title="Raconter un voyage réalisé"
           text="Gardez la trace de vos étapes. Bientôt : racontez-le à voix haute avec vos photos, l’IA en fera un carnet."
           onPress={() => { setKind('past'); setVisibility('friends'); }} />
       </Screen>
