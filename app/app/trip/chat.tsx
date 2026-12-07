@@ -5,7 +5,7 @@ import { BackHeader } from '@/components/Header';
 import { Button, Card, Chip, EmptyState, ErrorText, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { colors, space, type } from '@/lib/theme';
+import { colors, space, type, fieldShadow, radius } from '@/lib/theme';
 
 interface ChatMessage {
   id: string;
@@ -180,7 +180,7 @@ export default function TripChat() {
           accessibilityLabel="Votre demande de modification"
           multiline
           maxLength={1000}
-          style={{ flex: 1, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, backgroundColor: colors.card, minHeight: 44 }}
+          style={{ flex: 1, borderRadius: radius.lg, ...fieldShadow, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, backgroundColor: colors.card, minHeight: 44 }}
         />
         <Button label={busy ? '…' : 'Envoyer'} small onPress={() => send()} disabled={busy || draft.trim().length < 2} />
       </View>

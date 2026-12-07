@@ -70,7 +70,7 @@ export default function UserProfile() {
         <Text style={type.small}>@{profile.username} · {profile.is_private ? 'profil privé' : 'profil public'}</Text>
         {profile.bio ? <Text style={[type.body, { textAlign: 'center', marginTop: space.sm }]}>{profile.bio}</Text> : null}
       </View>
-      <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, marginTop: space.lg, ...shadow, shadowOpacity: 0.05 }}>
+      <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, marginTop: space.lg, ...shadow }}>
         {stat(counts?.trips, 'Carnets')}{stat(counts?.friends, 'Amis')}{stat(counts?.followers, 'Abonnés')}{stat(counts?.following, 'Abonnements')}
       </View>
 

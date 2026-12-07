@@ -589,8 +589,8 @@ export default function TripDetail() {
       </Card> : null}
 
       {raconter && isOwner && !FUTURE_TRIPS && !activities.length ? (
-        <Card style={{ backgroundColor: colors.lagoonSoft, shadowOpacity: 0 }}>
-          <Text style={[type.h2, { color: colors.lagoonInk }]}>Votre voyage est créé ✨</Text>
+        <Card>
+          <Text style={type.h2}>Votre voyage est créé ✨</Text>
           <Text style={[type.body, { marginTop: 4 }]}>Ajoutez maintenant vos adresses, jour par jour : où vous avez dormi, mangé, ce que vous avez visité. Pour chacune : une note, et ce qui était bien ou moins bien.</Text>
         </Card>
       ) : null}

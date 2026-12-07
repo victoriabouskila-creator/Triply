@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { t } from '@/lib/i18n';
 import { avatarUrl } from '@/lib/photos';
-import { colors, fonts, HIT, radius, shadow, space, type, fieldShadow, fieldShadowFocus } from '@/lib/theme';
+import { colors, fonts, HIT, radius, shadow, space, type, fieldShadow, fieldShadowFocus, shadowLift } from '@/lib/theme';
 import type { Visibility } from '@/lib/types';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -46,12 +46,12 @@ export function Button({
     primary: { bg: colors.primary, fg: colors.primaryInk, border: colors.primary },
     dark: { bg: colors.ink, fg: '#FFFFFF', border: colors.ink },
     secondary: { bg: colors.chip, fg: colors.ink, border: colors.chip },
-    outline: { bg: colors.card, fg: colors.ink, border: colors.ink },
+    outline: { bg: colors.card, fg: colors.ink, border: 'transparent', lift: true },
     outlineLight: { bg: 'transparent', fg: '#FFFFFF', border: 'rgba(255,255,255,0.75)' },
-    follow: { bg: colors.card, fg: colors.lagoonDark, border: colors.lagoonDark },
-    danger: { bg: colors.card, fg: colors.danger, border: colors.danger },
+    follow: { bg: colors.card, fg: colors.lagoonDark, border: 'transparent', lift: true },
+    danger: { bg: colors.card, fg: colors.danger, border: 'transparent', lift: true },
     ghost: { bg: 'transparent', fg: colors.lagoonDark, border: 'transparent' },
-  }[variant];
+  }[variant] as { bg: string; fg: string; border: string; lift?: boolean };
   return (
     <Pressable
       accessibilityRole="button"
@@ -63,6 +63,7 @@ export function Button({
       style={({ pressed }) => [
         styles.btn,
         small && { minHeight: 38, paddingHorizontal: 14 },
+        v.lift ? fieldShadow : null,
         { backgroundColor: v.bg, borderColor: v.border, opacity: disabled ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         style,
       ]}
@@ -85,7 +86,7 @@ export function IconButton({ icon, label, onPress, color = colors.ink, badge, si
       accessibilityRole="button"
       accessibilityLabel={badge ? `${label}, ${badge} nouveau${badge > 1 ? 'x' : ''}` : label}
       onPress={onPress}
-      style={({ pressed }) => ({ width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, ...(bg ? fieldShadow : {}), opacity: pressed ? 0.6 : 1 })}
     >
       <Ionicons name={icon} size={size} color={color} />
       {badge ? (
@@ -126,12 +127,12 @@ export function Field({ label, hint, error, right, secureTextEntry, ...props }: 
   );
 }
 
-const AVATAR_BG = [colors.lagoon, colors.coral, colors.ink, colors.sun];
+const AVATAR_BG = ['#ECE6DD'];
 export function Avatar({ path, name, size = 44, ring }: { path: string | null | undefined; name: string; size?: number; ring?: string }) {
   const url = avatarUrl(path);
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
   const bg = AVATAR_BG[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_BG.length];
-  const fg = bg === colors.sun || bg === colors.lagoon ? colors.ink : '#FFFFFF';
+  const fg = colors.ink;
   const s = { width: size, height: size, borderRadius: size / 2 };
   const inner = url ? (
     <Image source={{ uri: url }} style={s} contentFit="cover" transition={150} accessibilityLabel={`Photo de ${name}`} />
@@ -175,7 +176,7 @@ export function Chip({ label, selected, onPress, tone }: { label: string; select
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={[styles.chip, selected && { backgroundColor: sel.bg }]}
+      style={[styles.chip, selected ? { backgroundColor: sel.bg } : fieldShadow]}
     >
       <Text style={{ color: selected ? sel.fg : colors.ink, fontFamily: fonts.semibold, fontSize: 14 }}>{label}</Text>
     </Pressable>
@@ -191,7 +192,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
         const on = o.value === value;
         return (
           <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
-            style={[{ flex: 1, minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: colors.card, ...shadow, shadowOpacity: 0.12, shadowRadius: 4 }]}>
+            style={[{ flex: 1, minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: colors.card, ...fieldShadow }]}>
             <Text style={{ fontFamily: on ? fonts.bold : fonts.semibold, fontSize: 14, color: on ? colors.ink : colors.muted }} numberOfLines={1}>{o.label}</Text>
           </Pressable>
         );
@@ -217,16 +218,16 @@ export function VisibilityPicker({ value, onChange }: { value: Visibility; onCha
             accessibilityLabel={`${VISIBILITY_TITLE[v]}. ${t.visibilityHint[v]}`}
             onPress={() => onChange(v)}
             style={{
-              flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 8, borderRadius: radius.md,
-              borderWidth: 2, borderColor: on ? colors.primary : colors.line, backgroundColor: on ? colors.coralSoft : colors.card,
+              flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 10, borderRadius: radius.lg,
+              backgroundColor: colors.card, ...(on ? shadowLift : fieldShadow),
             }}
           >
-            <Ionicons name={VISIBILITY_ICON[v]} size={22} color={on ? colors.primary : colors.muted} />
+            <Ionicons name={VISIBILITY_ICON[v]} size={22} color={on ? colors.ink : colors.muted} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{VISIBILITY_TITLE[v]}</Text>
               <Text style={[type.small, { marginTop: 2 }]}>{t.visibilityHint[v]}</Text>
             </View>
-            <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.primary : colors.muted} />
+            <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.ink : '#B8B2A8'} />
           </Pressable>
         );
       })}
@@ -259,9 +260,9 @@ export const styles = StyleSheet.create({
   btnText: { fontSize: 16, fontFamily: fonts.bold },
   input: { minHeight: 50, borderRadius: radius.lg, backgroundColor: colors.card, paddingHorizontal: space.md, marginTop: 6, flexDirection: 'row', alignItems: 'center', ...fieldShadow },
   empty: { alignItems: 'center', padding: space.xl, marginTop: space.lg },
-  chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.chip, justifyContent: 'center', marginRight: space.sm, marginBottom: space.sm },
+  chip: { minHeight: 38, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.card, justifyContent: 'center', marginRight: space.sm, marginBottom: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.sm },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, borderWidth: 1, borderColor: colors.line, ...shadow },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, ...shadow },
 });
 
 // Note de 1 à 5 étoiles. Sans onChange : affichage seul.

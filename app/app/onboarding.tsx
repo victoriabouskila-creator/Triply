@@ -10,12 +10,12 @@ import { Avatar, Button, ErrorText, Field, Screen } from '@/components/ui';
 import { onboarding, useAuth } from '@/lib/auth';
 import { PhotoError, cropToSquare, pickPhoto, uploadAvatar } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
-import { colors, radius, space, type } from '@/lib/theme';
+import { colors, radius, space, type, fieldShadow, shadowLift } from '@/lib/theme';
 
 function Choice({ selected, title, text, onPress }: { selected: boolean; title: string; text: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress}
-      style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, borderWidth: selected ? 2 : 1.5, borderColor: selected ? colors.primary : '#E4DACD', marginBottom: 8 }}>
+      style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, ...(selected ? shadowLift : fieldShadow), marginBottom: 8 }}>
       <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: selected ? 6 : 2, borderColor: selected ? colors.primary : '#9AA2B5', marginTop: 1 }} />
       <View style={{ flex: 1 }}>
         <Text style={type.strong}>{title}</Text>

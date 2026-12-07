@@ -11,7 +11,7 @@ import {
 } from '@/lib/messages';
 import { PhotoError, pickPhoto } from '@/lib/photos';
 import type { Person } from '@/lib/social';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space, type, fieldShadow } from '@/lib/theme';
 
 function time(iso: string) {
   return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -114,7 +114,7 @@ export default function Conversation() {
             const p = m.post_id ? posts.get(m.post_id) : null;
             return (
               <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
-                <View style={{ backgroundColor: mine ? colors.primary : colors.card, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, borderWidth: mine ? 0 : 1, borderColor: colors.line }}>
+                <View style={{ backgroundColor: mine ? colors.primary : colors.card, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, ...(mine ? {} : fieldShadow) }}>
                   {m.post_id ? (
                     <View style={{ borderLeftWidth: 3, borderLeftColor: mine ? 'rgba(255,255,255,.7)' : colors.primary, paddingLeft: 8, marginBottom: m.body ? 6 : 0 }}>
                       <Text style={{ fontFamily: fonts.semibold, fontSize: 12, color: mine ? '#FFFFFF' : colors.muted }}>
@@ -167,7 +167,7 @@ export default function Conversation() {
             <TextInput
               value={draft} onChangeText={setDraft} placeholder="Votre message…" placeholderTextColor={colors.muted}
               multiline maxLength={MAX_MESSAGE} accessibilityLabel="Votre message"
-              style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15, color: colors.ink }}
+              style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, ...fieldShadow, backgroundColor: colors.card, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15, color: colors.ink }}
             />
             <Pressable accessibilityRole="button" accessibilityLabel="Envoyer" onPress={send} disabled={!canSend}
               style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: canSend ? 1 : 0.4 }}>

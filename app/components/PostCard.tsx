@@ -6,7 +6,7 @@ import { Avatar, Button, Card } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { startDm } from '@/lib/messages';
 import { addComment, deleteComment, listComments, MAX_COMMENT, postPhotoUrl, setLike, type Comment, type Post } from '@/lib/posts';
-import { colors, space, type } from '@/lib/theme';
+import { colors, space, type, fieldShadow, radius } from '@/lib/theme';
 
 // Un récit publié : auteur, texte, photo, voyage associé, « J'aime » et commentaires.
 export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void }) {
@@ -180,7 +180,7 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
                 placeholder="Écrire un commentaire…"
                 accessibilityLabel="Votre commentaire"
                 maxLength={MAX_COMMENT}
-                style={{ flex: 1, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, backgroundColor: colors.card }}
+                style={{ flex: 1, borderRadius: radius.lg, ...fieldShadow, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, backgroundColor: colors.card }}
               />
               <Button label="Envoyer" small onPress={send} disabled={!draft.trim() || busy} />
             </View>

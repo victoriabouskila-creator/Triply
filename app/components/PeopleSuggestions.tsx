@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Avatar, Certified } from '@/components/ui';
 import { contactsAvailable, suggestedPeople, suggestionsFromContacts, type Suggestion } from '@/lib/contacts';
 import { social } from '@/lib/social';
-import { colors, fonts, radius, shadow, space, type } from '@/lib/theme';
+import { colors, fonts, radius, shadow, space, type, fieldShadow } from '@/lib/theme';
 
 // « Personnes à découvrir » : membres de vos contacts (avec votre accord) et voyageurs publics actifs.
 export function PeopleSuggestions({ me }: { me: string }) {
@@ -38,7 +38,7 @@ export function PeopleSuggestions({ me }: { me: string }) {
   if (!people.length && !contactsAvailable) return null;
 
   return (
-    <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, paddingVertical: space.lg, marginBottom: space.lg, borderWidth: 1, borderColor: colors.line, ...shadow }}>
+    <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, paddingVertical: space.lg, marginBottom: space.lg, ...shadow }}>
       <View style={{ paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={type.h2}>Personnes à découvrir</Text>
         <Pressable accessibilityRole="link" onPress={() => router.push('/friends')} hitSlop={8}>
@@ -48,9 +48,9 @@ export function PeopleSuggestions({ me }: { me: string }) {
 
       {contactsAvailable && contactsState !== 'done' ? (
         <Pressable accessibilityRole="button" onPress={scanContacts} disabled={contactsState === 'busy'}
-          style={{ marginHorizontal: space.lg, marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.lagoonSoft }}>
-          <Ionicons name="call-outline" size={20} color={colors.lagoonInk} />
-          <Text style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: colors.lagoonInk }}>
+          style={{ marginHorizontal: space.lg, marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.card, ...fieldShadow }}>
+          <Ionicons name="call-outline" size={20} color={colors.ink} />
+          <Text style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: colors.ink }}>
             {contactsState === 'busy' ? 'Recherche dans vos contacts…'
               : contactsState === 'denied' ? 'Accès aux contacts refusé : vous pouvez l’autoriser dans les Réglages.'
               : contactsState === 'none' ? 'Aucun de vos contacts n’est encore sur Triply.'
@@ -59,9 +59,9 @@ export function PeopleSuggestions({ me }: { me: string }) {
         </Pressable>
       ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.md }}>
         {people.map((p) => (
-          <View key={p.id} style={{ width: 140, alignItems: 'center', padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg }}>
+          <View key={p.id} style={{ width: 140, alignItems: 'center', padding: space.md, borderRadius: radius.lg, backgroundColor: colors.card, ...fieldShadow }}>
             <Pressable accessibilityRole="link" accessibilityLabel={`Profil de ${p.display_name}`} onPress={() => router.push(`/user/${p.id}`)} style={{ alignItems: 'center' }}>
               <Avatar path={p.avatar_path} name={p.display_name} size={56} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space.sm }}>

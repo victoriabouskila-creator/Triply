@@ -11,7 +11,7 @@ import {
 import { useAuth } from '@/lib/auth';
 import { liveCity, livePlace } from '@/lib/livecoords';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, HIT, radius, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, radius, space, type, fieldShadow, shadowLift } from '@/lib/theme';
 
 // Ajouter ou modifier une adresse d'un voyage raconté : le lieu (trouvé sur Google), sa note,
 // « je recommande / bof / à éviter », ce qui était bien et moins bien, le prix et un lien.
@@ -222,7 +222,7 @@ export default function AddressEditor() {
           {VERDICTS.map((v) => (
             <Pressable key={v.value} accessibilityRole="radio" accessibilityState={{ selected: verdict === v.value }} onPress={() => setVerdict(verdict === v.value ? null : v.value)}
               style={{ minHeight: HIT, paddingHorizontal: 14, borderRadius: radius.md, justifyContent: 'center',
-                backgroundColor: verdict === v.value ? v.bg : colors.chip, borderWidth: 2, borderColor: verdict === v.value ? v.color : 'transparent' }}>
+                backgroundColor: verdict === v.value ? v.bg : colors.card, ...(verdict === v.value ? shadowLift : fieldShadow) }}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: verdict === v.value ? v.color : colors.ink }}>{v.emoji} {v.label}</Text>
             </Pressable>
           ))}

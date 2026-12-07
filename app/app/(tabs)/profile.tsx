@@ -93,11 +93,11 @@ export default function MyProfile() {
       </View>
       {profile.bio ? <Text style={[type.body, { marginTop: space.md }]}>{profile.bio}</Text> : null}
 
-      <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, marginTop: space.md, ...shadow, shadowOpacity: 0.05 }}>
+      <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, marginTop: space.md, ...shadow }}>
         {stat(counts?.trips, 'Carnets')}
       </View>
       <Pressable accessibilityRole="link" accessibilityLabel="Voir mes amis, abonnés et abonnements" onPress={() => router.push('/friends')}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: space.md, marginTop: space.sm, ...shadow, shadowOpacity: 0.05 }}>
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: space.md, marginTop: space.sm, ...shadow }}>
         {stat(counts?.friends, 'Amis')}{stat(counts?.followers, 'Abonnés')}{stat(counts?.following, 'Abonnements')}
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>

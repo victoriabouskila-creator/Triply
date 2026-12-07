@@ -15,7 +15,7 @@ import { listFeedPosts, type Post } from '@/lib/posts';
 import { unreadCount } from '@/lib/messages';
 import { myFollowing, myFriends, pendingCount } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fonts, space, type, fieldShadow } from '@/lib/theme';
 import { needsReview, type Trip } from '@/lib/types';
 
 type Filter = 'all' | 'friends' | 'following' | 'creators';
@@ -81,19 +81,19 @@ export default function Home() {
   }, [trips, posts, keep]);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.feed }]} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: 6, height: 56, backgroundColor: colors.card }}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['top']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: space.md, height: 60, backgroundColor: colors.bg }}>
         <Text accessibilityRole="header" accessibilityLabel="Triply" style={{ fontFamily: fonts.display, fontSize: 30, letterSpacing: -1, color: colors.ink }}>
           trip<Text style={{ color: colors.coral }}>ly</Text>
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <IconButton icon="create-outline" label="Écrire un récit" onPress={() => router.push('/post/new')} bg={colors.coralSoft} color={colors.coralInk} />
+          <IconButton icon="create-outline" label="Écrire un récit" onPress={() => router.push('/post/new')} bg={colors.card} color={colors.ink} />
           {/* Amis : les demandes d'amitié en attente s'affichent ici (pastille), et s'ouvrent depuis la page Amis. */}
           <Pressable accessibilityRole="button"
             accessibilityLabel={pending ? `Mes amis, ${pending} demande${pending > 1 ? 's' : ''} en attente` : 'Mes amis'}
             onPress={() => router.push(pending ? '/requests' : '/friends')}
-            style={({ pressed }) => ({ alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.lagoonSoft, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name={pending ? 'person-add-outline' : 'people-outline'} size={22} color={colors.lagoonInk} />
+            style={({ pressed }) => ({ alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.card, ...fieldShadow, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name={pending ? 'person-add-outline' : 'people-outline'} size={22} color={colors.ink} />
             {pending ? (
               <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{pending}</Text>
@@ -104,8 +104,8 @@ export default function Home() {
           <Pressable accessibilityRole="button"
             accessibilityLabel={unread ? `Messages, ${unread} conversation${unread > 1 ? 's' : ''} non lue${unread > 1 ? 's' : ''}` : 'Messages'}
             onPress={() => router.push('/messages')}
-            style={({ pressed }) => ({ alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.sunSoft, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.sunInk} />
+            style={({ pressed }) => ({ alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.card, ...fieldShadow, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.ink} />
             {unread ? (
               <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{unread}</Text>
@@ -118,8 +118,8 @@ export default function Home() {
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 120 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
-        {/* Bandeau des stories, sur fond blanc, bien séparé du fil. */}
-        <View style={{ backgroundColor: colors.card, marginHorizontal: -space.md, paddingHorizontal: space.md, paddingTop: space.xs, paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: colors.line, marginBottom: space.lg }}>
+        {/* Bandeau des stories, posé sur le fond (pas de bande ni de trait). */}
+        <View style={{ paddingTop: space.xs, marginBottom: space.md }}>
           {me ? <StoriesBar groups={stories} me={me} myName={profile?.display_name ?? 'Moi'} myAvatar={profile?.avatar_path ?? null} /> : null}
         </View>
         {me && friends.size < 5 ? <PeopleSuggestions me={me} /> : null}

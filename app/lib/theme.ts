@@ -1,7 +1,7 @@
 // Identité « Corail lagon » — validée le 27/11/2026 (maquettes v2).
 export const colors = {
   bg: '#FFFBF5',          // sable
-  feed: '#F3ECE2',        // fond du fil d'accueil, plus soutenu pour détacher les cartes
+  feed: '#FFFBF5',        // même fond partout : ce sont les ombres qui détachent les cartes
   card: '#FFFFFF',
   ink: '#14213D',         // encre nuit
   muted: '#4A5470',       // texte secondaire (contraste AA sur sable et blanc)
@@ -50,18 +50,9 @@ export const type = {
 // Zone tactile minimale (accessibilité)
 export const HIT = 44;
 
-// Champs de saisie : pas de bordure, juste une ombre douce (plus marquée quand on écrit).
-export const fieldShadow = {
-  shadowColor: '#14213D', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2,
-};
-export const fieldShadowFocus = {
-  shadowColor: '#14213D', shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 5,
-};
-
-export const shadow = {
-  shadowColor: '#14213D',
-  shadowOpacity: 0.10,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 6 },
-  elevation: 3,
-};
+// Délimitations : jamais de bordure de couleur. Bords arrondis + ombres douces en couches
+// (style Airbnb / Apple) ; l'ombre s'accentue quand l'élément est actif ou choisi.
+export const fieldShadow = { boxShadow: '0 1px 2px rgba(20,33,61,0.05), 0 4px 14px rgba(20,33,61,0.07)' };
+export const fieldShadowFocus = { boxShadow: '0 2px 4px rgba(20,33,61,0.06), 0 10px 28px rgba(20,33,61,0.14)' };
+export const shadow = { boxShadow: '0 1px 2px rgba(20,33,61,0.05), 0 8px 24px rgba(20,33,61,0.08)' };
+export const shadowLift = fieldShadowFocus;

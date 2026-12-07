@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Avatar } from '@/components/ui';
 import type { StoryGroup } from '@/lib/stories';
-import { colors, fonts, space } from '@/lib/theme';
+import { colors, fonts, space, fieldShadow } from '@/lib/theme';
 
 // Bandeau des stories en haut de l'accueil : « Votre story » puis les amis (anneau corail = pas encore vu).
 export function StoriesBar({ groups, me, myName, myAvatar }: { groups: StoryGroup[]; me: string; myName: string; myAvatar: string | null }) {
@@ -11,7 +11,8 @@ export function StoriesBar({ groups, me, myName, myAvatar }: { groups: StoryGrou
   const mine = groups.find((g) => g.author.id === me);
   const others = groups.filter((g) => g.author.id !== me);
   const ring = (active: boolean) => ({
-    padding: 3, borderRadius: 40, borderWidth: 2.5, borderColor: active ? colors.coral : colors.line,
+    padding: 2.5, borderRadius: 40, borderWidth: 2, borderColor: active ? colors.coral : 'transparent',
+    backgroundColor: colors.card, ...(active ? {} : fieldShadow),
   });
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingHorizontal: 4, paddingVertical: space.xs }} style={{ marginBottom: space.sm }}>

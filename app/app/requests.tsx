@@ -64,9 +64,9 @@ export default function Requests() {
         )}
       </View>
 
-      <Card style={{ backgroundColor: colors.lagoonSoft, flexDirection: 'row', gap: 10, shadowOpacity: 0 }}>
+      <Card style={{ flexDirection: 'row', gap: 10 }}>
         <Ionicons name="lock-closed-outline" size={20} color={colors.lagoonInk} />
-        <Text style={[type.small, { flex: 1, color: '#12403F' }]}>Accepter une demande donne accès à vos carnets « Amis ». Vos carnets privés restent invisibles.</Text>
+        <Text style={[type.small, { flex: 1 }]}>Accepter une demande donne accès à vos carnets « Amis ». Vos carnets privés restent invisibles.</Text>
       </Card>
 
       {followers.length ? (
