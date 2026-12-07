@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { t } from '@/lib/i18n';
 import { avatarUrl } from '@/lib/photos';
-import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, radius, shadow, space, type, fieldShadow, fieldShadowFocus } from '@/lib/theme';
 import type { Visibility } from '@/lib/types';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -99,6 +99,7 @@ export function IconButton({ icon, label, onPress, color = colors.ink, badge, si
 
 export function Field({ label, hint, error, right, secureTextEntry, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null; right?: ReactNode }) {
   const [shown, setShown] = useState(false);
+  const [focused, setFocused] = useState(false);
   const eye = secureTextEntry ? (
     <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
       onPress={() => setShown(!shown)} hitSlop={8} style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
@@ -108,12 +109,14 @@ export function Field({ label, hint, error, right, secureTextEntry, ...props }: 
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={type.label}>{label}</Text>
-      <View style={[styles.input, props.multiline && { minHeight: 84, alignItems: 'flex-start' }, error ? { borderColor: colors.danger } : null]}>
+      <View style={[styles.input, focused && fieldShadowFocus, props.multiline && { minHeight: 84, alignItems: 'flex-start' }, error ? { borderWidth: 1.5, borderColor: colors.danger } : null]}>
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}
-          style={[{ flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 }, props.multiline && { textAlignVertical: 'top' }]}
+          style={[{ flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 }, { outlineStyle: 'none' } as object, props.multiline && { textAlignVertical: 'top' }]}
           {...props}
+          onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
           secureTextEntry={secureTextEntry && !shown}
         />
         {right}{eye}
@@ -254,7 +257,7 @@ export const styles = StyleSheet.create({
   content: { padding: space.lg },
   btn: { minHeight: 50, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl, marginVertical: space.xs, borderWidth: 1.5 },
   btnText: { fontSize: 16, fontFamily: fonts.bold },
-  input: { minHeight: 50, borderWidth: 1.5, borderColor: '#E4DACD', borderRadius: radius.md, backgroundColor: colors.card, paddingHorizontal: space.md, marginTop: 6, flexDirection: 'row', alignItems: 'center' },
+  input: { minHeight: 50, borderRadius: radius.lg, backgroundColor: colors.card, paddingHorizontal: space.md, marginTop: 6, flexDirection: 'row', alignItems: 'center', ...fieldShadow },
   empty: { alignItems: 'center', padding: space.xl, marginTop: space.lg },
   chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.chip, justifyContent: 'center', marginRight: space.sm, marginBottom: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.sm },

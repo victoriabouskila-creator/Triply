@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useCountries } from '@/components/CountryPicker';
 import { DESTINATIONS } from '@/lib/destinations';
-import { colors, fonts, HIT, radius, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, radius, space, type, fieldShadow, fieldShadowFocus } from '@/lib/theme';
 import type { Country } from '@/lib/types';
 
 // Champ « ville » avec suggestions : en tapant « lond », on choisit « Londres — Angleterre, Royaume-Uni ».
@@ -64,7 +64,7 @@ export function CityField({ label, value, country, onChange, onOtherCountry }: {
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={type.label}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderWidth: 1.5, borderColor: focused ? colors.ink : colors.line, borderRadius: radius.md, backgroundColor: colors.card, paddingHorizontal: space.md, marginTop: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: radius.lg, backgroundColor: colors.card, paddingHorizontal: space.md, marginTop: 6, ...(focused ? fieldShadowFocus : fieldShadow) }}>
         <Ionicons name="location-outline" size={20} color={colors.muted} />
         <TextInput
           accessibilityLabel={label}
@@ -78,18 +78,18 @@ export function CityField({ label, value, country, onChange, onOtherCountry }: {
           style={[{ flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 12, paddingHorizontal: space.sm }, { outlineStyle: 'none' } as object]}
         />
         {country ? (
-          <View style={{ flexShrink: 0, maxWidth: '45%', backgroundColor: colors.lagoonSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.lagoonInk }}>{country.name_fr}</Text>
+          <View style={{ flexShrink: 0, maxWidth: '45%', paddingLeft: 8 }}>
+            <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 14, color: colors.muted }}>{country.name_fr}</Text>
           </View>
         ) : null}
       </View>
 
       {hits.length ? (
-        <View accessibilityRole="list" style={{ marginTop: 4, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.card, overflow: 'hidden' }}>
+        <View accessibilityRole="list" style={{ marginTop: 8, borderRadius: radius.lg, backgroundColor: colors.card, paddingVertical: 4, ...fieldShadowFocus }}>
           {hits.map((h, i) => (
             <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.region ? `${h.region}, ` : ''}${h.country}`} onPress={() => pick(h)}
               style={({ pressed }) => ({ minHeight: HIT, paddingHorizontal: space.md, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: space.sm,
-                backgroundColor: pressed ? colors.chip : colors.card, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line })}>
+                backgroundColor: pressed ? colors.chip : colors.card, borderRadius: radius.md, marginHorizontal: 4 })}>
               <Ionicons name="business-outline" size={18} color={colors.muted} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.ink }}>{h.name}</Text>

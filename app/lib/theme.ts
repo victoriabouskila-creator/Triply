@@ -50,6 +50,14 @@ export const type = {
 // Zone tactile minimale (accessibilité)
 export const HIT = 44;
 
+// Champs de saisie : pas de bordure, juste une ombre douce (plus marquée quand on écrit).
+export const fieldShadow = {
+  shadowColor: '#14213D', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2,
+};
+export const fieldShadowFocus = {
+  shadowColor: '#14213D', shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 5,
+};
+
 export const shadow = {
   shadowColor: '#14213D',
   shadowOpacity: 0.10,

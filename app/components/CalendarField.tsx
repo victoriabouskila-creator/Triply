@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, radius, shadow, space, type, fieldShadow, fieldShadowFocus } from '@/lib/theme';
 
 const WEEK = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -48,7 +48,7 @@ export function CalendarField({ label, value, onChange, minDate, placeholder = '
       <Text style={[type.label, { marginBottom: 6 }]}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label} : ${value ? formatLong(value) : 'non choisie'}`}
         onPress={() => setOpen(!open)}
-        style={{ minHeight: HIT, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line ?? '#E8D9D2', paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card }}>
+        style={{ minHeight: 50, borderRadius: radius.lg, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, ...(open ? fieldShadowFocus : fieldShadow) }}>
         <Ionicons name="calendar-outline" size={18} color={colors.coralInk} />
         <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: value ? colors.ink : colors.muted, flex: 1 }}>
           {value ? formatLong(value) : placeholder}
