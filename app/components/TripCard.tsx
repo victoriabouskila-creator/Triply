@@ -48,5 +48,5 @@ export function TripCard({ trip, showOwner }: { trip: Trip; showOwner?: boolean 
 
 export const TRIP_SELECT =
   'id, owner_id, title, summary, start_date, end_date, date_flexibility, preferences, visibility, status, kind, cover_path, cover_source, created_at, rating, reviewed_at, ' +
-  'trip_stops(id, trip_id, position, label, country_code, lat, lng, arrive_on, leave_on, transport_to_next), ' +
+  'trip_stops(id, trip_id, position, label, country_code, lat, lng, arrive_on, leave_on, transport_to_next, transports_to_next), ' +
   'owner:profiles!trips_owner_id_fkey(id, username, display_name, avatar_path, is_creator, updated_at)';

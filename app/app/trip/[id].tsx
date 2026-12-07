@@ -241,7 +241,8 @@ export default function TripDetail() {
   const legs: Leg[] = stops.slice(0, -1).flatMap((s, i) => {
     const a = stopCoords[s.id]; const b = stopCoords[stops[i + 1].id];
     if (!a || !b) return [];
-    return [{ lat1: a.lat, lng1: a.lng, lat2: b.lat, lng2: b.lng, mode: s.transport_to_next ?? null }];
+    const modes = s.transports_to_next?.length ? s.transports_to_next : s.transport_to_next ? [s.transport_to_next] : [];
+    return [{ lat1: a.lat, lng1: a.lng, lat2: b.lat, lng2: b.lng, mode: modes[0] ?? null, modes }];
   });
 
   // Positions des lieux du jour affiché, demandées à Mapbox au moment de l'affichage.
@@ -766,7 +767,7 @@ export default function TripDetail() {
           <View style={{ marginTop: space.md, gap: 6 }}>
             {legs.map((l, i) => (
               <Text key={i} style={type.small}>
-                Étape {i + 1} → {i + 2} : {l.mode ? `${MODE_STYLE[l.mode]?.emoji ?? ''} ${MODE_STYLE[l.mode]?.label ?? l.mode}` : 'moyen non précisé'}
+                Étape {i + 1} → {i + 2} : {l.modes?.length ? l.modes.map((m) => `${MODE_STYLE[m]?.emoji ?? ''} ${MODE_STYLE[m]?.label ?? m}`).join(' puis ') : 'moyen non précisé'}
               </Text>
             ))}
           </View>

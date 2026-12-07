@@ -31,6 +31,8 @@ export interface TripStop {
   arrive_on: string | null;
   leave_on: string | null;
   transport_to_next?: 'plane' | 'car' | 'train' | 'bus' | 'boat' | 'walk' | null;
+  /** Tous les transports vers l'étape suivante, dans l'ordre (ex. avion puis bateau). */
+  transports_to_next?: string[] | null;
 }
 
 export interface Trip {

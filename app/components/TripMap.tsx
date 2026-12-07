@@ -7,7 +7,11 @@ import { colors, radius, space, type } from '@/lib/theme';
 // n : numéro affiché sur le repère (par défaut, rang dans la liste).
 export interface MapPoint { key: string; lat: number; lng: number; label: string; n?: number }
 // Trajet entre deux étapes, avec son moyen de transport (road trip).
-export interface Leg { lat1: number; lng1: number; lat2: number; lng2: number; mode: string | null }
+export interface Leg { lat1: number; lng1: number; lat2: number; lng2: number; mode: string | null; modes?: string[] }
+// Étiquette du trajet : « ✈️ Avion » ou « ✈️ + ⛴️ » quand il y a plusieurs transports.
+const legLabel = (l: Leg) => (l.modes && l.modes.length > 1
+  ? l.modes.map((m) => (MODE_STYLE[m] ?? MODE_STYLE.car).emoji).join(' + ')
+  : `${(MODE_STYLE[l.mode ?? 'car'] ?? MODE_STYLE.car).emoji} ${(MODE_STYLE[l.mode ?? 'car'] ?? MODE_STYLE.car).label}`);
 
 export const MODE_STYLE: Record<string, { emoji: string; label: string; color: string; dash: boolean }> = {
   plane: { emoji: '✈️', label: 'Avion', color: '#7C3AED', dash: true },
@@ -26,7 +30,7 @@ function buildGoogleHtml(points: MapPoint[], connect: boolean, legs: Leg[], key:
   const data = JSON.stringify(points.map((p, i) => ({ n: String(p.n ?? i + 1), lat: p.lat, lng: p.lng, label: p.label })));
   const legData = JSON.stringify(legs.map((l) => {
     const st = MODE_STYLE[l.mode ?? 'car'] ?? MODE_STYLE.car;
-    return { a: { lat: l.lat1, lng: l.lng1 }, b: { lat: l.lat2, lng: l.lng2 }, color: st.color, dash: st.dash, label: st.emoji + ' ' + st.label };
+    return { a: { lat: l.lat1, lng: l.lng1 }, b: { lat: l.lat2, lng: l.lng2 }, color: st.color, dash: st.dash, label: legLabel(l) };
   }));
   return `<!doctype html><html><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
@@ -70,7 +74,7 @@ function buildHtml(points: MapPoint[], connect: boolean, legs: Leg[]): string {
   const legData = JSON.stringify(legs.map((l) => ({
     a: [l.lng1, l.lat1], b: [l.lng2, l.lat2], mode: l.mode ?? 'car',
     style: MODE_STYLE[l.mode ?? 'car'] ?? MODE_STYLE.car,
-    label: (MODE_STYLE[l.mode ?? 'car'] ?? MODE_STYLE.car).emoji + ' ' + (MODE_STYLE[l.mode ?? 'car'] ?? MODE_STYLE.car).label,
+    label: legLabel(l),
   })));
   return `<!doctype html><html><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
