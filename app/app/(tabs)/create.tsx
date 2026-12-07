@@ -171,7 +171,8 @@ export default function Create() {
   const [pickerFor, setPickerFor] = useState<number | null>(null);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
-  const [visibility, setVisibility] = useState<Visibility>('private');
+  // Voyages racontés publics par défaut (choix modifiable) : ils nourrissent le fil « Pour vous ».
+  const [visibility, setVisibility] = useState<Visibility>(FUTURE_TRIPS ? 'private' : 'public');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [dateMode, setDateMode] = useState<'fixed' | 'flex'>('fixed');
@@ -450,7 +451,7 @@ export default function Create() {
           tags={['Questionnaire', 'Amis + favoris', 'Assistant IA']} onPress={() => { setKind('future'); setTitle(''); }} />
         <PathCard scene="venice" badge="VOYAGE RÉALISÉ" badgeColor={colors.lagoonInk} title="Raconter un voyage réalisé"
           text="Gardez la trace de vos étapes. Bientôt : racontez-le à voix haute avec vos photos, l’IA en fera un carnet."
-          onPress={() => { setKind('past'); setVisibility('friends'); }} />
+          onPress={() => { setKind('past'); setVisibility('public'); }} />
       </Screen>
     );
   }
@@ -495,6 +496,9 @@ export default function Create() {
       </View>
       {DatesBlock}
       <VisibilityPicker value={visibility} onChange={setVisibility} />
+      <Text style={[type.small, { marginTop: -space.xs, marginBottom: space.md }]}>
+        {visibility === 'public' ? 'Public : tous les membres pourront voir ce voyage et vos adresses.' : visibility === 'friends' ? 'Amis : seuls vos amis le verront.' : 'Privé : vous seul le verrez.'}
+      </Text>
       <ErrorText>{error}</ErrorText>
       <Button label={FUTURE_TRIPS ? 'Enregistrer le voyage' : 'Continuer : ajouter mes adresses'} onPress={save} loading={saving} />
       {FUTURE_TRIPS ? <Button label="Changer de parcours" variant="ghost" onPress={() => setKind(null)} /> : null}
