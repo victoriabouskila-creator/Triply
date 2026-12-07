@@ -5,6 +5,7 @@ import { RoadTripPlanner, type PlannedRoadTrip } from '@/components/RoadTripPlan
 import { destinationByKey, ROAD_TRIPS, type RoadTrip } from '@/lib/destinations';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
+import { CityField } from '@/components/CityField';
 import { CountryPicker } from '@/components/CountryPicker';
 import { EMPTY_ANSWERS, TripQuestionnaire, type TripAnswers } from '@/components/TripQuestionnaire';
 import { BackHeader } from '@/components/Header';
@@ -203,7 +204,7 @@ export default function Create() {
 
   function validate(generalOnly = false, list: StopDraft[] = stops): string | null {
     if (!title.trim()) return 'Donnez un nom à votre voyage.';
-    if (!generalOnly && list.some((s) => s.label.trim() && !s.country)) return 'Précisez le pays de chaque destination, par exemple « Paris, France ».';
+    if (!generalOnly && list.some((s) => s.label.trim() && !s.country)) return 'Choisissez chaque ville dans la liste proposée (elle indique son pays).';
     if (dateMode === 'fixed') {
       if ((start && !isDate(start)) || (end && !isDate(end))) return 'Dates invalides.';
       if (start && end && end < start) return 'La date de retour doit suivre la date de départ.';
@@ -278,7 +279,7 @@ export default function Create() {
     } else if (wizard === 'destinations') {
       const list = await resolveStops();
       setStops(list);
-      if (list.some((x) => x.label.trim() && !x.country)) { setError('Précisez le pays de chaque destination, par exemple « Paris, France ».'); return; }
+      if (list.some((x) => x.label.trim() && !x.country)) { setError('Choisissez chaque ville dans la liste proposée (elle indique son pays).'); return; }
       setError(null); setWizard('prefs');
     }
   }
@@ -383,12 +384,8 @@ export default function Create() {
             <View style={{ marginTop: space.md }} />
             {stops.map((st, i) => (
               <Card key={i} style={{ paddingBottom: space.sm }}>
-                <Field label={`Étape ${i + 1} — ville, pays`} value={st.label} onChangeText={(v) => setStop(i, { label: v })} placeholder="Paris, France" />
-                <Pressable accessibilityRole="button" accessibilityLabel={`Pays de l’étape ${i + 1} : ${st.country?.name_fr ?? 'non choisi'}`} onPress={() => setPickerFor(i)}
-                  style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="flag-outline" size={18} color={st.country ? colors.ink : colors.lagoonDark} />
-                  <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: st.country ? colors.ink : colors.lagoonDark }}>{st.country ? `Pays : ${st.country.name_fr}` : 'Choisir le pays'}</Text>
-                </Pressable>
+                <CityField label={stops.length > 1 ? `Étape ${i + 1} — ville` : 'Ville'} value={st.label} country={st.country}
+                  onChange={(c) => setStop(i, c)} onOtherCountry={() => setPickerFor(i)} />
                 {answers.roadTrip === true && i < stops.length - 1 ? (
                   <>
                     <Text style={[type.small, { marginTop: space.sm }]}>Comment aller à l’étape suivante ?</Text>
@@ -471,12 +468,8 @@ export default function Create() {
       <Text style={[type.label, { marginBottom: space.sm }]}>Destinations</Text>
       {stops.map((s, i) => (
         <Card key={i} style={{ paddingBottom: space.sm }}>
-          <Field label={`Étape ${i + 1} — ville, pays`} value={s.label} onChangeText={(v) => setStop(i, { label: v })} placeholder="Paris, France" />
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pays de l’étape ${i + 1} : ${s.country?.name_fr ?? 'non choisi'}`} onPress={() => setPickerFor(i)}
-            style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Ionicons name="flag-outline" size={18} color={s.country ? colors.ink : colors.lagoonDark} />
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: s.country ? colors.ink : colors.lagoonDark }}>{s.country ? `Pays : ${s.country.name_fr}` : 'Choisir le pays'}</Text>
-          </Pressable>
+          <CityField label={stops.length > 1 ? `Étape ${i + 1} — ville` : 'Ville'} value={s.label} country={s.country}
+            onChange={(c) => setStop(i, c)} onOtherCountry={() => setPickerFor(i)} />
           {i < stops.length - 1 ? (
             <>
               <Text style={[type.small, { marginTop: space.sm }]}>Comment êtes-vous allé·e à l’étape suivante ?</Text>
