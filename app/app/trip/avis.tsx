@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BackHeader } from '@/components/Header';
 import { Button, Card, Chip, ErrorText, Field, Screen, Stars } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { FUTURE_TRIPS } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, space, type } from '@/lib/theme';
 
@@ -14,6 +15,7 @@ import { colors, fonts, HIT, space, type } from '@/lib/theme';
 interface Stop { id: string; label: string; country_code: string | null; position: number }
 interface TripRow {
   id: string; owner_id: string; title: string; rating: number | null; review: string | null; reviewed_at: string | null;
+  pros: string | null; cons: string | null;
   trip_stops: Stop[];
 }
 interface Day { id: string; day_index: number; title: string | null; stop_id: string | null }
@@ -41,6 +43,8 @@ export default function TripReview() {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [rating, setRating] = useState<number | null>(null);
   const [review, setReview] = useState('');
+  const [pros, setPros] = useState('');
+  const [cons, setCons] = useState('');
   // Avis par activité : fait ou non, note, commentaire, recommandation aux amis.
   const [edits, setEdits] = useState<Record<string, { done: boolean | null; rating: number | null; review: string; recommend: boolean }>>({});
   const [hotels, setHotels] = useState<Hotel[]>([]);
@@ -52,7 +56,7 @@ export default function TripReview() {
     if (!id) return;
     (async () => {
       const [{ data: t }, { data: d }, { data: a }, { data: r }] = await Promise.all([
-        supabase.from('trips').select('id, owner_id, title, rating, review, reviewed_at, trip_stops(id, label, country_code, position)').eq('id', id).maybeSingle(),
+        supabase.from('trips').select('id, owner_id, title, rating, review, reviewed_at, pros, cons, trip_stops(id, label, country_code, position)').eq('id', id).maybeSingle(),
         supabase.from('trip_days').select('id, day_index, title, stop_id').eq('trip_id', id).order('day_index'),
         supabase.from('activities').select('id, day_id, slot, position, title, place_id, place_hint, done, rating, review, places(name, address)').eq('trip_id', id),
         supabase.from('recommendations').select('id, place_id, comment, rating, place:places(name, address, category, country_code)').eq('source_trip_id', id),
@@ -62,7 +66,7 @@ export default function TripReview() {
       const al = ((a ?? []) as unknown as Act[]).map((x) => ({ ...x, places: one(x.places as Act['places']) }));
       const rl = ((r ?? []) as unknown as Reco[]).map((x) => ({ ...x, place: one(x.place as Reco['place']) }));
       setTrip(tr); setDays((d ?? []) as Day[]); setActs(al); setRecos(rl);
-      setRating(tr.rating); setReview(tr.review ?? '');
+      setRating(tr.rating); setReview(tr.review ?? ''); setPros(tr.pros ?? ''); setCons(tr.cons ?? '');
       const recoPlaces = new Set(rl.map((x) => x.place_id));
       setEdits(Object.fromEntries(al.map((x) => [x.id, {
         done: x.done, rating: x.rating, review: x.review ?? '', recommend: !!x.place_id && recoPlaces.has(x.place_id),
@@ -104,11 +108,11 @@ export default function TripReview() {
     setSaving(true); setError(null);
     try {
       const { error: te } = await supabase.from('trips').update({
-        rating, review: review.trim() || null, reviewed_at: new Date().toISOString(),
+        rating, review: review.trim() || null, pros: pros.trim() || null, cons: cons.trim() || null, reviewed_at: new Date().toISOString(),
       }).eq('id', trip.id);
       if (te) throw new Error(te.message);
 
-      for (const a of acts) {
+      for (const a of FUTURE_TRIPS ? acts : []) {
         const e = edits[a.id];
         if (!e) continue;
         if (e.done !== a.done || e.rating !== a.rating || (e.review.trim() || null) !== (a.review ?? null)) {
@@ -131,7 +135,7 @@ export default function TripReview() {
         }
       }
 
-      for (const h of hotels) {
+      for (const h of FUTURE_TRIPS ? hotels : []) {
         const name = h.name.trim();
         if (!name) continue;
         const stop = stops.find((s) => s.id === h.stopId) ?? stops[0];
@@ -168,11 +172,22 @@ export default function TripReview() {
       <Card>
         <Text style={type.h2}>Comment s’est passé ce voyage ?</Text>
         <View style={{ marginTop: space.sm }}><Stars value={rating} onChange={setRating} label="Note du voyage" size={32} /></View>
-        <Field label="Votre avis (facultatif)" value={review} onChangeText={setReview} multiline maxLength={2000}
-          placeholder="Ce que vous avez aimé, ce que vous changeriez…" />
+        {FUTURE_TRIPS ? null : (
+          <>
+            <Field label="👍 Ce qui était bien" value={pros} onChangeText={setPros} multiline maxLength={1000}
+              placeholder="L’itinéraire, les gens, la nourriture, les plages…" />
+            <Field label="👎 Moins bien" value={cons} onChangeText={setCons} multiline maxLength={1000}
+              placeholder="Trop de route, la météo, un quartier décevant…" />
+          </>
+        )}
+        <Field label={FUTURE_TRIPS ? 'Votre avis (facultatif)' : 'En quelques mots (facultatif)'} value={review} onChangeText={setReview} multiline maxLength={2000}
+          placeholder={FUTURE_TRIPS ? 'Ce que vous avez aimé, ce que vous changeriez…' : 'Vos conseils à quelqu’un qui ferait le même voyage…'} />
       </Card>
+      {FUTURE_TRIPS ? null : (
+        <Text style={[type.small, { marginBottom: space.md }]}>Vos hôtels, restaurants et activités se notent un par un, jour par jour, sur la page du voyage.</Text>
+      )}
 
-      {byDay.length ? (
+      {FUTURE_TRIPS && byDay.length ? (
         <Card>
           <Text style={type.h2}>Ce que vous avez fait</Text>
           <Text style={[type.small, { marginTop: 2 }]}>Notez les lieux. Ceux que vous recommandez apparaîtront chez vos amis, avec votre note.</Text>
@@ -205,7 +220,7 @@ export default function TripReview() {
         </Card>
       ) : null}
 
-      <Card>
+      {FUTURE_TRIPS ? <Card>
         <Text style={type.h2}>Où avez-vous dormi ?</Text>
         <Text style={[type.small, { marginTop: 2 }]}>Hôtel, location, chambre d’hôtes… Facultatif.</Text>
         {hotels.map((h, i) => (
@@ -227,7 +242,7 @@ export default function TripReview() {
         ))}
         <Button label="Ajouter un hébergement" icon="bed-outline" variant="secondary" small style={{ marginTop: space.md }}
           onPress={() => setHotels((l) => [...l, { recoId: null, name: '', stopId: stops[0]?.id ?? null, rating: null, comment: '', recommend: true }])} />
-      </Card>
+      </Card> : null}
 
       <Card>
         <Text style={type.h2}>Vos photos</Text>

@@ -12,6 +12,8 @@ import { useAuth } from '@/lib/auth';
 import { formatDateRange, t } from '@/lib/i18n';
 import { liveCity, livePlace, mapsSearchUrl } from '@/lib/livecoords';
 import { generateProgram as runProgram } from '@/lib/itinerary';
+import { FUTURE_TRIPS } from '@/lib/features';
+import { AddressCard } from '@/components/AddressCard';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, space, type } from '@/lib/theme';
@@ -24,13 +26,14 @@ interface Activity {
   id: string; day_id: string; slot: Slot; position: number; title: string;
   origin?: string | null; notes?: string | null; place_id?: string | null; place_hint?: string | null;
   est_cost?: { min?: number | null; max?: number | null } | null;
-  actual_cost?: { amount: number } | null;
+  actual_cost?: { amount: number; unit?: string | null } | null;
   done?: boolean | null; rating?: number | null; review?: string | null;
-  places?: { name: string; address?: string | null; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null; provider?: string | null; coords_at?: string | null } | null;
+  category?: string | null; verdict?: string | null; pros?: string | null; cons?: string | null; link?: string | null;
+  places?: { name: string; address?: string | null; lat: number | null; lng: number | null; verified_at?: string | null; created_by?: string | null; provider?: string | null; coords_at?: string | null; external_id?: string | null } | null;
   // Recommandation d'un ami : visible seulement si l'utilisateur peut lire le voyage source (RLS).
   recommendation?: { id: string; source_trip_id: string | null; author: { display_name: string } | null } | null;
 }
-const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, done, rating, review, places(name, address, lat, lng, verified_at, created_by, provider, coords_at), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
+const ACT_SELECT = 'id, day_id, slot, position, title, origin, notes, place_id, place_hint, est_cost, actual_cost, done, rating, review, category, verdict, pros, cons, link, places(name, address, lat, lng, verified_at, created_by, provider, coords_at, external_id), recommendation:recommendations(id, source_trip_id, author:profiles!recommendations_author_id_fkey(display_name))';
 
 // Estimation IA d'une activité (moyenne min/max) ; 0 si aucune estimation.
 function estimateOf(a: Activity): number {
@@ -49,7 +52,7 @@ const SLOTS: { value: Slot; label: string }[] = [
 ];
 
 export default function TripDetail() {
-  const { id, nouveau, avis } = useLocalSearchParams<{ id: string; nouveau?: string; avis?: string }>();
+  const { id, nouveau, avis, jour, raconter } = useLocalSearchParams<{ id: string; nouveau?: string; avis?: string; jour?: string; raconter?: string }>();
   const { session } = useAuth();
   const router = useRouter();
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -65,7 +68,8 @@ export default function TripDetail() {
   const [newPlace, setNewPlace] = useState('');
   const [addrFor, setAddrFor] = useState<string | null>(null);
   const [addrText, setAddrText] = useState('');
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(jour || null);
+  useEffect(() => { if (jour) setSelectedDay(jour); }, [jour]);
   const [showRoad, setShowRoad] = useState(false);
   const [ideaDay, setIdeaDay] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -83,7 +87,7 @@ export default function TripDetail() {
 
   const load = useCallback(async () => {
     // La base ne renvoie le voyage QUE si on a le droit de le voir.
-    const { data } = await supabase.from('trips').select(`${TRIP_SELECT}, travelers, review`).eq('id', id).maybeSingle();
+    const { data } = await supabase.from('trips').select(`${TRIP_SELECT}, travelers, review, pros, cons`).eq('id', id).maybeSingle();
     if (!data) { setState('denied'); return; }
     setTrip(data as unknown as Trip);
     const [d, c, s, a] = await Promise.all([
@@ -440,7 +444,7 @@ export default function TripDetail() {
   // Voyage tout juste créé avec un programme IA : on cherche les adresses une fois, automatiquement.
   const [newHandled, setNewHandled] = useState(false);
   useEffect(() => {
-    if (!nouveau || newHandled || state !== 'ok' || !isOwner) return;
+    if (!FUTURE_TRIPS || !nouveau || newHandled || state !== 'ok' || !isOwner) return;
     setNewHandled(true);
     // Voyage tout juste créé : le programme IA démarre ici, journée après journée.
     if (!activities.length && days.length) generateProgram();
@@ -491,7 +495,7 @@ export default function TripDetail() {
         </Shade>
       </Scene>
 
-      {isOwner && needsReview(trip) ? <ReviewPrompt trips={[trip]} /> : null}
+      {isOwner && needsReview(trip) && (FUTURE_TRIPS || activities.length > 0) ? <ReviewPrompt trips={[trip]} /> : null}
       {trip.reviewed_at ? (
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -499,6 +503,8 @@ export default function TripDetail() {
             {trip.rating ? <Stars value={trip.rating} size={18} label="Note du voyage" /> : null}
           </View>
           {trip.review ? <Text style={[type.body, { marginTop: space.xs }]}>{trip.review}</Text> : null}
+          {trip.pros ? <Text style={[type.body, { marginTop: space.xs }]}><Text style={{ fontFamily: fonts.bold, color: '#0B6B4F' }}>+ </Text>{trip.pros}</Text> : null}
+          {trip.cons ? <Text style={[type.body, { marginTop: 4 }]}><Text style={{ fontFamily: fonts.bold, color: '#A12A1A' }}>− </Text>{trip.cons}</Text> : null}
           {avis && isOwner ? <Text accessibilityLiveRegion="polite" style={[type.small, { marginTop: space.xs, color: colors.lagoonInk }]}>Merci ! Votre avis est enregistré ; les lieux recommandés sont visibles par vos amis.</Text> : null}
           {isOwner ? <Button label="Modifier mon avis" icon="star-outline" variant="ghost" small style={{ alignSelf: 'flex-start' }}
             onPress={() => router.push({ pathname: '/trip/avis', params: { id } })} /> : null}
@@ -532,12 +538,12 @@ export default function TripDetail() {
           <Card>
             <Text style={type.label}>Bilan du budget</Text>
             <Text style={[type.small, { marginTop: 2 }]}>Réel saisi : {fmtEur(real)} ({realCount} activité{realCount > 1 ? 's' : ''} renseignée{realCount > 1 ? 's' : ''})</Text>
-            <Text style={[type.small, { marginTop: 2 }]}>Prévu sur les autres activités (estimations à vérifier) : {fmtEur(planned)}</Text>
+            {FUTURE_TRIPS ? <Text style={[type.small, { marginTop: 2 }]}>Prévu sur les autres activités (estimations à vérifier) : {fmtEur(planned)}</Text> : null}
             <Text style={[type.small, { marginTop: 2 }]}>Par personne ({travelersCount} voyageur{travelersCount > 1 ? 's' : ''}) : {fmtEur(real / travelersCount)} réel</Text>
           </Card>
         );
       })() : null}
-      <Card>
+      {FUTURE_TRIPS ? <Card>
         <Text style={type.label}>Idées pour ce voyage</Text>
         <Text style={[type.small, { marginTop: 2 }]}>Classées selon vos envies. Prix et horaires à confirmer sur le site du lieu.</Text>
         {stops.map((s) => {
@@ -579,10 +585,17 @@ export default function TripDetail() {
             </View>
           </>
         ) : null}
-      </Card>
+      </Card> : null}
+
+      {raconter && isOwner && !FUTURE_TRIPS && !activities.length ? (
+        <Card style={{ backgroundColor: colors.lagoonSoft, shadowOpacity: 0 }}>
+          <Text style={[type.h2, { color: colors.lagoonInk }]}>Votre voyage est créé ✨</Text>
+          <Text style={[type.body, { marginTop: 4 }]}>Ajoutez maintenant vos adresses, jour par jour : où vous avez dormi, mangé, ce que vous avez visité. Pour chacune : une note, et ce qui était bien ou moins bien.</Text>
+        </Card>
+      ) : null}
 
       <Card>
-        <Text style={type.label}>Jours et carte</Text>
+        <Text style={type.label}>{FUTURE_TRIPS ? 'Jours et carte' : 'Jour par jour'}</Text>
         {days.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space.sm }}>
             {days.map((d) => (
@@ -603,7 +616,7 @@ export default function TripDetail() {
 
       <Card>
         <Text style={type.label}>{currentDay ? `Jour ${currentDay.day_index}${stops.find((s) => s.id === currentDay.stop_id) ? ` — ${stops.find((s) => s.id === currentDay.stop_id)!.label}` : ''}` : 'Programme'}</Text>
-        {isOwner && (generating || days.some((d) => !activities.some((a) => a.day_id === d.id))) ? (
+        {FUTURE_TRIPS && isOwner && (generating || days.some((d) => !activities.some((a) => a.day_id === d.id))) ? (
           <View style={{ gap: space.sm, marginTop: space.sm, marginBottom: space.md }}>
             <Button
               label={generating ? 'Programme en préparation…' : activities.length ? `Compléter le programme (${days.filter((d) => !activities.some((a) => a.day_id === d.id)).length} jour(s) vide(s))` : 'Proposer un programme avec l’IA'}
@@ -612,7 +625,7 @@ export default function TripDetail() {
             <Text style={type.small}>Propositions à vérifier : horaires, disponibilités et prix ne sont pas garantis.</Text>
           </View>
         ) : null}
-        {isOwner && activities.some((x) => !x.place_id && x.place_hint !== '-') ? (
+        {FUTURE_TRIPS && isOwner && activities.some((x) => !x.place_id && x.place_hint !== '-') ? (
           <Button label={locating ? 'Recherche des adresses…' : `Trouver les adresses (${activities.filter((x) => !x.place_id && x.place_hint !== '-').length})`}
             icon="location-outline" variant="secondary" small loading={locating} onPress={() => locateAll()} style={{ marginTop: space.sm }}
             accessibilityHint="Cherche sur la carte l’adresse des activités qui n’en ont pas" />
@@ -620,7 +633,22 @@ export default function TripDetail() {
         {locateMsg ? <Text style={[type.small, { marginTop: space.xs }]}>{locateMsg}</Text> : null}
         {error ? <ErrorText>{error}</ErrorText> : null}
         {recMsg ? <Text style={[type.small, { marginTop: space.sm }]}>{recMsg}</Text> : null}
-        {currentDay ? (
+        {currentDay && !FUTURE_TRIPS ? (
+          <View style={{ marginTop: space.xs }}>
+            {dayActs.length ? dayActs.map((x, i) => (
+              <AddressCard key={x.id} a={x} n={i + 1} city={stops.find((s) => s.id === currentDay.stop_id)?.label ?? stops[0]?.label ?? null}
+                onEdit={isOwner ? () => router.push({ pathname: '/trip/adresse', params: { trip: id, act: x.id } }) : undefined}
+                onUp={isOwner ? (i > 0 ? () => moveActivity(x, -1) : null) : undefined}
+                onDown={isOwner ? (i < dayActs.length - 1 ? () => moveActivity(x, 1) : null) : undefined} />
+            )) : (
+              <Text style={[type.small, { marginTop: 4 }]}>{isOwner ? 'Aucune adresse pour ce jour. Où avez-vous dormi, mangé, qu’avez-vous visité ?' : 'Aucune adresse pour ce jour.'}</Text>
+            )}
+            {isOwner ? (
+              <Button label="Ajouter une adresse" icon="add" onPress={() => router.push({ pathname: '/trip/adresse', params: { trip: id, day: currentDay.id } })}
+                style={{ marginTop: space.md }} accessibilityHint="Hôtel, restaurant, activité… avec votre note et votre avis" />
+            ) : null}
+          </View>
+        ) : currentDay ? (
           <View style={{ marginTop: space.sm }}>
             {dayActs.length ? dayActs.map((x, i) => (
               <View key={x.id} style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.line }}>
@@ -747,7 +775,7 @@ export default function TripDetail() {
 
       {isOwner ? (
         <>
-          <Button label="Modifier avec l’assistant" variant="secondary" onPress={() => router.push({ pathname: '/trip/chat', params: { id } })} />
+          {FUTURE_TRIPS ? <Button label="Modifier avec l’assistant" variant="secondary" onPress={() => router.push({ pathname: '/trip/chat', params: { id } })} /> : null}
           <VisibilityPicker value={trip.visibility} onChange={setVisibility} />
           <ErrorText>{error}</ErrorText>
           <Button label="OK pour ce voyage ✓" onPress={finish} style={{ marginTop: space.md }}

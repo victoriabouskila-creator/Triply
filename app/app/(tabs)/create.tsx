@@ -15,6 +15,7 @@ import { Button, Card, Chip, ErrorText, Field, Screen, Segmented, VisibilityPick
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
+import { FUTURE_TRIPS } from '@/lib/features';
 import type { Country, Visibility } from '@/lib/types';
 
 type Transport = 'plane' | 'car' | 'train' | 'bus' | 'boat' | 'walk';
@@ -163,7 +164,8 @@ function WebIdeas() {
 export default function Create() {
   const { session } = useAuth();
   const router = useRouter();
-  const [kind, setKind] = useState<Kind | null>(null);
+  // Préparation de voyages à venir mise de côté : on raconte directement un voyage réalisé.
+  const [kind, setKind] = useState<Kind | null>(FUTURE_TRIPS ? null : 'past');
   const [title, setTitle] = useState('');
   const [stops, setStops] = useState<StopDraft[]>([{ label: '', country: null }]);
   const [pickerFor, setPickerFor] = useState<number | null>(null);
@@ -248,10 +250,10 @@ export default function Create() {
     if (e2 || e3) { setSaving(false); await supabase.from('trips').delete().eq('id', trip.id); setError((e2 ?? e3)!.message); return; }
     // Voyage à venir : le programme IA démarre sur la page du voyage (?nouveau=1), journée après journée.
     setSaving(false);
-    setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd(''); setKind(null);
+    setTitle(''); setStops([{ label: '', country: null }]); setStart(''); setEnd(''); setKind(FUTURE_TRIPS ? null : 'past');
     setDateMode('fixed'); setFlexDays(''); setFlexPeriod('');
     setAnswers(EMPTY_ANSWERS); setWizard('general');
-    router.push(kind === 'future' ? `/trip/${trip.id}?nouveau=1` : `/trip/${trip.id}`);
+    router.push(kind === 'future' ? `/trip/${trip.id}?nouveau=1` : `/trip/${trip.id}?raconter=1`);
   }
 
   // Accepte « Ville, Pays » dans un seul champ : le pays est reconnu dans la liste des pays.
@@ -454,13 +456,15 @@ export default function Create() {
   }
 
   return (
-    <Screen header={<BackHeader title="Voyage réalisé" subtitle="Étapes et dates" onBack={() => setKind(null)} />}>
-      <Card style={{ backgroundColor: colors.sunSoft, shadowOpacity: 0, flexDirection: 'row', gap: 10 }}>
-        <Ionicons name="sparkles-outline" size={20} color={colors.sunInk} />
-        <Text style={[type.small, { flex: 1, color: '#3D2600' }]}>
-          Le récit vocal et le tri des photos par l’IA arrivent en phase 2.
-        </Text>
-      </Card>
+    <Screen header={FUTURE_TRIPS ? <BackHeader title="Voyage réalisé" subtitle="Étapes et dates" onBack={() => setKind(null)} /> : undefined}>
+      {FUTURE_TRIPS ? null : (
+        <>
+          <Text accessibilityRole="header" style={type.title}>Raconter un voyage</Text>
+          <Text style={[type.body, { color: colors.muted, marginBottom: space.lg, marginTop: 2 }]}>
+            Où êtes-vous allé·e, et quand ? Ensuite, vous ajouterez vos hôtels, restaurants et activités jour par jour, avec votre avis.
+          </Text>
+        </>
+      )}
       <Field label="Nom du voyage" value={title} onChangeText={setTitle} placeholder="Nos 5 jours à New York" />
 
       <Text style={[type.label, { marginBottom: space.sm }]}>Destinations</Text>
@@ -472,18 +476,28 @@ export default function Create() {
             <Ionicons name="flag-outline" size={18} color={s.country ? colors.ink : colors.lagoonDark} />
             <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: s.country ? colors.ink : colors.lagoonDark }}>{s.country ? `Pays : ${s.country.name_fr}` : 'Choisir le pays'}</Text>
           </Pressable>
+          {i < stops.length - 1 ? (
+            <>
+              <Text style={[type.small, { marginTop: space.sm }]}>Comment êtes-vous allé·e à l’étape suivante ?</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space.xs }}>
+                {TRANSPORTS.map((t) => (
+                  <Chip key={t.value} label={t.label} selected={s.transport === t.value} onPress={() => setStop(i, { transport: t.value })} />
+                ))}
+              </View>
+            </>
+          ) : null}
           {stops.length > 1 ? <Button label="Retirer cette étape" variant="ghost" small onPress={() => setStops(stops.filter((_, j) => j !== i))} /> : null}
         </Card>
       ))}
-      <Button label="Ajouter une étape (road trip)" icon="add" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
+      <Button label={stops.length > 1 ? 'Ajouter une autre étape' : 'Ajouter une étape (road trip)'} icon="add" variant="secondary" onPress={() => setStops([...stops, { label: '', country: null }])} />
 
       <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
       </View>
       {DatesBlock}
       <VisibilityPicker value={visibility} onChange={setVisibility} />
       <ErrorText>{error}</ErrorText>
-      <Button label="Enregistrer le voyage" onPress={save} loading={saving} />
-      <Button label="Changer de parcours" variant="ghost" onPress={() => setKind(null)} />
+      <Button label={FUTURE_TRIPS ? 'Enregistrer le voyage' : 'Continuer : ajouter mes adresses'} onPress={save} loading={saving} />
+      {FUTURE_TRIPS ? <Button label="Changer de parcours" variant="ghost" onPress={() => setKind(null)} /> : null}
 
       <CountryPicker visible={pickerFor !== null} onClose={() => setPickerFor(null)}
         onPick={(c) => { if (pickerFor !== null) setStop(pickerFor, { country: c }); setPickerFor(null); }} />

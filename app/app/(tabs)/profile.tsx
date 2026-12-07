@@ -109,7 +109,7 @@ export default function MyProfile() {
       <View style={{ marginTop: space.md }}>
         {tab === 'trips' ? (
           trips.length ? trips.map((tr) => <TripCard key={tr.id} trip={tr} />) : (
-            <EmptyState icon="book-outline" title="Aucun carnet publié" text="Créez un voyage ou racontez un voyage réalisé." action={<Button label="Créer" onPress={() => router.push('/create')} />} />
+            <EmptyState icon="book-outline" title="Aucun carnet publié" text="Racontez un voyage que vous avez fait, avec vos adresses notées." action={<Button label="Raconter un voyage" onPress={() => router.push('/create')} />} />
           )
         ) : tab === 'posts' ? (
           <View style={{ gap: space.md }}>

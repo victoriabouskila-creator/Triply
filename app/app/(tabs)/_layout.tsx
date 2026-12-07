@@ -114,7 +114,7 @@ export default function TabsLayout() {
         name="create"
         options={{
           title: t.tabs.create,
-          tabBarAccessibilityLabel: 'Créer un voyage',
+          tabBarAccessibilityLabel: 'Raconter un voyage',
           tabBarLabel: () => null,
           tabBarIcon: () => (
             <View style={{ marginTop: -16, borderRadius: 20, shadowColor: '#7A1A0E', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>

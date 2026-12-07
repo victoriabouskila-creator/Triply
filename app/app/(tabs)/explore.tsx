@@ -1,15 +1,17 @@
 import { Link, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useCountries } from '@/components/CountryPicker';
 import { DestinationAdvisor } from '@/components/DestinationAdvisor';
+import { FUTURE_TRIPS } from '@/lib/features';
+import { categoryOf, mapsUrl, verdictOf } from '@/lib/addresses';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
-import { Avatar, Button, Chip, EmptyState, Field, Screen } from '@/components/ui';
+import { Avatar, Button, Chip, EmptyState, Field, Screen, Stars } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { estimateFor, fmtEur, nightsBetween, perPersonEur as pricePerPerson, type RecPrice } from '@/lib/pricing';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import { colors, HIT, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, space, type } from '@/lib/theme';
 import type { Continent, Profile, Trip } from '@/lib/types';
 
 // Voyages affichés dans Explorer : le même select que partout, plus les voyageurs (type de groupe).
@@ -35,7 +37,8 @@ interface FriendAddress {
   comment: string | null;
   created_at: string;
   author: { id: string; display_name: string; avatar_path: string | null } | null;
-  place: { id: string; name: string; address: string | null; category: string | null; verified_at: string | null } | null;
+  place: { id: string; name: string; address: string | null; category: string | null; verified_at: string | null; provider: string | null; external_id: string | null } | null;
+  category: string | null; verdict: string | null; rating: number | null;
   source: { id: string; title: string } | null;
   price: RecPrice | null;
 }
@@ -136,7 +139,7 @@ export default function Explore() {
       const [tr, ad] = await Promise.all([
         supabase.from('trips').select(EXPLORE_SELECT).in('owner_id', friendIds).neq('status', 'draft').order('updated_at', { ascending: false }).limit(30),
         supabase.from('recommendations')
-          .select('id, comment, created_at, author:profiles!recommendations_author_id_fkey(id, display_name, avatar_path), place:places!recommendations_place_id_fkey(id, name, address, category, verified_at), source:trips!recommendations_source_trip_id_fkey(id, title), price')
+          .select('id, comment, created_at, author:profiles!recommendations_author_id_fkey(id, display_name, avatar_path), place:places!recommendations_place_id_fkey(id, name, address, category, verified_at, provider, external_id), source:trips!recommendations_source_trip_id_fkey(id, title), price, category, verdict, rating')
           .in('author_id', friendIds).order('created_at', { ascending: false }).limit(60),
       ]);
       if (!active) return;
@@ -168,15 +171,16 @@ export default function Explore() {
   const searching = q.trim().length >= 2;
   const shownFriendTrips = friendTrips.filter(keepTrip);
   const shownSearchTrips = trips.filter(keepTrip);
-  const categories = [...new Set(addresses.map((a) => a.place?.category).filter(Boolean) as string[])];
-  const shownAddresses = addresses.filter((a) => !category || a.place?.category === category);
+  const catOf = (a: FriendAddress) => a.category ?? a.place?.category ?? null;
+  const categories = [...new Set(addresses.map(catOf).filter(Boolean) as string[])];
+  const shownAddresses = addresses.filter((a) => !category || catOf(a) === category);
 
   return (
     <Screen title="Explorer">
       <Button label="Mes idées ♡" variant="secondary" onPress={() => router.push('/ideas')} />
-      <DestinationAdvisor title="Trouver une idée de voyage" pickLabel="Organiser un voyage ici"
+      {FUTURE_TRIPS ? <DestinationAdvisor title="Trouver une idée de voyage" pickLabel="Organiser un voyage ici"
         onPick={(d) => router.push({ pathname: '/create', params: { dest: d.name, cc: d.countryCode } })}
-        onPickRoadTrip={(t) => router.push({ pathname: '/create', params: { rt: t.key } })} />
+        onPickRoadTrip={(t) => router.push({ pathname: '/create', params: { rt: t.key } })} /> : null}
       <Field label="Rechercher" value={q} onChangeText={setQ} placeholder="Une ville, un pays, un ami…" autoCapitalize="none" returnKeyType="search" />
 
       <Text style={[type.label, { marginTop: space.sm }]}>Continent</Text>
@@ -223,26 +227,40 @@ export default function Explore() {
           {categories.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: space.sm }}>
               <Chip label="Tous" selected={!category} onPress={() => setCategory(null)} />
-              {categories.map((c) => <Chip key={c} label={c} selected={category === c} onPress={() => setCategory(c)} />)}
+              {categories.map((c) => <Chip key={c} label={categoryOf(c)?.label ?? c} selected={category === c} onPress={() => setCategory(c)} />)}
             </ScrollView>
           ) : null}
           {shownAddresses.map((a) => (
             <View key={a.id} style={{ paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.line }}>
               <Text style={type.label}>{a.place?.name ?? 'Lieu'}</Text>
-              {a.place?.address ? <Text style={type.small}>{a.place.address}</Text> : null}
-              {a.place?.category ? <Text style={type.small}>{a.place.category}</Text> : null}
+              {catOf(a) ? <Text style={type.small}>{categoryOf(catOf(a))?.label ?? catOf(a)}{a.place?.address ? ` · ${a.place.address}` : ''}</Text>
+                : a.place?.address ? <Text style={type.small}>{a.place.address}</Text> : null}
+              {a.rating || verdictOf(a.verdict) ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                  {a.rating ? <Stars value={a.rating} size={14} label="Note" /> : null}
+                  {verdictOf(a.verdict) ? (
+                    <View style={{ backgroundColor: verdictOf(a.verdict)!.bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: verdictOf(a.verdict)!.color }}>{verdictOf(a.verdict)!.emoji} {verdictOf(a.verdict)!.short}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
               <Text style={[type.small, { marginTop: 2 }]}>
-                Recommandé par {a.author?.display_name ?? 'un ami'}{a.source ? ' · ' : ''}
+                {a.verdict === 'no' ? 'Avis de' : a.verdict === 'meh' ? 'Avis de' : 'Recommandé par'} {a.author?.display_name ?? 'un ami'}{a.source ? ' · ' : ''}
                 {a.source ? <Text onPress={() => router.push(`/trip/${a.source!.id}`)} style={{ color: colors.primary }}>{a.source.title}</Text> : null}
               </Text>
               {a.comment ? <Text style={[type.small, { marginTop: 2 }]}>{a.comment}</Text> : null}
-              {a.place && !a.place.verified_at ? <Text style={[type.small, { color: colors.muted, marginTop: 2 }]}>Adresse non vérifiée</Text> : null}
+              {a.place && a.place.provider !== 'google' && !a.place.verified_at ? <Text style={[type.small, { color: colors.muted, marginTop: 2 }]}>Adresse non vérifiée</Text> : null}
+              {a.place ? (
+                <Text accessibilityRole="link" onPress={() => Linking.openURL(mapsUrl(a.place!.name, a.place!.address, a.place!.provider === 'google' ? a.place!.external_id : null))}
+                  style={[type.small, { color: colors.primary, marginTop: 4, fontFamily: fonts.semibold }]}>Voir sur Google Maps</Text>
+              ) : null}
               {a.price ? (
                 <Text style={[type.small, { marginTop: 2 }]}>
                   Prix indicatif donné par {a.author?.display_name ?? 'un ami'} : {fmtEur(pricePerPerson(a.price))} par personne{a.price.unit === 'night' ? ' et par nuit' : ''}
                 </Text>
               ) : null}
-              {me && a.place && a.author?.id !== me ? (
+              {FUTURE_TRIPS && me && a.place && a.author?.id !== me ? (
                 <View style={{ marginTop: space.sm }}>
                   <Button label={pickFor === a.id ? 'Fermer' : 'Ajouter à mon voyage'} variant="secondary" small onPress={() => openPick(a.id)} />
                   {pickFor === a.id ? (

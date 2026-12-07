@@ -50,6 +50,8 @@ export interface Trip {
   created_at: string;
   rating?: number | null;
   review?: string | null;
+  pros?: string | null;
+  cons?: string | null;
   reviewed_at?: string | null;
   trip_stops?: TripStop[];
   owner?: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_path' | 'updated_at' | 'is_creator'>;
