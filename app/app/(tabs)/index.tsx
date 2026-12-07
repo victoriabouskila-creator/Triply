@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { ReviewPrompt } from '@/components/ReviewPrompt';
+import { PeopleSuggestions } from '@/components/PeopleSuggestions';
 import { StoriesBar } from '@/components/StoriesBar';
 import { cleanupMyExpiredStories, listStoryGroups, type StoryGroup } from '@/lib/stories';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
@@ -80,8 +81,8 @@ export default function Home() {
   }, [trips, posts, keep]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: 6, height: 56 }}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.feed }]} edges={['top']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: 6, height: 56, backgroundColor: colors.card }}>
         <Text accessibilityRole="header" accessibilityLabel="Triply" style={{ fontFamily: fonts.display, fontSize: 30, letterSpacing: -1, color: colors.ink }}>
           trip<Text style={{ color: colors.coral }}>ly</Text>
         </Text>
@@ -117,9 +118,14 @@ export default function Home() {
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 120 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
-        {me ? <StoriesBar groups={stories} me={me} myName={profile?.display_name ?? 'Moi'} myAvatar={profile?.avatar_path ?? null} /> : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.sm, paddingHorizontal: 4 }}>
-          <Chip label="Tout" selected={filter === 'all'} onPress={() => setFilter('all')} />
+        {/* Bandeau des stories, sur fond blanc, bien séparé du fil. */}
+        <View style={{ backgroundColor: colors.card, marginHorizontal: -space.md, paddingHorizontal: space.md, paddingTop: space.xs, paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: colors.line, marginBottom: space.lg }}>
+          {me ? <StoriesBar groups={stories} me={me} myName={profile?.display_name ?? 'Moi'} myAvatar={profile?.avatar_path ?? null} /> : null}
+        </View>
+        {me && friends.size < 5 ? <PeopleSuggestions me={me} /> : null}
+        <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginLeft: 4 }]}>Fil d’actualité</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.md, paddingHorizontal: 4 }}>
+          <Chip label="Pour vous" selected={filter === 'all'} onPress={() => setFilter('all')} />
           <Chip label="Mes amis" selected={filter === 'friends'} onPress={() => setFilter('friends')} />
           <Chip label="Abonnements" selected={filter === 'following'} onPress={() => setFilter('following')} />
           <Chip label="Créateurs" selected={filter === 'creators'} onPress={() => setFilter('creators')} />
@@ -129,14 +135,18 @@ export default function Home() {
         {loaded && feed.length === 0 ? (
           <EmptyState
             icon="earth-outline"
-            title={trips.length || posts.length ? 'Rien dans ce filtre' : 'Les carnets de vos amis arrivent ici'}
-            text={trips.length || posts.length ? 'Essayez un autre filtre.' : 'Ajoutez des amis ou suivez des créateurs pour découvrir leurs voyages et leurs bonnes adresses.'}
+            title={trips.length || posts.length ? 'Rien dans ce filtre' : 'Les premiers voyages arrivent ici'}
+            text={trips.length || posts.length ? 'Essayez un autre filtre.' : 'Vous verrez ici les voyages publics de tous les membres, et ceux de vos amis. Racontez le vôtre pour lancer le mouvement !'}
             action={trips.length || posts.length ? undefined : <Button label="Trouver des amis" icon="people" onPress={() => router.push('/friends')} />}
           />
         ) : null}
-        {feed.map((item) => (item.kind === 'trip'
-          ? <TripCard key={`t-${item.trip.id}`} trip={item.trip} showOwner />
-          : <PostCard key={`p-${item.post.id}`} post={item.post} />))}
+        {feed.map((item, i) => (
+          <View key={item.kind === 'trip' ? `t-${item.trip.id}` : `p-${item.post.id}`}>
+            {item.kind === 'trip' ? <TripCard trip={item.trip} showOwner /> : <PostCard post={item.post} />}
+            {/* Quand on a déjà des amis, les suggestions viennent après quelques publications. */}
+            {me && friends.size >= 5 && i === 3 ? <PeopleSuggestions me={me} /> : null}
+          </View>
+        ))}
         {!loaded ? <Text style={[type.small, { textAlign: 'center', marginTop: space.xl }]}>Chargement…</Text> : null}
       </ScrollView>
     </SafeAreaView>

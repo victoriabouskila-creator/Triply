@@ -19,7 +19,8 @@ export function TripCard({ trip, showOwner }: { trip: Trip; showOwner?: boolean 
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${trip.title}, ${where}`}
-        style={({ pressed }) => ({ backgroundColor: colors.card, borderRadius: radius.xl, marginBottom: space.md, overflow: 'hidden', transform: [{ scale: pressed ? 0.99 : 1 }], ...shadow })}
+        // Style fixe (pas de fonction) : avec <Link asChild>, le web n'applique pas un style calculé.
+        style={{ backgroundColor: colors.card, borderRadius: radius.xl, marginBottom: space.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, ...shadow }}
       >
         <Scene scene={tripScene(trip)} height={170} ratio={4 / 3} title={stops[0]?.label ?? trip.title} fallbackSeed={trip.id}>
           {showOwner && trip.owner ? (

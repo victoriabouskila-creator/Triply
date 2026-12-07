@@ -258,7 +258,7 @@ export const styles = StyleSheet.create({
   empty: { alignItems: 'center', padding: space.xl, marginTop: space.lg },
   chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.chip, justifyContent: 'center', marginRight: space.sm, marginBottom: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.sm },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, ...shadow },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, borderWidth: 1, borderColor: colors.line, ...shadow },
 });
 
 // Note de 1 à 5 étoiles. Sans onChange : affichage seul.

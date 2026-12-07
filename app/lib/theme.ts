@@ -1,6 +1,7 @@
 // Identité « Corail lagon » — validée le 27/11/2026 (maquettes v2).
 export const colors = {
   bg: '#FFFBF5',          // sable
+  feed: '#F3ECE2',        // fond du fil d'accueil, plus soutenu pour détacher les cartes
   card: '#FFFFFF',
   ink: '#14213D',         // encre nuit
   muted: '#4A5470',       // texte secondaire (contraste AA sur sable et blanc)
@@ -51,8 +52,8 @@ export const HIT = 44;
 
 export const shadow = {
   shadowColor: '#14213D',
-  shadowOpacity: 0.08,
-  shadowRadius: 14,
-  shadowOffset: { width: 0, height: 4 },
-  elevation: 2,
+  shadowOpacity: 0.10,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 3,
 };

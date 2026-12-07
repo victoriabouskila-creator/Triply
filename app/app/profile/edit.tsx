@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Platform, Switch, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
 import { AvatarCropper, type PickedPhoto } from '@/components/AvatarCropper';
 import { Avatar, Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { myPhoneSettings, saveMyPhone, setFindable } from '@/lib/contacts';
 import { PhotoError, cropToSquare, pickPhoto, removeAvatar, uploadAvatar, type PickSource } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { colors, space, type } from '@/lib/theme';
@@ -34,6 +35,15 @@ export default function EditProfile() {
   const [error, setError] = useState<string | null>(null);
 
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
+  // Numéro de téléphone (seule son empreinte est gardée) pour être retrouvé par ses contacts.
+  const [phone, setPhone] = useState('');
+  const [hasPhone, setHasPhone] = useState(false);
+  const [findable, setFindableState] = useState(false);
+  const [initialFindable, setInitialFindable] = useState(false);
+  useEffect(() => {
+    if (!profile) return;
+    myPhoneSettings(profile.id).then((s) => { setHasPhone(s.hasPhone); setFindableState(s.findable); setInitialFindable(s.findable); }).catch(() => null);
+  }, [profile?.id]);
 
   if (!profile) return null;
 
@@ -78,6 +88,10 @@ export default function EditProfile() {
       .eq('id', profile!.id);
     setBusy(null);
     if (error) { setError(error.code === '23505' ? 'Cet identifiant est déjà pris.' : error.message); return; }
+    try {
+      if (phone.trim()) await saveMyPhone(phone, findable);
+      else if (findable !== initialFindable) await setFindable(findable);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Numéro non enregistré.'); return; }
     await refreshProfile();
     router.back();
   }
@@ -138,6 +152,23 @@ export default function EditProfile() {
           </View>
           <Switch value={isPrivate} onValueChange={setIsPrivate} accessibilityLabel="Profil privé" trackColor={{ true: colors.primary }} />
         </View>
+      </Card>
+
+      <Card>
+        <Text style={type.label}>Mes contacts peuvent me trouver</Text>
+        <Text style={[type.small, { marginBottom: space.sm }]}>
+          Vos amis qui ont votre numéro vous verront dans leurs suggestions. Votre numéro n’est jamais affiché ni gardé en clair.
+        </Text>
+        <Field label={hasPhone ? 'Numéro enregistré ✓ (le remplacer)' : 'Mon numéro de téléphone'} value={phone} onChangeText={setPhone}
+          keyboardType="phone-pad" autoComplete="tel" placeholder="06 12 34 56 78" maxLength={20} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={[type.body, { flex: 1 }]}>Me suggérer à mes contacts</Text>
+          <Switch value={findable} onValueChange={setFindableState} disabled={!hasPhone && !phone.trim()}
+            accessibilityLabel="Me suggérer à mes contacts" trackColor={{ true: colors.primary }} />
+        </View>
+        {hasPhone ? <Button label="Retirer mon numéro" variant="ghost" small onPress={async () => {
+          try { await saveMyPhone(null, false); setHasPhone(false); setFindableState(false); setInitialFindable(false); } catch (e) { setError(e instanceof Error ? e.message : 'Erreur'); }
+        }} /> : null}
       </Card>
 
       <ErrorText>{error}</ErrorText>

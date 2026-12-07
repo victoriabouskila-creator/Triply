@@ -31,6 +31,12 @@
           "cameraPermission": "Triply utilise l’appareil photo pour votre photo de profil et pour filmer vos stories.",
           "microphonePermission": "Triply utilise le micro pour enregistrer le son de vos vidéos de stories."
         }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Triply lit les numéros de vos contacts, sur votre téléphone, pour vous suggérer les amis déjà inscrits. Les numéros ne sont jamais envoyés en clair."
+        }
       ]
     ],
     "experiments": {
