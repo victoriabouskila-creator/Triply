@@ -37,6 +37,19 @@ function buildGoogleHtml(points: MapPoint[], connect: boolean, legs: Leg[], key:
 <style>html,body,#map{margin:0;height:100%;width:100%}</style>
 </head><body><div id="map"></div>
 <script>
+// Si Google refuse la carte (clé, adresse du site, facturation…), on prévient l'appli qui affiche la carte de secours.
+function triplyFail(reason) {
+  var msg = JSON.stringify({ triplyMap: 'fail', reason: reason || 'inconnue' });
+  try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(msg); else parent.postMessage(msg, '*'); } catch (e) {}
+}
+window.gm_authFailure = function () { triplyFail('authentification'); };
+var origError = console.error;
+console.error = function () {
+  var t = Array.prototype.join.call(arguments, ' ');
+  var m = t.match(/([A-Za-z]+MapError)/);
+  if (m) triplyFail(m[1]);
+  origError.apply(console, arguments);
+};
 var points = ${data};
 var legs = ${legData};
 function init() {
@@ -65,7 +78,7 @@ function init() {
   else if (points.length > 1) map.fitBounds(bounds, 48);
 }
 </script>
-<script async src="https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&language=fr&callback=init"></script>
+<script async onerror="triplyFail('chargement')" src="https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&language=fr&callback=init"></script>
 </body></html>`;
 }
 
@@ -116,12 +129,31 @@ map.on('load', function () {
 </script></body></html>`;
 }
 
+// Une fois Google refusé dans cette session, on ne réessaie plus (carte de secours directement).
+let googleFailed: string | null = null;
+
 export function TripMap({ points, connect = false, legs = [], height = 300, emptyText }: {
   points: MapPoint[]; connect?: boolean; legs?: Leg[]; height?: number; emptyText: string;
 }) {
   // Google si configuré (clé de carte présente), sinon Mapbox.
   const [g, setG] = useState<{ ready: boolean; key: string | null }>({ ready: false, key: null });
-  useEffect(() => { googleConfig().then((c) => setG({ ready: true, key: c.configured ? c.mapKey : null })); }, []);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => { googleConfig().then((c) => setG({ ready: true, key: c.configured && !googleFailed ? c.mapKey : null })); }, []);
+  const onFail = (raw: unknown) => {
+    try {
+      const m = typeof raw === 'string' ? JSON.parse(raw) : null;
+      if (m?.triplyMap !== 'fail') return;
+      console.warn('Carte Google refusée :', m.reason);
+      googleFailed = String(m.reason);
+      setFailed(googleFailed); setG((x) => ({ ...x, key: null }));
+    } catch { /* message étranger */ }
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const h = (e: MessageEvent) => onFail(e.data);
+    window.addEventListener('message', h);
+    return () => window.removeEventListener('message', h);
+  }, []);
   const html = useMemo(() => (g.key ? buildGoogleHtml(points, connect, legs, g.key) : buildHtml(points, connect, legs)), [points, connect, legs, g.key]);
 
   if (points.length === 0) {
@@ -141,7 +173,7 @@ export function TripMap({ points, connect = false, legs = [], height = 300, empt
     return (
       <View style={{ height, borderRadius: radius.lg, overflow: 'hidden' }}>
         <WebView originWhitelist={['*']} source={{ html, baseUrl: 'https://triply-voyage.netlify.app/' }}
-          style={{ flex: 1 }} scrollEnabled={false} accessibilityLabel="Carte du voyage" />
+          style={{ flex: 1 }} scrollEnabled={false} accessibilityLabel="Carte du voyage" onMessage={(e) => onFail(e.nativeEvent.data)} />
       </View>
     );
   }
@@ -149,6 +181,11 @@ export function TripMap({ points, connect = false, legs = [], height = 300, empt
   return (
     <View style={{ height, borderRadius: radius.lg, overflow: 'hidden' }}>
       <Frame srcDoc={html} title="Carte du voyage" style={{ width: '100%', height: '100%', border: 0 }} />
+      {failed ? (
+        <Text style={{ position: 'absolute', left: 8, bottom: 8, right: 8, fontSize: 11, color: colors.muted, backgroundColor: 'rgba(255,255,255,.85)', borderRadius: 6, padding: 4 }}>
+          Carte Google indisponible ({failed}) : carte de secours affichée.
+        </Text>
+      ) : null}
     </View>
   );
 }
