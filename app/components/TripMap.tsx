@@ -1,4 +1,4 @@
-import { type ComponentType, useEffect, useMemo, useState } from 'react';
+import { type ComponentType, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { googleConfig } from '@/lib/google';
 import { MAPBOX_TOKEN } from '@/lib/mapbox';
@@ -129,6 +129,77 @@ map.on('load', function () {
 </script></body></html>`;
 }
 
+// ---------- Web : carte Google posée directement dans la page ----------
+// (Dans un cadre « srcdoc », Google voit l'adresse « about:srcdoc » et refuse la clé restreinte aux sites Triply.)
+/* eslint-disable @typescript-eslint/no-explicit-any */
+let gmLoad: Promise<any> | null = null;
+const gmFailListeners = new Set<(reason: string) => void>();
+function loadGoogleMaps(key: string): Promise<any> {
+  const w = window as any;
+  if (w.google?.maps?.Map) return Promise.resolve(w.google);
+  if (!gmLoad) {
+    gmLoad = new Promise((resolve, reject) => {
+      w.gm_authFailure = () => gmFailListeners.forEach((f) => f('authentification'));
+      w.__triplyGmReady = () => resolve(w.google);
+      const sc = document.createElement('script');
+      sc.async = true;
+      sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&language=fr&callback=__triplyGmReady`;
+      sc.onerror = () => { gmLoad = null; reject(new Error('chargement')); };
+      document.head.appendChild(sc);
+    });
+  }
+  return gmLoad;
+}
+
+function drawGoogle(google: any, el: HTMLElement, points: MapPoint[], connect: boolean, legs: Leg[]) {
+  const map = new google.maps.Map(el, { center: { lat: 48.85, lng: 2.35 }, zoom: 3, streetViewControl: false, mapTypeControl: false, fullscreenControl: false, clickableIcons: false });
+  const info = new google.maps.InfoWindow();
+  const bounds = new google.maps.LatLngBounds();
+  legs.forEach((l) => {
+    const st = MODE_STYLE[l.mode ?? 'car'] ?? MODE_STYLE.car;
+    const a = { lat: l.lat1, lng: l.lng1 }; const b = { lat: l.lat2, lng: l.lng2 };
+    const line: Record<string, unknown> = { path: [a, b], strokeColor: st.color, strokeWeight: 4, map };
+    if (st.dash) { line.strokeOpacity = 0; line.icons = [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: st.color, scale: 3 }, offset: '0', repeat: '14px' }]; }
+    new google.maps.Polyline(line);
+    new google.maps.Marker({ position: { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 }, map,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 0 }, label: { text: legLabel(l), fontSize: '12px', fontWeight: '600' } });
+  });
+  points.forEach((p, i) => {
+    const pos = { lat: p.lat, lng: p.lng };
+    bounds.extend(pos);
+    const m = new google.maps.Marker({ position: pos, map, label: { text: String(p.n ?? i + 1), color: '#fff', fontWeight: '700' },
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 13, fillColor: '#E0412F', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 } });
+    m.addListener('click', () => { info.setContent(String(p.label).replace(/[<>&]/g, '')); info.open({ map, anchor: m }); });
+  });
+  if (connect && legs.length === 0 && points.length > 1) {
+    new google.maps.Polyline({ path: points.map((p) => ({ lat: p.lat, lng: p.lng })), strokeColor: '#E0412F', strokeOpacity: 0, map,
+      icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: '#E0412F', scale: 3 }, offset: '0', repeat: '14px' }] });
+  }
+  if (points.length === 1) { map.setCenter({ lat: points[0].lat, lng: points[0].lng }); map.setZoom(13); }
+  else if (points.length > 1) map.fitBounds(bounds, 48);
+}
+
+function GoogleWebMap({ mapKey, points, connect, legs, onFail }: { mapKey: string; points: MapPoint[]; connect: boolean; legs: Leg[]; onFail: (r: string) => void }) {
+  const ref = useRef<unknown>(null);
+  useEffect(() => {
+    let alive = true;
+    gmFailListeners.add(onFail);
+    const origError = console.error;
+    console.error = (...args: unknown[]) => {
+      const m = args.map(String).join(' ').match(/([A-Za-z]+MapError)/);
+      if (m) onFail(m[1]);
+      origError(...args);
+    };
+    loadGoogleMaps(mapKey).then((g) => {
+      const el = ref.current as unknown as HTMLElement | null;
+      if (alive && el) drawGoogle(g, el, points, connect, legs);
+    }).catch(() => onFail('chargement'));
+    return () => { alive = false; gmFailListeners.delete(onFail); console.error = origError; };
+  }, [mapKey, points, connect, legs]);
+  return <View ref={ref as never} style={{ width: '100%', height: '100%' }} accessibilityLabel="Carte du voyage" />;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
 // Une fois Google refusé dans cette session, on ne réessaie plus (carte de secours directement).
 let googleFailed: string | null = null;
 
@@ -139,6 +210,12 @@ export function TripMap({ points, connect = false, legs = [], height = 300, empt
   const [g, setG] = useState<{ ready: boolean; key: string | null }>({ ready: false, key: null });
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => { googleConfig().then((c) => setG({ ready: true, key: c.configured && !googleFailed ? c.mapKey : null })); }, []);
+  const fail = (reason: string) => {
+    if (googleFailed && reason === 'authentification') return; // garder la raison précise déjà reçue
+    console.warn('Carte Google refusée :', reason);
+    googleFailed = reason;
+    setFailed(reason); setG((x) => ({ ...x, key: null }));
+  };
   const onFail = (raw: unknown) => {
     try {
       const m = typeof raw === 'string' ? JSON.parse(raw) : null;
@@ -180,7 +257,8 @@ export function TripMap({ points, connect = false, legs = [], height = 300, empt
 
   return (
     <View style={{ height, borderRadius: radius.lg, overflow: 'hidden' }}>
-      <Frame srcDoc={html} title="Carte du voyage" style={{ width: '100%', height: '100%', border: 0 }} />
+      {g.key ? <GoogleWebMap mapKey={g.key} points={points} connect={connect} legs={legs} onFail={fail} />
+        : <Frame srcDoc={html} title="Carte du voyage" style={{ width: '100%', height: '100%', border: 0 }} />}
       {failed ? (
         <Text style={{ position: 'absolute', left: 8, bottom: 8, right: 8, fontSize: 11, color: colors.muted, backgroundColor: 'rgba(255,255,255,.85)', borderRadius: 6, padding: 4 }}>
           Carte Google indisponible ({failed}) : carte de secours affichée.
