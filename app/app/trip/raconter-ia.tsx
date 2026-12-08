@@ -10,6 +10,8 @@ import { useAuth } from '@/lib/auth';
 import { resolveGoogle } from '@/lib/google';
 import { liveCity } from '@/lib/livecoords';
 import { supabase } from '@/lib/supabase';
+import { MAX_PHOTOS_PER_ADDRESS, pickTripPhotos, uploadTripPhotos } from '@/lib/tripPhotos';
+import { Image } from 'expo-image';
 import { colors, fieldShadow, fonts, HIT, radius, space, type } from '@/lib/theme';
 
 // « Racontez votre voyage à l'IA » : la personne écrit ou dicte son voyage, l'IA relève les lieux cités
@@ -24,6 +26,8 @@ interface Found {
   /** Vérification Google : lieu retrouvé (adresse, lien) ou non. */
   g?: { status: 'loading' | 'found' | 'missing' | 'off'; placeId?: string | null; googleId?: string | null; address?: string | null };
   editing?: boolean; query?: string;
+  /** Photos choisies dans la galerie, envoyées à l'enregistrement. */
+  photos?: string[];
 }
 
 const strip = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -151,11 +155,15 @@ export default function RaconterIA() {
         have.add(pid);
         const slot = f.slot ?? categoryOf(f.category)?.slot ?? 'afternoon';
         const { count } = await supabase.from('activities').select('id', { count: 'exact', head: true }).eq('day_id', day.id).eq('slot', slot);
-        const { error: ie } = await supabase.from('activities').insert({
+        const { data: act, error: ie } = await supabase.from('activities').insert({
           trip_id: tripId, day_id: day.id, position: count ?? 0, origin: 'user', title: f.name, category: f.category, slot, place_id: pid,
           rating: f.rating, verdict: f.verdict, pros: f.pros, cons: f.cons, actual_cost: f.price ? { amount: f.price, unit: f.unit } : null, done: true,
-        });
-        if (ie) throw new Error(ie.message);
+        }).select('id').single();
+        if (ie || !act) throw new Error(ie?.message ?? 'Adresse non enregistrée.');
+        if (f.photos?.length) {
+          setProgress(`Envoi des photos de ${f.name}…`);
+          await uploadTripPhotos({ me, tripId, activityId: act.id as string, uris: f.photos });
+        }
         if (f.verdict) {
           await supabase.from('recommendations').insert({
             author_id: me, place_id: pid, source_trip_id: tripId, visibility: 'friends', rating: f.rating, verdict: f.verdict, category: f.category,
@@ -224,6 +232,28 @@ export default function RaconterIA() {
                 </Pressable>
                 <GoogleCheck f={f} cityLabel={f.city ?? stops.find((st) => st.id === d?.stop_id)?.label ?? null}
                   onEdit={() => set(i, { editing: !f.editing, query: f.query ?? f.name })} />
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginLeft: 34, marginTop: space.sm }}>
+                  {(f.photos ?? []).map((u) => (
+                    <View key={u} style={{ width: 72, height: 72 }}>
+                      <Image source={{ uri: u }} style={{ width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.chip }} contentFit="cover" accessibilityLabel={`Photo de ${f.name}`} />
+                      <Pressable accessibilityRole="button" accessibilityLabel="Retirer cette photo" hitSlop={10} onPress={() => set(i, { photos: (f.photos ?? []).filter((x) => x !== u) })}
+                        style={{ position: 'absolute', top: 3, right: 3, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(20,33,61,.65)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="close" size={14} color="#FFFFFF" />
+                      </Pressable>
+                    </View>
+                  ))}
+                  {(f.photos?.length ?? 0) < MAX_PHOTOS_PER_ADDRESS ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Ajouter des photos de ${f.name}`}
+                      onPress={async () => {
+                        const got = await pickTripPhotos(MAX_PHOTOS_PER_ADDRESS - (f.photos?.length ?? 0));
+                        if (got.length) set(i, { photos: [...(f.photos ?? []), ...got.map((x) => x.uri)], keep: true });
+                      }}
+                      style={{ height: 72, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 2, ...fieldShadow }}>
+                      <Ionicons name="camera-outline" size={22} color={colors.ink} />
+                      <Text style={[type.small, { fontSize: 12, color: colors.ink }]}>{f.photos?.length ? 'Ajouter' : 'Photos'}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 {f.editing ? (
                   <View style={{ marginLeft: 34, marginTop: space.sm }}>
                     <PlaceSearchField autoSearch label="Chercher le bon lieu sur Google" value={f.query ?? f.name} near={null}
