@@ -14,6 +14,8 @@ const MONTHLY_DETAILS_CAP = 9000;
 const DAILY_PER_USER = 400;
 const MAX_ITEMS = 25;
 const CACHE_DAYS = 30;
+const MONTHLY_AUTOCOMPLETE_CAP = 9000;
+const DAILY_AUTOCOMPLETE_PER_USER = 300;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -48,6 +50,81 @@ Deno.serve(async (req) => {
     if (!key) return json({ configured: false });
 
     const admin = createClient(url, service);
+
+    // ---------- Suggestions pendant la frappe (comme Google Maps), autour de la ville du jour ----------
+    // Facturation Google : chaque suggestion compte dans « Autocomplete Requests » (10 000 gratuites / mois),
+    // la session se termine par un « détail Essentials » (déjà plafonné ci-dessous). Plafond Triply : 9 000 / mois.
+    if (action === 'autocomplete' || action === 'pick') {
+      const mStart = new Date(); mStart.setUTCDate(1); mStart.setUTCHours(0, 0, 0, 0);
+      const dAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const session = String(body.session ?? '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) || null;
+      if (action === 'autocomplete') {
+        const input = String(body.input ?? '').trim().slice(0, 120);
+        if (input.length < 2) return json({ configured: true, suggestions: [] });
+        const [{ count: m }, { count: d }] = await Promise.all([
+          admin.from('usage_events').select('id', { count: 'exact', head: true }).eq('kind', 'google.autocomplete').gte('created_at', mStart.toISOString()),
+          admin.from('usage_events').select('id', { count: 'exact', head: true }).eq('kind', 'google.autocomplete').eq('user_id', user.id).gte('created_at', dAgo),
+        ]);
+        if ((m ?? 0) >= MONTHLY_AUTOCOMPLETE_CAP || (d ?? 0) >= DAILY_AUTOCOMPLETE_PER_USER) return json({ configured: true, limited: true, suggestions: [] });
+        const acReq: Record<string, unknown> = { input, languageCode: 'fr' };
+        if (session) acReq.sessionToken = session;
+        const near = body.near as { lat?: number; lng?: number } | null;
+        if (near && Number.isFinite(near.lat) && Number.isFinite(near.lng)) {
+          acReq.locationBias = { circle: { center: { latitude: near.lat, longitude: near.lng }, radius: 30000 } };
+          acReq.origin = { latitude: near.lat, longitude: near.lng };
+        }
+        if (typeof body.cc === 'string' && /^[A-Za-z]{2}$/.test(body.cc)) acReq.regionCode = body.cc.toLowerCase();
+        const r = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key,
+            'X-Goog-FieldMask': 'suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat,suggestions.placePrediction.types,suggestions.placePrediction.distanceMeters' },
+          body: JSON.stringify(acReq),
+        });
+        await admin.from('usage_events').insert({ user_id: user.id, kind: 'google.autocomplete', units: 1, est_cost_micro: 0 });
+        if (!r.ok) { console.error('autocomplete', r.status, (await r.text()).slice(0, 200)); return json({ configured: true, suggestions: [] }); }
+        const out = await r.json();
+        const suggestions = (out.suggestions ?? []).map((x: { placePrediction?: Record<string, any> }) => x.placePrediction).filter(Boolean).slice(0, 6)
+          .map((p: Record<string, any>) => ({
+            id: p.placeId as string,
+            name: p.structuredFormat?.mainText?.text ?? '',
+            detail: p.structuredFormat?.secondaryText?.text ?? '',
+            types: (p.types ?? []).slice(0, 8),
+            km: typeof p.distanceMeters === 'number' ? Math.round(p.distanceMeters / 100) / 10 : null,
+          }));
+        return json({ configured: true, suggestions });
+      }
+      // Choix d'une suggestion : position + adresse (« Essentials »), ce qui clôt la session.
+      const gid = String(body.placeId ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 300);
+      const pname = String(body.name ?? '').trim().slice(0, 120);
+      if (!gid || !pname) return json({ error: 'Lieu manquant.' }, 400);
+      const { data: known } = await admin.from('places').select('id, lat, lng, address, coords_at').eq('provider', 'google').eq('external_id', gid).maybeSingle();
+      const freshAt = new Date(Date.now() - CACHE_DAYS * 86400000).toISOString();
+      if (known?.lat != null && known.coords_at && known.coords_at > freshAt) {
+        return json({ configured: true, found: true, place_id: known.id, google_id: gid, lat: known.lat, lng: known.lng, address: known.address });
+      }
+      const [{ count: mc }, { count: dc }] = await Promise.all([
+        admin.from('usage_events').select('id', { count: 'exact', head: true }).eq('kind', 'google.details').gte('created_at', mStart.toISOString()),
+        admin.from('usage_events').select('id', { count: 'exact', head: true }).eq('kind', 'google.details').eq('user_id', user.id).gte('created_at', dAgo),
+      ]);
+      if ((mc ?? 0) >= MONTHLY_DETAILS_CAP || (dc ?? 0) >= DAILY_PER_USER) return json({ configured: true, limited: true, found: false });
+      const dr = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(gid)}?languageCode=fr${session ? `&sessionToken=${session}` : ''}`, {
+        headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'id,location,formattedAddress,types' },
+      });
+      await admin.from('usage_events').insert({ user_id: user.id, kind: 'google.details', units: 1, est_cost_micro: 0 });
+      if (!dr.ok) { console.error('details', dr.status); return json({ configured: true, found: false }); }
+      const d = await dr.json();
+      const loc = d.location ? { lat: d.location.latitude as number, lng: d.location.longitude as number } : null;
+      if (!loc) return json({ configured: true, found: false });
+      const address = d.formattedAddress ? String(d.formattedAddress).slice(0, 200) : null;
+      const cc = typeof body.cc === 'string' && /^[A-Za-z]{2}$/.test(body.cc) ? body.cc.toUpperCase() : null;
+      const now = new Date().toISOString();
+      const { data: saved, error } = known
+        ? await admin.from('places').update({ lat: loc.lat, lng: loc.lng, coords_at: now, ...(address ? { address } : {}) }).eq('id', known.id).select('id').single()
+        : await admin.from('places').insert({ provider: 'google', external_id: gid, name: pname, lat: loc.lat, lng: loc.lng, address, country_code: cc, coords_at: now, created_by: user.id }).select('id').single();
+      if (error) console.error('places', error.message);
+      return json({ configured: true, found: true, place_id: saved?.id ?? known?.id ?? null, google_id: gid, lat: loc.lat, lng: loc.lng, address, types: d.types ?? [] });
+    }
+
     const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
     const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const [{ count: monthCount }, { count: dayCount }] = await Promise.all([

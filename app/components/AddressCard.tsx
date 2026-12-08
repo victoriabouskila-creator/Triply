@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stars } from '@/components/ui';
 import { categoryOf, mapsUrl, partnerLinks, priceText, SLOT_LABEL, verdictOf, type Slot } from '@/lib/addresses';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
@@ -13,8 +14,8 @@ export interface AddressRow {
   places?: { name: string; address?: string | null; external_id?: string | null; provider?: string | null } | null;
 }
 
-export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress }: {
-  a: AddressRow; n: number; city: string | null;
+export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos, onPhoto }: {
+  a: AddressRow; n: number; city: string | null; photos?: { id: string; url?: string }[]; onPhoto?: (index: number) => void;
   onEdit?: () => void; onUp?: (() => void) | null; onDown?: (() => void) | null; onPress?: () => void;
 }) {
   const cat = categoryOf(a.category);
@@ -66,6 +67,16 @@ export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress }: {
           {a.cons ? <Text style={[type.body, { color: colors.ink }]}><Text style={{ fontFamily: fonts.bold, color: '#A12A1A' }}>− </Text>{a.cons}</Text> : null}
           {a.review && !a.pros && !a.cons ? <Text style={[type.body, { color: colors.ink }]}>« {a.review} »</Text> : null}
         </View>
+      ) : null}
+
+      {photos?.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginLeft: 38, marginTop: space.sm }} contentContainerStyle={{ gap: 8 }}>
+          {photos.map((ph, i) => (
+            <Pressable key={ph.id} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1} de ${name}`} onPress={() => onPhoto?.(i)}>
+              <Image source={ph.url ? { uri: ph.url } : undefined} style={{ width: 132, height: 132, borderRadius: radius.md, backgroundColor: colors.chip }} contentFit="cover" />
+            </Pressable>
+          ))}
+        </ScrollView>
       ) : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginLeft: 38, marginTop: space.sm }}>

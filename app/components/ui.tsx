@@ -98,7 +98,7 @@ export function IconButton({ icon, label, onPress, color = colors.ink, badge, si
   );
 }
 
-export function Field({ label, hint, error, right, secureTextEntry, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null; right?: ReactNode }) {
+export function Field({ label, hint, error, right, secureTextEntry, boxHeight, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null; right?: ReactNode; boxHeight?: number }) {
   const [shown, setShown] = useState(false);
   const [focused, setFocused] = useState(false);
   const eye = secureTextEntry ? (
@@ -110,11 +110,11 @@ export function Field({ label, hint, error, right, secureTextEntry, ...props }: 
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={type.label}>{label}</Text>
-      <View style={[styles.input, focused && fieldShadowFocus, props.multiline && { minHeight: 84, alignItems: 'flex-start' }, error ? { borderWidth: 1.5, borderColor: colors.danger } : null]}>
+      <View style={[styles.input, focused && fieldShadowFocus, props.multiline && { minHeight: boxHeight ?? 84, alignItems: 'flex-start' }, error ? { borderWidth: 1.5, borderColor: colors.danger } : null]}>
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}
-          style={[{ flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 }, { outlineStyle: 'none' } as object, props.multiline && { textAlignVertical: 'top' }]}
+          style={[{ flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 }, { outlineStyle: 'none' } as object, props.multiline && { textAlignVertical: 'top', alignSelf: 'stretch' }, boxHeight ? { minHeight: boxHeight - 8 } : null]}
           {...props}
           onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}

@@ -1,0 +1,134 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+// « Racontez votre voyage à l'IA » : à partir du récit (écrit ou dicté), Claude Haiku 5.5 relève
+// UNIQUEMENT les lieux que la personne cite, avec ce qu'elle en dit. Rien n'est enregistré ici :
+// l'appli affiche la liste, la personne la corrige puis valide.
+const MODEL = 'claude-haiku-5-5';
+const DAILY_LIMIT = 15;
+const MAX_TEXT = 8000;
+const CATEGORIES = ['hotel', 'restaurant', 'cafe', 'bar', 'activity', 'visit', 'nature', 'beach', 'shopping', 'transport', 'other'];
+const SLOTS = ['morning', 'lunch', 'afternoon', 'dinner', 'evening'];
+const USD_TO_EUR = 0.92;
+
+const SYSTEM = `Tu aides une personne à raconter un voyage qu'elle a DÉJÀ fait, dans l'application Triply.
+À partir de son récit, tu relèves chaque lieu précis qu'elle cite (hôtel, restaurant, café, bar, musée, monument, plage, parc, boutique, activité, excursion…).
+
+Règles strictes :
+- N'invente RIEN. Uniquement les lieux nommés ou clairement désignés dans le récit. Pas de suggestion, pas de lieu « probable ».
+- Un lieu vague sans nom (« un petit resto sur le port ») : garde-le seulement si la description permet de le reconnaître, sinon ignore-le.
+- Corrige l'orthographe des noms connus (ex. « colisé » → « Colisée »), sans changer de lieu.
+- "ville" : la ville ou la zone du lieu d'après le récit et les étapes fournies (null si inconnue).
+- "jour" : numéro du jour du voyage (1, 2, 3…) si le récit permet de le savoir (« le premier soir », « le 3e jour », une date), sinon null.
+- "categorie" parmi : ${CATEGORIES.join(', ')}.
+- "moment" parmi : ${SLOTS.join(', ')} (hôtel : evening ; déjeuner : lunch ; dîner : dinner), ou null.
+- "avis" : "yes" si la personne a clairement aimé / recommande, "no" si elle déconseille ou a été déçue, "meh" si mitigé, null si elle n'en dit rien.
+- "note" : un nombre de 1 à 5 SEULEMENT si la personne donne une note explicite, sinon null.
+- "bien" et "moins_bien" : reprends en quelques mots ce qu'ELLE a dit (pas d'ajout), sinon null.
+- "prix" : montant en euros seulement s'il est dit, avec "unite" parmi total, night, person ; sinon null.
+
+Réponds uniquement avec un JSON valide, sans texte autour :
+{"lieux":[{"nom":"","ville":null,"jour":null,"categorie":"","moment":null,"avis":null,"note":null,"bien":null,"moins_bien":null,"prix":null,"unite":null}]}`;
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+function parseModelJson(text: string) {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  try { return JSON.parse(cleaned); } catch { /* on isole l'objet */ }
+  const a = cleaned.indexOf('{'); const b = cleaned.lastIndexOf('}');
+  if (a >= 0 && b > a) return JSON.parse(cleaned.slice(a, b + 1));
+  throw new Error('json');
+}
+const str = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  try {
+    const url = Deno.env.get('SUPABASE_URL')!;
+    const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+    if (!apiKey) return json({ error: 'La clé IA n’est pas configurée sur le serveur.' }, 500);
+
+    const userClient = createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return json({ error: 'Connectez-vous pour continuer.' }, 401);
+
+    const body = await req.json().catch(() => ({}));
+    const tripId = String(body.trip_id ?? '');
+    const text = String(body.text ?? '').trim().slice(0, MAX_TEXT);
+    if (text.length < 20) return json({ error: 'Racontez un peu plus votre voyage (quelques phrases).' }, 400);
+
+    const { data: trip } = await userClient.from('trips').select('id, owner_id, title, start_date, end_date').eq('id', tripId).maybeSingle();
+    if (!trip || trip.owner_id !== user.id) return json({ error: 'Voyage introuvable.' }, 404);
+
+    const admin = createClient(url, service);
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await admin.from('usage_events').select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id).eq('kind', 'ai.raconter').gte('created_at', since);
+    if ((count ?? 0) >= DAILY_LIMIT) return json({ error: 'Limite atteinte pour aujourd’hui : réessayez demain.' }, 429);
+
+    const [{ data: stops }, { data: days }] = await Promise.all([
+      admin.from('trip_stops').select('label, country_code, position').eq('trip_id', tripId).order('position'),
+      admin.from('trip_days').select('day_index, date').eq('trip_id', tripId).order('day_index'),
+    ]);
+    const context = {
+      voyage: trip.title,
+      dates: trip.start_date ? { debut: trip.start_date, fin: trip.end_date } : null,
+      etapes: (stops ?? []).map((s) => ({ ville: s.label, pays: s.country_code })),
+      jours: (days ?? []).map((d) => ({ numero: d.day_index, date: d.date })),
+    };
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL, max_tokens: 6000, system: SYSTEM,
+        messages: [{ role: 'user', content: `Contexte du voyage (JSON) :\n${JSON.stringify(context)}\n\nRécit de la personne :\n"""\n${text}\n"""` }],
+      }),
+    });
+    if (!res.ok) {
+      console.error('anthropic', res.status, (await res.text()).slice(0, 300));
+      return json({ error: 'Le service IA est indisponible pour le moment. Réessayez plus tard.' }, 502);
+    }
+    const out = await res.json();
+    const usage = out.usage ?? {};
+    const usd = ((usage.input_tokens ?? 0) * 1 + (usage.output_tokens ?? 0) * 5) / 1_000_000;
+    await admin.from('usage_events').insert({ user_id: user.id, kind: 'ai.raconter', units: 1, est_cost_micro: Math.round(usd * USD_TO_EUR * 1_000_000) });
+
+    let parsed;
+    try { parsed = parseModelJson((out.content ?? []).map((b: { text?: string }) => b.text ?? '').join('')); } catch {
+      return json({ error: 'La réponse de l’IA n’a pas pu être lue. Réessayez.' }, 502);
+    }
+    const maxDay = (days ?? []).length;
+    const places = (Array.isArray(parsed?.lieux) ? parsed.lieux : []).slice(0, 60).flatMap((p: Record<string, unknown>) => {
+      const name = str(p.nom, 120);
+      if (!name) return [];
+      const day = Number(p.jour);
+      const rating = Number(p.note);
+      const price = Number(p.prix);
+      return [{
+        name,
+        city: str(p.ville, 80),
+        day: Number.isInteger(day) && day >= 1 && day <= Math.max(maxDay, 1) ? day : null,
+        category: CATEGORIES.includes(String(p.categorie)) ? String(p.categorie) : 'other',
+        slot: SLOTS.includes(String(p.moment)) ? String(p.moment) : null,
+        verdict: ['yes', 'meh', 'no'].includes(String(p.avis)) ? String(p.avis) : null,
+        rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
+        pros: str(p.bien, 600),
+        cons: str(p.moins_bien, 600),
+        price: Number.isFinite(price) && price > 0 && price < 1_000_000 ? Math.round(price) : null,
+        unit: ['total', 'night', 'person'].includes(String(p.unite)) ? String(p.unite) : 'total',
+      }];
+    });
+    return json({ places });
+  } catch (e) {
+    console.error(e);
+    return json({ error: 'Erreur serveur inattendue.' }, 500);
+  }
+});

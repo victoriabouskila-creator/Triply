@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { BackHeader } from '@/components/Header';
 import { Scene, Shade } from '@/components/Scene';
 import { TRIP_SELECT, tripScene } from '@/components/TripCard';
@@ -14,9 +15,11 @@ import { liveCity, livePlace, mapsSearchUrl } from '@/lib/livecoords';
 import { generateProgram as runProgram } from '@/lib/itinerary';
 import { FUTURE_TRIPS } from '@/lib/features';
 import { AddressCard } from '@/components/AddressCard';
+import { PhotoViewer } from '@/components/PhotoViewer';
+import { listTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, HIT, space, type } from '@/lib/theme';
+import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
 import { fmtEur, type PriceUnit } from '@/lib/pricing';
 import { needsReview, type Continent, type Trip, type Visibility } from '@/lib/types';
 
@@ -83,6 +86,8 @@ export default function TripDetail() {
 
   const me = session?.user.id;
   const isOwner = trip?.owner_id === me;
+  const [photos, setPhotos] = useState<TripPhoto[]>([]);
+  const [viewer, setViewer] = useState<{ list: TripPhoto[]; start: number } | null>(null);
   const travelersCount = Math.max(1, (trip as unknown as { travelers?: { count?: number } | null } | null)?.travelers?.count ?? 1);
 
   const load = useCallback(async () => {
@@ -90,6 +95,7 @@ export default function TripDetail() {
     const { data } = await supabase.from('trips').select(`${TRIP_SELECT}, travelers, review, pros, cons`).eq('id', id).maybeSingle();
     if (!data) { setState('denied'); return; }
     setTrip(data as unknown as Trip);
+    listTripPhotos(id).then(setPhotos).catch(() => {});
     const [d, c, s, a] = await Promise.all([
       supabase.from('trip_days').select('id, day_index, date, title, stop_id').eq('trip_id', id).order('day_index'),
       supabase.rpc('trip_continents', { trip: id }),
@@ -591,8 +597,24 @@ export default function TripDetail() {
       {raconter && isOwner && !FUTURE_TRIPS && !activities.length ? (
         <Card>
           <Text style={type.h2}>Votre voyage est créé ✨</Text>
-          <Text style={[type.body, { marginTop: 4 }]}>Ajoutez maintenant vos adresses, jour par jour : où vous avez dormi, mangé, ce que vous avez visité. Pour chacune : une note, et ce qui était bien ou moins bien.</Text>
+          <Text style={[type.body, { marginTop: 4 }]}>Le plus simple : racontez-le à l’IA, à l’écrit ou à voix haute. Elle retrouve vos adresses et votre avis, vous vérifiez, puis vous ajoutez à la main ce qui manque.</Text>
+          <Button label="Raconter mon voyage à l’IA" icon="sparkles-outline" style={{ marginTop: space.md }}
+            onPress={() => router.push({ pathname: '/trip/raconter-ia', params: { trip: id } })} />
         </Card>
+      ) : null}
+
+      {photos.length ? (
+        <View style={{ marginBottom: space.md }}>
+          <Text style={[type.h2, { marginBottom: space.sm }]}>Photos du voyage</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6, paddingHorizontal: 2 }}>
+            {photos.map((ph, k) => (
+              <Pressable key={ph.id} accessibilityRole="button" accessibilityLabel={`Photo ${k + 1} du voyage`} onPress={() => setViewer({ list: photos, start: k })}
+                style={{ borderRadius: radius.lg, ...shadow }}>
+                <Image source={ph.url ? { uri: ph.url } : undefined} style={{ width: 168, height: 210, borderRadius: radius.lg, backgroundColor: colors.chip }} contentFit="cover" />
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
       ) : null}
 
       <Card>
@@ -638,6 +660,8 @@ export default function TripDetail() {
           <View style={{ marginTop: space.xs }}>
             {dayActs.length ? dayActs.map((x, i) => (
               <AddressCard key={x.id} a={x} n={i + 1} city={stops.find((s) => s.id === currentDay.stop_id)?.label ?? stops[0]?.label ?? null}
+                photos={photos.filter((ph) => ph.activity_id === x.id)}
+                onPhoto={(k) => setViewer({ list: photos.filter((ph) => ph.activity_id === x.id), start: k })}
                 onEdit={isOwner ? () => router.push({ pathname: '/trip/adresse', params: { trip: id, act: x.id } }) : undefined}
                 onUp={isOwner ? (i > 0 ? () => moveActivity(x, -1) : null) : undefined}
                 onDown={isOwner ? (i < dayActs.length - 1 ? () => moveActivity(x, 1) : null) : undefined} />
@@ -647,6 +671,10 @@ export default function TripDetail() {
             {isOwner ? (
               <Button label="Ajouter une adresse" icon="add" onPress={() => router.push({ pathname: '/trip/adresse', params: { trip: id, day: currentDay.id } })}
                 style={{ marginTop: space.md }} accessibilityHint="Hôtel, restaurant, activité… avec votre note et votre avis" />
+            ) : null}
+            {isOwner ? (
+              <Button label="Raconter à l’IA" icon="sparkles-outline" variant="outline" onPress={() => router.push({ pathname: '/trip/raconter-ia', params: { trip: id } })}
+                accessibilityHint="Écrivez ou dictez votre voyage : l’IA retrouve les lieux cités" />
             ) : null}
           </View>
         ) : currentDay ? (
@@ -789,6 +817,7 @@ export default function TripDetail() {
           <Button label={saved ? '❤️ Enregistré' : '♡ Enregistrer ce voyage'} variant={saved ? 'secondary' : 'primary'} onPress={toggleSave} />
         </>
       )}
+      <PhotoViewer photos={viewer?.list ?? []} start={viewer?.start ?? null} onClose={() => setViewer(null)} />
     </Screen>
   );
 }

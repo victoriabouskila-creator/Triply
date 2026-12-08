@@ -66,3 +66,20 @@ export function cleanLink(v: string): string | null {
   const withProto = /^https?:\/\//i.test(t) ? t : `https://${t}`;
   try { const u = new URL(withProto); return u.hostname.includes('.') ? u.toString().slice(0, 500) : null; } catch { return null; }
 }
+
+/** Type d'adresse deviné à partir des catégories Google (hôtel, restaurant…). */
+export function categoryFromTypes(types: string[] | null | undefined): Category | null {
+  const t = new Set(types ?? []);
+  const has = (...k: string[]) => k.some((x) => t.has(x));
+  if (has('lodging', 'hotel', 'resort_hotel', 'hostel', 'bed_and_breakfast', 'guest_house', 'motel', 'campground')) return 'hotel';
+  if (has('cafe', 'coffee_shop', 'bakery', 'tea_house', 'ice_cream_shop', 'dessert_shop')) return 'cafe';
+  if (has('bar', 'pub', 'wine_bar', 'night_club', 'cocktail_bar')) return 'bar';
+  if (has('restaurant', 'meal_takeaway', 'food', 'brunch_restaurant', 'pizza_restaurant')) return 'restaurant';
+  if (has('beach')) return 'beach';
+  if (has('park', 'national_park', 'hiking_area', 'natural_feature', 'garden', 'botanical_garden')) return 'nature';
+  if (has('museum', 'art_gallery', 'church', 'place_of_worship', 'historical_landmark', 'monument', 'tourist_attraction', 'cultural_landmark')) return 'visit';
+  if (has('shopping_mall', 'store', 'clothing_store', 'market', 'department_store', 'book_store')) return 'shopping';
+  if (has('airport', 'train_station', 'bus_station', 'ferry_terminal', 'subway_station', 'car_rental')) return 'transport';
+  if (has('amusement_park', 'zoo', 'aquarium', 'spa', 'water_park', 'tour_agency', 'gym', 'bowling_alley')) return 'activity';
+  return null;
+}

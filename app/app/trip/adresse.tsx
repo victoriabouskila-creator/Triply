@@ -4,12 +4,15 @@ import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
 import { Button, Card, Chip, ErrorText, Field, Screen, Stars } from '@/components/ui';
+import { PlaceSearchField } from '@/components/PlaceSearchField';
 import {
-  CATEGORIES, categoryOf, cleanLink, PRICE_UNITS, SLOT_LABEL, VERDICTS,
+  CATEGORIES, categoryFromTypes, categoryOf, cleanLink, PRICE_UNITS, SLOT_LABEL, VERDICTS,
   type Category, type PriceUnit, type Slot, type Verdict,
 } from '@/lib/addresses';
 import { useAuth } from '@/lib/auth';
 import { liveCity, livePlace } from '@/lib/livecoords';
+import { deleteTripPhoto, listTripPhotos, MAX_PHOTOS_PER_ADDRESS, pickTripPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
+import { Image } from 'expo-image';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, space, type, fieldShadow, shadowLift } from '@/lib/theme';
 
@@ -47,6 +50,10 @@ export default function AddressEditor() {
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Photos : celles déjà en ligne, celles à ajouter et celles à retirer (appliqué à l'enregistrement).
+  const [photos, setPhotos] = useState<TripPhoto[]>([]);
+  const [newPhotos, setNewPhotos] = useState<string[]>([]);
+  const [dropPhotos, setDropPhotos] = useState<TripPhoto[]>([]);
 
   useEffect(() => {
     if (!tripId) return;
@@ -72,12 +79,20 @@ export default function AddressEditor() {
         setPlaceId(row.place_id); setPlaceName(row.places?.name ?? null);
         if (row.places) setFound({ address: row.places.address, ok: true });
       } else if (!dayParam && d?.length) setDayId(d[0].id);
+      if (act) setPhotos((await listTripPhotos(tripId)).filter((ph) => ph.activity_id === act));
       setLoaded(true);
     })();
   }, [tripId, act, dayParam]);
 
   const stopOf = (id: string | null) => stops.find((s) => s.id === days.find((d) => d.id === id)?.stop_id) ?? stops[0];
   const stop = stopOf(dayId);
+  // Centre de la recherche : la ville du jour choisi.
+  const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (stop) liveCity(stop.label, stop.country_code).then((c) => { if (alive) setNear(c); });
+    return () => { alive = false; };
+  }, [stop?.id]);
 
   // Recherche du lieu sur Google, autour de la ville de la journée.
   async function locate(): Promise<{ placeId: string | null; address: string | null } | null> {
@@ -139,7 +154,10 @@ export default function AddressEditor() {
         if (ie || !ins) throw new Error(ie?.message ?? 'Adresse non enregistrée.');
         actId = ins.id as string;
       }
-      // 3. Partagée avec les amis (avec la note et le verdict), pour leurs futurs voyages.
+      // 3. Photos : retraits puis ajouts.
+      for (const ph of dropPhotos) await deleteTripPhoto(ph);
+      if (newPhotos.length && actId) await uploadTripPhotos({ me, tripId, activityId: actId, uris: newPhotos, startAt: photos.length });
+      // 4. Partagée avec les amis (avec la note et le verdict), pour leurs futurs voyages.
       const { data: existing } = await supabase.from('recommendations').select('id').eq('author_id', me).eq('source_trip_id', tripId).eq('place_id', pid).maybeSingle();
       const reco = {
         comment: [pros.trim() && `+ ${pros.trim()}`, cons.trim() && `− ${cons.trim()}`].filter(Boolean).join('\n').slice(0, 1000) || null,
@@ -200,11 +218,15 @@ export default function AddressEditor() {
         ))}
       </View>
 
-      <Field label="Nom du lieu" value={name} maxLength={120}
-        onChangeText={(v) => { setName(v); if (found && v.trim() !== placeName) setFound(null); }}
-        onBlur={() => { if (name.trim().length >= 2) locate(); }}
-        placeholder={category === 'hotel' ? 'Ex. : Hotel Artemide' : category === 'restaurant' ? 'Ex. : Roscioli' : 'Ex. : Colisée'}
-        hint={stop ? `Cherché autour de ${stop.label}.` : undefined} />
+      <PlaceSearchField label="Nom du lieu" value={name} near={near} cc={stop?.country_code ?? null}
+        onChangeText={(v) => { setName(v.slice(0, 120)); if (found && v.trim() !== placeName) setFound(null); }}
+        onPicked={(r) => {
+          setName(r.name); setPlaceName(r.name);
+          if (r.placeId) { setPlaceId(r.placeId); setFound({ address: r.address, ok: true }); } else setFound({ address: null, ok: false });
+          if (!category) { const c = categoryFromTypes(r.types); if (c) setCategory(c); }
+        }}
+        placeholder={category === 'hotel' ? 'Ex. : Hotel Artemide' : category === 'restaurant' ? 'Ex. : Roscioli' : 'Tapez le nom : Colisée, Roscioli…'}
+        hint={stop ? `Tapez quelques lettres : les lieux autour de ${stop.label} s’affichent en premier.` : undefined} />
       {searching ? <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.md }]}>Recherche sur la carte…</Text>
         : found ? (
           <View style={{ flexDirection: 'row', gap: 6, marginTop: -space.sm, marginBottom: space.md, alignItems: 'flex-start' }}>
@@ -255,10 +277,44 @@ export default function AddressEditor() {
         </View>
       </Card>
 
+      <Card>
+        <Text style={type.h2}>Vos photos</Text>
+        <Text style={[type.small, { marginTop: 2 }]}>Vos amis les verront sur cette adresse, avec votre avis.</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: space.md }}>
+          {photos.map((ph) => (
+            <PhotoThumb key={ph.id} uri={ph.url} onRemove={() => { setPhotos((l) => l.filter((x) => x.id !== ph.id)); setDropPhotos((l) => [...l, ph]); }} />
+          ))}
+          {newPhotos.map((u) => <PhotoThumb key={u} uri={u} onRemove={() => setNewPhotos((l) => l.filter((x) => x !== u))} />)}
+          {photos.length + newPhotos.length < MAX_PHOTOS_PER_ADDRESS ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Ajouter des photos"
+              onPress={async () => {
+                const got = await pickTripPhotos(MAX_PHOTOS_PER_ADDRESS - photos.length - newPhotos.length);
+                if (got.length) setNewPhotos((l) => [...l, ...got.map((g) => g.uri)]);
+              }}
+              style={{ width: 92, height: 92, borderRadius: radius.md, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', ...fieldShadow }}>
+              <Ionicons name="camera-outline" size={26} color={colors.ink} />
+              <Text style={[type.small, { fontSize: 12, color: colors.ink }]}>Ajouter</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </Card>
+
       {error ? <ErrorText>{error}</ErrorText> : null}
       <Button label={saving ? 'Enregistrement…' : 'Enregistrer l’adresse'} loading={saving} onPress={save} style={{ marginTop: space.sm }} />
       {act ? <Button label="Supprimer cette adresse" variant="danger" onPress={remove} /> : null}
       <Text style={[type.small, { marginTop: space.sm }]}>Si vous donnez un avis (recommandé, bof ou à éviter), l’adresse apparaît chez vos amis dans « Les adresses de mes amis ».</Text>
     </Screen>
+  );
+}
+
+function PhotoThumb({ uri, onRemove }: { uri?: string; onRemove: () => void }) {
+  return (
+    <View style={{ width: 92, height: 92 }}>
+      <Image source={uri ? { uri } : undefined} style={{ width: 92, height: 92, borderRadius: radius.md, backgroundColor: colors.chip }} contentFit="cover" accessibilityLabel="Photo de l’adresse" />
+      <Pressable accessibilityRole="button" accessibilityLabel="Retirer cette photo" onPress={onRemove} hitSlop={10}
+        style={{ position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(20,33,61,.65)', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="close" size={16} color="#FFFFFF" />
+      </Pressable>
+    </View>
   );
 }

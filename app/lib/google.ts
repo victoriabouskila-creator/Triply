@@ -47,3 +47,30 @@ export function resolveGoogle(item: GoogleItem): Promise<GoogleResult | null> {
     if (!timer) timer = setTimeout(flush, 60);
   });
 }
+
+// ---------- Recherche pendant la frappe (comme Google Maps) ----------
+export interface PlaceSuggestion { id: string; name: string; detail: string; types: string[]; km: number | null }
+
+/** Jeton de session Google : regroupe les frappes d'une même recherche (moins cher). */
+export function newSearchSession(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+export async function suggestPlaces(input: string, session: string, near: { lat: number; lng: number } | null, cc: string | null): Promise<PlaceSuggestion[] | null> {
+  try {
+    const { data } = await supabase.functions.invoke('google-places', { body: { action: 'autocomplete', input, session, near, cc } });
+    if (!data || data.configured === false) return null;
+    return (data.suggestions ?? []) as PlaceSuggestion[];
+  } catch { return null; }
+}
+
+export async function pickPlace(s: PlaceSuggestion, session: string, cc: string | null): Promise<{ place_id: string | null; address: string | null; types: string[] } | null> {
+  try {
+    const { data } = await supabase.functions.invoke('google-places', { body: { action: 'pick', placeId: s.id, name: s.name, session, cc } });
+    if (!data?.found) return null;
+    return { place_id: data.place_id ?? null, address: data.address ?? null, types: data.types ?? s.types };
+  } catch { return null; }
+}
