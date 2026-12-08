@@ -5,16 +5,18 @@ import { newSearchSession, pickPlace, suggestPlaces, type PlaceSuggestion } from
 import { colors, fieldShadow, fieldShadowFocus, fonts, HIT, radius, space, type } from '@/lib/theme';
 
 // Champ « Nom du lieu » qui propose les lieux Google pendant la frappe, en priorité autour de la ville du jour.
-export function PlaceSearchField({ label, value, onChangeText, near, cc, placeholder, hint, onPicked }: {
+export function PlaceSearchField({ label, value, onChangeText, near, cc, placeholder, hint, onPicked, autoSearch }: {
   label: string; value: string; onChangeText: (v: string) => void;
   near: { lat: number; lng: number } | null; cc: string | null; placeholder?: string; hint?: string;
   onPicked: (r: { name: string; placeId: string | null; address: string | null; types: string[] }) => void;
+  /** Lance la recherche tout de suite avec le texte déjà présent. */
+  autoSearch?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const [hits, setHits] = useState<PlaceSuggestion[]>([]);
   const [busy, setBusy] = useState(false);
   const session = useRef(newSearchSession());
-  const typed = useRef(false);
+  const typed = useRef(!!autoSearch);
 
   useEffect(() => {
     const q = value.trim();

@@ -158,10 +158,10 @@ Deno.serve(async (req) => {
       if (!placeId) { results.push({ key: it.key, found: false }); continue; }
 
       // 2. Déjà connu et récent ? Pas de nouvel appel.
-      const { data: known } = await admin.from('places').select('id, lat, lng, coords_at')
+      const { data: known } = await admin.from('places').select('id, lat, lng, coords_at, address')
         .eq('provider', 'google').eq('external_id', placeId).maybeSingle();
       if (known?.lat != null && known.coords_at && known.coords_at > fresh) {
-        results.push({ key: it.key, found: true, place_id: known.id, google_id: placeId, lat: known.lat, lng: known.lng });
+        results.push({ key: it.key, found: true, place_id: known.id, google_id: placeId, lat: known.lat, lng: known.lng, address: known.address ?? null });
         continue;
       }
       if (budget <= 0) { results.push({ key: it.key, found: false, limited: true }); continue; }

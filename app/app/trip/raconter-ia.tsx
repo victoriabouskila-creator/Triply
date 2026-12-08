@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
+import { PlaceSearchField } from '@/components/PlaceSearchField';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
-import { categoryOf, verdictOf, type Category, type Slot } from '@/lib/addresses';
+import { categoryOf, mapsUrl, verdictOf, type Category, type Slot } from '@/lib/addresses';
 import { useAuth } from '@/lib/auth';
 import { resolveGoogle } from '@/lib/google';
 import { liveCity } from '@/lib/livecoords';
@@ -20,6 +21,9 @@ interface Found {
   name: string; city: string | null; day: number | null; category: Category; slot: Slot | null;
   verdict: 'yes' | 'meh' | 'no' | null; rating: number | null; pros: string | null; cons: string | null;
   price: number | null; unit: 'total' | 'night' | 'person'; keep: boolean;
+  /** Vérification Google : lieu retrouvé (adresse, lien) ou non. */
+  g?: { status: 'loading' | 'found' | 'missing' | 'off'; placeId?: string | null; googleId?: string | null; address?: string | null };
+  editing?: boolean; query?: string;
 }
 
 const strip = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -83,6 +87,22 @@ export default function RaconterIA() {
     const list = ((data?.places ?? []) as Omit<Found, 'keep'>[]).map((p) => ({ ...p, keep: true }));
     if (!list.length) { setError('Aucun lieu précis trouvé dans votre récit. Citez les noms : hôtel, restaurants, visites…'); return; }
     setItems(list);
+    checkGoogle(list);
+  }
+
+  // Chaque lieu cité est cherché sur Google, autour de la ville du jour : adresse + lien pour vérifier.
+  async function checkGoogle(list: Found[]) {
+    setItems(list.map((x) => ({ ...x, g: { status: 'loading' } })));
+    const near = new Map<string, Promise<{ lat: number; lng: number } | null>>();
+    await Promise.all(list.map(async (f, i) => {
+      const stop = stops.find((st) => st.id === dayFor(f)?.stop_id) ?? stops[0];
+      if (stop && !near.has(stop.id)) near.set(stop.id, liveCity(stop.label, stop.country_code));
+      const n = stop ? await near.get(stop.id)! : null;
+      const r = await resolveGoogle({ name: f.name, city: f.city ?? stop?.label ?? null, cc: stop?.country_code ?? null, near: n, kind: 'place' });
+      const g: Found['g'] = r === null ? { status: 'off' } : r.found && r.place_id
+        ? { status: 'found', placeId: r.place_id, googleId: r.google_id ?? null, address: r.address ?? null } : { status: 'missing' };
+      setItems((l) => l && l.map((x, j) => (j === i ? { ...x, g } : x)));
+    }));
   }
 
   // Jour d'une adresse : celui donné par l'IA, sinon le premier jour de la ville citée, sinon le premier jour.
@@ -115,8 +135,11 @@ export default function RaconterIA() {
         const stop = stops.find((s) => s.id === day.stop_id) ?? stops[0];
         if (stop && !nearBy.has(stop.id)) nearBy.set(stop.id, await liveCity(stop.label, stop.country_code));
         const near = stop ? nearBy.get(stop.id) ?? null : null;
-        const g = await resolveGoogle({ name: f.name, city: f.city ?? stop?.label ?? null, cc: stop?.country_code ?? null, near, kind: 'place' });
-        let pid = g?.found ? g.place_id ?? null : null;
+        let pid = f.g?.status === 'found' ? f.g.placeId ?? null : null;
+        if (!pid && f.g?.status !== 'missing') {
+          const g = await resolveGoogle({ name: f.name, city: f.city ?? stop?.label ?? null, cc: stop?.country_code ?? null, near, kind: 'place' });
+          pid = g?.found ? g.place_id ?? null : null;
+        }
         if (pid && have.has(pid)) continue; // déjà dans le voyage
         if (!pid) {
           const { data: p, error: pe } = await supabase.from('places').insert({
@@ -199,6 +222,17 @@ export default function RaconterIA() {
                     {f.cons ? <Text style={[type.small, { color: colors.ink }]}>− {f.cons}</Text> : null}
                   </View>
                 </Pressable>
+                <GoogleCheck f={f} cityLabel={f.city ?? stops.find((st) => st.id === d?.stop_id)?.label ?? null}
+                  onEdit={() => set(i, { editing: !f.editing, query: f.query ?? f.name })} />
+                {f.editing ? (
+                  <View style={{ marginLeft: 34, marginTop: space.sm }}>
+                    <PlaceSearchField autoSearch label="Chercher le bon lieu sur Google" value={f.query ?? f.name} near={null}
+                      cc={stops.find((st) => st.id === d?.stop_id)?.country_code ?? null}
+                      onChangeText={(v) => set(i, { query: v })}
+                      onPicked={(r) => set(i, { name: r.name, editing: false, keep: true,
+                        g: r.placeId ? { status: 'found', placeId: r.placeId, googleId: null, address: r.address } : { status: 'missing' } })} />
+                  </View>
+                ) : null}
                 {days.length > 1 ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.sm, marginLeft: 34 }}>
                     {days.map((x) => (
@@ -222,3 +256,34 @@ export default function RaconterIA() {
     </Screen>
   );
 }
+
+// Ligne « vérifié sur Google » sous chaque adresse trouvée par l'IA.
+function GoogleCheck({ f, cityLabel, onEdit }: { f: Found; cityLabel: string | null; onEdit: () => void }) {
+  const g = f.g;
+  if (!g || g.status === 'off') return null;
+  const link = (label: string, icon: 'navigate-outline' | 'search', onPress: () => void) => (
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 }}>
+      <Ionicons name={icon} size={15} color={colors.lagoonDark} />
+      <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: colors.lagoonDark }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ marginLeft: 34, marginTop: space.sm }}>
+      {g.status === 'loading' ? <Text style={type.small}>Recherche sur Google…</Text> : null}
+      {g.status === 'found' ? (
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+          <Ionicons name="location" size={16} color={colors.ink} style={{ marginTop: 2 }} />
+          <Text style={[type.small, { flex: 1, color: colors.ink }]} numberOfLines={2}>{g.address ?? 'Trouvé sur Google'}</Text>
+        </View>
+      ) : null}
+      {g.status === 'missing' ? <Text style={type.small}>Pas trouvé automatiquement sur Google.</Text> : null}
+      {g.status !== 'loading' ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md }}>
+          {g.status === 'found' ? link('Voir sur Google Maps', 'navigate-outline', () => Linking.openURL(mapsUrl(f.name, g.address ?? cityLabel, g.googleId))) : null}
+          {link(f.editing ? 'Fermer la recherche' : g.status === 'found' ? 'Pas le bon lieu ?' : 'Chercher sur Google', 'search', onEdit)}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
