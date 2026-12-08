@@ -14,8 +14,8 @@ export interface AddressRow {
   places?: { name: string; address?: string | null; external_id?: string | null; provider?: string | null } | null;
 }
 
-export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos, onPhoto }: {
-  a: AddressRow; n: number; city: string | null; photos?: { id: string; url?: string }[]; onPhoto?: (index: number) => void;
+export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos, onPhoto, onAddPhotos }: {
+  a: AddressRow; n: number; city: string | null; photos?: { id: string; url?: string }[]; onPhoto?: (index: number) => void; onAddPhotos?: () => void;
   onEdit?: () => void; onUp?: (() => void) | null; onDown?: (() => void) | null; onPress?: () => void;
 }) {
   const cat = categoryOf(a.category);
@@ -69,13 +69,20 @@ export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos,
         </View>
       ) : null}
 
-      {photos?.length ? (
+      {photos?.length || onAddPhotos ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginLeft: 38, marginTop: space.sm }} contentContainerStyle={{ gap: 8 }}>
-          {photos.map((ph, i) => (
+          {(photos ?? []).map((ph, i) => (
             <Pressable key={ph.id} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1} de ${name}`} onPress={() => onPhoto?.(i)}>
               <Image source={ph.url ? { uri: ph.url } : undefined} style={{ width: 132, height: 132, borderRadius: radius.md, backgroundColor: colors.chip }} contentFit="cover" />
             </Pressable>
           ))}
+          {onAddPhotos ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Ajouter des photos de ${name}`} onPress={onAddPhotos}
+              style={{ width: photos?.length ? 96 : undefined, paddingHorizontal: photos?.length ? 0 : 16, height: photos?.length ? 132 : 48, borderRadius: radius.md, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 4, flexDirection: photos?.length ? 'column' : 'row' }}>
+              <Ionicons name="camera-outline" size={22} color={colors.ink} />
+              <Text style={[type.small, { color: colors.ink, fontFamily: fonts.semibold }]}>{photos?.length ? 'Ajouter' : 'Ajouter des photos'}</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       ) : null}
 

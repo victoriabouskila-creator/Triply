@@ -16,7 +16,7 @@ import { generateProgram as runProgram } from '@/lib/itinerary';
 import { FUTURE_TRIPS } from '@/lib/features';
 import { AddressCard } from '@/components/AddressCard';
 import { PhotoViewer } from '@/components/PhotoViewer';
-import { listTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
+import { listTripPhotos, MAX_PHOTOS_PER_ADDRESS, pickTripPhotos, sortPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
@@ -88,6 +88,50 @@ export default function TripDetail() {
   const isOwner = trip?.owner_id === me;
   const [photos, setPhotos] = useState<TripPhoto[]>([]);
   const [viewer, setViewer] = useState<{ list: TripPhoto[]; start: number } | null>(null);
+  const [photoBusy, setPhotoBusy] = useState<string | null>(null);
+  const [photoMsg, setPhotoMsg] = useState<string | null>(null);
+
+  // Toutes les photos du voyage d'un coup : chacune est rangée sous l'adresse où elle a été prise.
+  async function addTripPhotos() {
+    if (!me || !id) return;
+    setPhotoMsg(null);
+    const picked = await pickTripPhotos(40);
+    if (!picked.length) return;
+    const acts = activities.map((a) => ({ id: a.id, day_id: a.day_id, lat: actCoords[a.id]?.lat ?? a.places?.lat ?? null, lng: actCoords[a.id]?.lng ?? a.places?.lng ?? null }));
+    const sorted = sortPhotos(picked, acts, days.map((d) => ({ id: d.id, date: d.date ?? null })));
+    const counts = new Map<string, number>();
+    photos.forEach((ph) => { if (ph.activity_id) counts.set(ph.activity_id, (counts.get(ph.activity_id) ?? 0) + 1); });
+    let placed = 0; let done = 0;
+    try {
+      for (const ph of sorted) {
+        let act = ph.activityId;
+        if (act && (counts.get(act) ?? 0) >= MAX_PHOTOS_PER_ADDRESS) act = null;
+        if (act) { counts.set(act, (counts.get(act) ?? 0) + 1); placed++; }
+        setPhotoBusy(`Envoi des photos… ${done + 1}/${sorted.length}`);
+        await uploadTripPhotos({ me, tripId: id, activityId: act, uris: [ph.uri], startAt: photos.length + done });
+        done++;
+      }
+      setPhotoMsg(`${done} photo${done > 1 ? 's' : ''} ajoutée${done > 1 ? 's' : ''}`
+        + (placed ? ` : ${placed} rangée${placed > 1 ? 's' : ''} sous vos adresses, ${done - placed} dans « Photos du voyage ».` : '.'));
+    } catch (e) {
+      setPhotoMsg(`${done} photo${done > 1 ? 's' : ''} ajoutée${done > 1 ? 's' : ''}. ${e instanceof Error ? e.message : 'Envoi interrompu.'}`);
+    }
+    setPhotoBusy(null);
+    setPhotos(await listTripPhotos(id));
+  }
+
+  // Photos d'une adresse précise, directement depuis la page du voyage.
+  async function addAddressPhotos(actId: string) {
+    if (!me || !id) return;
+    const already = photos.filter((ph) => ph.activity_id === actId).length;
+    const picked = await pickTripPhotos(MAX_PHOTOS_PER_ADDRESS - already);
+    if (!picked.length) return;
+    setPhotoBusy('Envoi des photos…');
+    try { await uploadTripPhotos({ me, tripId: id, activityId: actId, uris: picked.map((p) => p.uri), startAt: photos.length }); }
+    catch (e) { setPhotoMsg(e instanceof Error ? e.message : 'Envoi interrompu.'); }
+    setPhotoBusy(null);
+    setPhotos(await listTripPhotos(id));
+  }
   const travelersCount = Math.max(1, (trip as unknown as { travelers?: { count?: number } | null } | null)?.travelers?.count ?? 1);
 
   const load = useCallback(async () => {
@@ -603,9 +647,19 @@ export default function TripDetail() {
         </Card>
       ) : null}
 
-      {photos.length ? (
+      {photos.length || isOwner ? (
         <View style={{ marginBottom: space.md }}>
           <Text style={[type.h2, { marginBottom: space.sm }]}>Photos du voyage</Text>
+          {isOwner ? (
+            <>
+              <Button label={photoBusy ?? (photos.length ? 'Ajouter d’autres photos' : 'Ajouter mes photos du voyage')} icon="images-outline"
+                variant={photos.length ? 'outline' : 'primary'} loading={!!photoBusy} onPress={addTripPhotos}
+                accessibilityHint="Choisissez plusieurs photos d’un coup : elles se rangent sous l’adresse où elles ont été prises" />
+              <Text style={[type.small, { marginTop: 4, marginBottom: space.sm }]}>
+                {photoMsg ?? 'Sélectionnez toutes vos photos d’un coup : Triply les range sous la bonne adresse grâce au lieu et à la date de la photo.'}
+              </Text>
+            </>
+          ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6, paddingHorizontal: 2 }}>
             {photos.map((ph, k) => (
               <Pressable key={ph.id} accessibilityRole="button" accessibilityLabel={`Photo ${k + 1} du voyage`} onPress={() => setViewer({ list: photos, start: k })}
@@ -662,6 +716,7 @@ export default function TripDetail() {
               <AddressCard key={x.id} a={x} n={i + 1} city={stops.find((s) => s.id === currentDay.stop_id)?.label ?? stops[0]?.label ?? null}
                 photos={photos.filter((ph) => ph.activity_id === x.id)}
                 onPhoto={(k) => setViewer({ list: photos.filter((ph) => ph.activity_id === x.id), start: k })}
+                onAddPhotos={isOwner && !photoBusy && photos.filter((ph) => ph.activity_id === x.id).length < MAX_PHOTOS_PER_ADDRESS ? () => addAddressPhotos(x.id) : undefined}
                 onEdit={isOwner ? () => router.push({ pathname: '/trip/adresse', params: { trip: id, act: x.id } }) : undefined}
                 onUp={isOwner ? (i > 0 ? () => moveActivity(x, -1) : null) : undefined}
                 onDown={isOwner ? (i < dayActs.length - 1 ? () => moveActivity(x, 1) : null) : undefined} />
