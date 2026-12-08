@@ -95,3 +95,20 @@ export async function deleteTripPhoto(p: { id: string; path: string }) {
   if (error) throw new Error(error.message);
   await supabase.storage.from('trip-photos').remove([p.path]);
 }
+
+// Petites listes de photos pour les cartes du fil (mises en cache le temps de la session).
+const cache = new Map<string, Promise<TripPhoto[]>>();
+export function tripPhotosCached(tripId: string): Promise<TripPhoto[]> {
+  let p = cache.get(tripId);
+  if (!p) { p = listTripPhotos(tripId).catch(() => []); cache.set(tripId, p); }
+  return p;
+}
+export function forgetTripPhotos(tripId: string) { cache.delete(tripId); }
+
+/** Met une photo en tête du voyage (première après l'image Triply, ou tout en premier si elle est retirée). */
+export async function movePhotoFirst(list: TripPhoto[], photoId: string) {
+  const ordered = [list.find((p) => p.id === photoId)!, ...list.filter((p) => p.id !== photoId)].filter(Boolean);
+  for (let i = 0; i < ordered.length; i++) {
+    if (ordered[i].position !== i) await supabase.from('trip_photos').update({ position: i }).eq('id', ordered[i].id);
+  }
+}

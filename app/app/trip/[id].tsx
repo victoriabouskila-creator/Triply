@@ -15,8 +15,9 @@ import { liveCity, livePlace, mapsSearchUrl } from '@/lib/livecoords';
 import { generateProgram as runProgram } from '@/lib/itinerary';
 import { FUTURE_TRIPS } from '@/lib/features';
 import { AddressCard } from '@/components/AddressCard';
+import { TripGallery } from '@/components/TripGallery';
 import { PhotoViewer } from '@/components/PhotoViewer';
-import { listTripPhotos, MAX_PHOTOS_PER_ADDRESS, pickTripPhotos, sortPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
+import { forgetTripPhotos, listTripPhotos, MAX_PHOTOS_PER_ADDRESS, movePhotoFirst, pickTripPhotos, sortPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
@@ -117,7 +118,22 @@ export default function TripDetail() {
       setPhotoMsg(`${done} photo${done > 1 ? 's' : ''} ajoutée${done > 1 ? 's' : ''}. ${e instanceof Error ? e.message : 'Envoi interrompu.'}`);
     }
     setPhotoBusy(null);
+    forgetTripPhotos(id);
     setPhotos(await listTripPhotos(id));
+  }
+
+  async function toggleScene() {
+    if (!trip) return;
+    const v = !trip.hide_scene;
+    const { error: e } = await supabase.from('trips').update({ hide_scene: v }).eq('id', trip.id);
+    if (e) setPhotoMsg(e.message); else setTrip({ ...trip, hide_scene: v });
+  }
+  async function photoFirst(photoId: string) {
+    await movePhotoFirst(photos, photoId);
+    forgetTripPhotos(id);
+    const fresh = await listTripPhotos(id);
+    setPhotos(fresh); setViewer(null);
+    setPhotoMsg('C’est cette photo que vos amis verront en premier.');
   }
 
   // Photos d'une adresse précise, directement depuis la page du voyage.
@@ -130,6 +146,7 @@ export default function TripDetail() {
     try { await uploadTripPhotos({ me, tripId: id, activityId: actId, uris: picked.map((p) => p.uri), startAt: photos.length }); }
     catch (e) { setPhotoMsg(e instanceof Error ? e.message : 'Envoi interrompu.'); }
     setPhotoBusy(null);
+    forgetTripPhotos(id);
     setPhotos(await listTripPhotos(id));
   }
   const travelersCount = Math.max(1, (trip as unknown as { travelers?: { count?: number } | null } | null)?.travelers?.count ?? 1);
@@ -539,12 +556,26 @@ export default function TripDetail() {
 
   return (
     <Screen header={<BackHeader title={trip.title} fallback="/trips" />}>
-      <Scene scene={tripScene(trip)} height={190} ratio={4 / 3} radius={24} title={stops[0]?.label ?? trip.title} fallbackSeed={trip.id} style={{ marginBottom: space.lg }}>
+      <TripGallery trip={trip} photos={photos} radius={24} onPressPhoto={(k) => setViewer({ list: photos, start: k })} overlay={
         <Shade style={{ paddingHorizontal: space.lg, paddingBottom: space.md }}>
           <Text style={{ color: '#FFFFFF', fontFamily: fonts.display, fontSize: 26 }}>{trip.title}</Text>
           <Text style={{ color: '#FFFFFF', fontFamily: fonts.medium, fontSize: 13 }}>{trip.start_date || trip.end_date ? formatDateRange(trip.start_date, trip.end_date) : (trip.date_flexibility ?? 'Dates à définir')}{trip.kind === 'past' ? ' · voyage réalisé' : ''}</Text>
-        </Shade>
-      </Scene>
+        </Shade>} />
+      {isOwner ? (
+        <View style={{ marginTop: space.sm, marginBottom: space.lg }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label={photoBusy ?? (photos.length ? '📷 Ajouter des photos' : '📷 Ajouter mes photos du voyage')} onPress={photoBusy ? () => {} : addTripPhotos} />
+            {photos.length ? (
+              <Chip label={trip.hide_scene ? 'Remettre l’image Triply' : 'Retirer l’image Triply'} onPress={toggleScene} />
+            ) : null}
+          </View>
+          <Text style={[type.small, { marginTop: 6 }]}>
+            {photoMsg ?? (photos.length
+              ? 'Faites glisser l’image pour voir vos photos. Touchez une photo puis « Mettre en premier » pour choisir celle que vos amis verront d’abord.'
+              : 'Choisissez toutes vos photos d’un coup : elles se rangent sous la bonne adresse et défilent sur votre voyage dans le fil de vos amis.')}
+          </Text>
+        </View>
+      ) : <View style={{ height: space.lg }} />}
 
       {isOwner && needsReview(trip) && (FUTURE_TRIPS || activities.length > 0) ? <ReviewPrompt trips={[trip]} /> : null}
       {trip.reviewed_at ? (
@@ -647,29 +678,6 @@ export default function TripDetail() {
         </Card>
       ) : null}
 
-      {photos.length || isOwner ? (
-        <View style={{ marginBottom: space.md }}>
-          <Text style={[type.h2, { marginBottom: space.sm }]}>Photos du voyage</Text>
-          {isOwner ? (
-            <>
-              <Button label={photoBusy ?? (photos.length ? 'Ajouter d’autres photos' : 'Ajouter mes photos du voyage')} icon="images-outline"
-                variant={photos.length ? 'outline' : 'primary'} loading={!!photoBusy} onPress={addTripPhotos}
-                accessibilityHint="Choisissez plusieurs photos d’un coup : elles se rangent sous l’adresse où elles ont été prises" />
-              <Text style={[type.small, { marginTop: 4, marginBottom: space.sm }]}>
-                {photoMsg ?? 'Sélectionnez toutes vos photos d’un coup : Triply les range sous la bonne adresse grâce au lieu et à la date de la photo.'}
-              </Text>
-            </>
-          ) : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6, paddingHorizontal: 2 }}>
-            {photos.map((ph, k) => (
-              <Pressable key={ph.id} accessibilityRole="button" accessibilityLabel={`Photo ${k + 1} du voyage`} onPress={() => setViewer({ list: photos, start: k })}
-                style={{ borderRadius: radius.lg, ...shadow }}>
-                <Image source={ph.url ? { uri: ph.url } : undefined} style={{ width: 168, height: 210, borderRadius: radius.lg, backgroundColor: colors.chip }} contentFit="cover" />
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
 
       <Card>
         <Text style={type.label}>{FUTURE_TRIPS ? 'Jours et carte' : 'Jour par jour'}</Text>
@@ -872,7 +880,8 @@ export default function TripDetail() {
           <Button label={saved ? '❤️ Enregistré' : '♡ Enregistrer ce voyage'} variant={saved ? 'secondary' : 'primary'} onPress={toggleSave} />
         </>
       )}
-      <PhotoViewer photos={viewer?.list ?? []} start={viewer?.start ?? null} onClose={() => setViewer(null)} />
+      <PhotoViewer photos={viewer?.list ?? []} start={viewer?.start ?? null} onClose={() => setViewer(null)}
+        onMakeFirst={isOwner ? (k) => { const ph = viewer?.list[k]; if (ph) photoFirst(ph.id); } : undefined} />
     </Screen>
   );
 }
