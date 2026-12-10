@@ -29,6 +29,18 @@ Règles strictes :
 Réponds uniquement avec un JSON valide, sans texte autour :
 {"lieux":[{"nom":"","ville":null,"jour":null,"categorie":"","moment":null,"avis":null,"note":null,"bien":null,"moins_bien":null,"prix":null,"unite":null}]}`;
 
+const SYSTEM_NOUVEAU = `${SYSTEM.split('Réponds uniquement')[0]}
+Le voyage n'existe pas encore dans l'application : tu relèves AUSSI ses grandes lignes, seulement d'après le récit.
+- "titre" : un titre court et naturel (ex. « Rome en amoureux », « Road trip en Écosse »). Toujours rempli.
+- "etapes" : les villes ou régions où la personne a dormi, dans l'ordre du voyage. "pays" = code ISO à deux lettres (IT, FR, US…). "nuits" seulement si le récit le permet, sinon null. "transports_vers_suivante" : liste ordonnée parmi plane, car, train, bus, boat, walk pour aller à l'étape suivante, si le récit le dit, sinon [].
+- "debut" et "fin" (AAAA-MM-JJ) seulement si les dates sont claires. Sinon "periode" en mots (« octobre 2026 », « été 2025 ») si elle est donnée, et "nb_jours" si la durée est donnée. Pour « l'été dernier » ou « en mars », sers-toi de la date du jour fournie. N'invente pas de date.
+- Pour chaque lieu, "etape" = numéro de l'étape (1, 2…) où il se trouve, et "jour" = numéro du jour dans tout le voyage si on peut le savoir, sinon null.
+
+Réponds uniquement avec un JSON valide, sans texte autour :
+{"titre":"","debut":null,"fin":null,"periode":null,"nb_jours":null,"etapes":[{"ville":"","pays":"","nuits":null,"transports_vers_suivante":[]}],"lieux":[{"nom":"","ville":null,"etape":1,"jour":null,"categorie":"","moment":null,"avis":null,"note":null,"bien":null,"moins_bien":null,"prix":null,"unite":null}]}`;
+const TRANSPORTS = ['plane', 'car', 'train', 'bus', 'boat', 'walk'];
+const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -64,8 +76,13 @@ Deno.serve(async (req) => {
     const text = String(body.text ?? '').trim().slice(0, MAX_TEXT);
     if (text.length < 20) return json({ error: 'Racontez un peu plus votre voyage (quelques phrases).' }, 400);
 
-    const { data: trip } = await userClient.from('trips').select('id, owner_id, title, start_date, end_date').eq('id', tripId).maybeSingle();
-    if (!trip || trip.owner_id !== user.id) return json({ error: 'Voyage introuvable.' }, 404);
+    const nouveau = body.mode === 'nouveau';
+    let trip: { id: string; owner_id: string; title: string; start_date: string | null; end_date: string | null } | null = null;
+    if (!nouveau) {
+      const { data } = await userClient.from('trips').select('id, owner_id, title, start_date, end_date').eq('id', tripId).maybeSingle();
+      if (!data || data.owner_id !== user.id) return json({ error: 'Voyage introuvable.' }, 404);
+      trip = data;
+    }
 
     const admin = createClient(url, service);
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -73,13 +90,13 @@ Deno.serve(async (req) => {
       .eq('user_id', user.id).eq('kind', 'ai.raconter').gte('created_at', since);
     if ((count ?? 0) >= DAILY_LIMIT) return json({ error: 'Limite atteinte pour aujourd’hui : réessayez demain.' }, 429);
 
-    const [{ data: stops }, { data: days }] = await Promise.all([
+    const [{ data: stops }, { data: days }] = nouveau ? [{ data: [] as { label: string; country_code: string | null }[] }, { data: [] as { day_index: number; date: string | null }[] }] : await Promise.all([
       admin.from('trip_stops').select('label, country_code, position').eq('trip_id', tripId).order('position'),
       admin.from('trip_days').select('day_index, date').eq('trip_id', tripId).order('day_index'),
     ]);
-    const context = {
-      voyage: trip.title,
-      dates: trip.start_date ? { debut: trip.start_date, fin: trip.end_date } : null,
+    const context = nouveau ? { date_du_jour: new Date().toISOString().slice(0, 10) } : {
+      voyage: trip!.title,
+      dates: trip!.start_date ? { debut: trip!.start_date, fin: trip!.end_date } : null,
       etapes: (stops ?? []).map((s) => ({ ville: s.label, pays: s.country_code })),
       jours: (days ?? []).map((d) => ({ numero: d.day_index, date: d.date })),
     };
@@ -88,8 +105,8 @@ Deno.serve(async (req) => {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: MODEL, max_tokens: 6000, system: SYSTEM,
-        messages: [{ role: 'user', content: `Contexte du voyage (JSON) :\n${JSON.stringify(context)}\n\nRécit de la personne :\n"""\n${text}\n"""` }],
+        model: MODEL, max_tokens: 6000, system: nouveau ? SYSTEM_NOUVEAU : SYSTEM,
+        messages: [{ role: 'user', content: `${nouveau ? 'Contexte' : 'Contexte du voyage'} (JSON) :\n${JSON.stringify(context)}\n\nRécit de la personne :\n"""\n${text}\n"""` }],
       }),
     });
     if (!res.ok) {
@@ -105,7 +122,35 @@ Deno.serve(async (req) => {
     try { parsed = parseModelJson((out.content ?? []).map((b: { text?: string }) => b.text ?? '').join('')); } catch {
       return json({ error: 'La réponse de l’IA n’a pas pu être lue. Réessayez.' }, 502);
     }
-    const maxDay = (days ?? []).length;
+    // Grandes lignes du voyage (mode « nouveau ») : vérifiées avant d'être renvoyées.
+    let voyage: Record<string, unknown> | null = null;
+    if (nouveau) {
+      const etapes = (Array.isArray(parsed?.etapes) ? parsed.etapes : []).slice(0, 15).flatMap((e: Record<string, unknown>) => {
+        const ville = str(e.ville, 80);
+        if (!ville) return [];
+        const nuits = Number(e.nuits);
+        return [{
+          city: ville,
+          country: typeof e.pays === 'string' && /^[A-Za-z]{2}$/.test(e.pays) ? e.pays.toUpperCase() : null,
+          nights: Number.isInteger(nuits) && nuits >= 0 && nuits < 120 ? nuits : null,
+          transports: (Array.isArray(e.transports_vers_suivante) ? e.transports_vers_suivante : []).filter((t: unknown) => TRANSPORTS.includes(String(t))).slice(0, 6),
+        }];
+      });
+      let debut = isDate(parsed?.debut) ? String(parsed.debut) : null;
+      let fin = isDate(parsed?.fin) ? String(parsed.fin) : null;
+      if (debut && fin && fin < debut) { debut = null; fin = null; }
+      if (debut && !fin) fin = null;
+      const nb = Number(parsed?.nb_jours);
+      voyage = {
+        title: str(parsed?.titre, 80) ?? (etapes[0] ? `Voyage à ${etapes[0].city}` : 'Mon voyage'),
+        start: debut && fin ? debut : null,
+        end: debut && fin ? fin : null,
+        period: str(parsed?.periode, 60),
+        days: Number.isInteger(nb) && nb > 0 && nb <= 120 ? nb : null,
+        stops: etapes,
+      };
+    }
+    const maxDay = nouveau ? 120 : (days ?? []).length;
     const places = (Array.isArray(parsed?.lieux) ? parsed.lieux : []).slice(0, 60).flatMap((p: Record<string, unknown>) => {
       const name = str(p.nom, 120);
       if (!name) return [];
@@ -115,6 +160,7 @@ Deno.serve(async (req) => {
       return [{
         name,
         city: str(p.ville, 80),
+        stop: Number.isInteger(Number(p.etape)) && Number(p.etape) >= 1 ? Number(p.etape) : null,
         day: Number.isInteger(day) && day >= 1 && day <= Math.max(maxDay, 1) ? day : null,
         category: CATEGORIES.includes(String(p.categorie)) ? String(p.categorie) : 'other',
         slot: SLOTS.includes(String(p.moment)) ? String(p.moment) : null,
@@ -126,7 +172,7 @@ Deno.serve(async (req) => {
         unit: ['total', 'night', 'person'].includes(String(p.unite)) ? String(p.unite) : 'total',
       }];
     });
-    return json({ places });
+    return json({ places, trip: voyage });
   } catch (e) {
     console.error(e);
     return json({ error: 'Erreur serveur inattendue.' }, 500);

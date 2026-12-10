@@ -6,6 +6,9 @@ import { destinationByKey, ROAD_TRIPS, type RoadTrip } from '@/lib/destinations'
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { CityField } from '@/components/CityField';
+import { RaconterRapide } from '@/components/RaconterRapide';
+import { TransportPicker, type Transport } from '@/components/TransportPicker';
+import { daysBetween } from '@/lib/narrate';
 import { CountryPicker } from '@/components/CountryPicker';
 import { EMPTY_ANSWERS, TripQuestionnaire, type TripAnswers } from '@/components/TripQuestionnaire';
 import { BackHeader } from '@/components/Header';
@@ -19,39 +22,8 @@ import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
 import { FUTURE_TRIPS } from '@/lib/features';
 import type { Country, Visibility } from '@/lib/types';
 
-type Transport = 'plane' | 'car' | 'train' | 'bus' | 'boat' | 'walk';
-const TRANSPORTS: { value: Transport; label: string }[] = [
-  { value: 'plane', label: '✈️ Avion' }, { value: 'car', label: '🚗 Voiture' }, { value: 'train', label: '🚆 Train' },
-  { value: 'bus', label: '🚌 Bus' }, { value: 'boat', label: '⛴️ Bateau' }, { value: 'walk', label: '🚶 À pied' },
-];
 interface StopDraft { label: string; country: Country | null; transports?: Transport[] }
-const tLabel = (v: Transport) => TRANSPORTS.find((t) => t.value === v)?.label ?? v;
 
-// Plusieurs transports possibles entre deux étapes, dans l'ordre où on les touche (ex. avion puis bateau).
-function TransportPicker({ value, onChange, question }: { value: Transport[]; onChange: (v: Transport[]) => void; question: string }) {
-  const toggle = (t: Transport) => onChange(value.includes(t) ? value.filter((x) => x !== t) : [...value, t]);
-  return (
-    <>
-      <Text style={[type.small, { marginTop: space.sm }]}>{question}</Text>
-      <Text style={[type.small, { fontSize: 12 }]}>Vous pouvez en choisir plusieurs, dans l’ordre du trajet.</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space.xs }}>
-        {TRANSPORTS.map((t) => {
-          const n = value.indexOf(t.value);
-          return <Chip key={t.value} label={n >= 0 && value.length > 1 ? `${n + 1}. ${t.label}` : t.label} selected={n >= 0} onPress={() => toggle(t.value)} />;
-        })}
-      </View>
-      {value.length > 1 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: space.xs }}>
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: colors.ink, flexShrink: 1 }}>{value.map(tLabel).join('  puis  ')}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Inverser l’ordre des transports" onPress={() => onChange([...value].reverse())}
-            style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: 4 }}>
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: colors.lagoonDark }}>⇄ Inverser</Text>
-          </Pressable>
-        </View>
-      ) : null}
-    </>
-  );
-}
 type Kind = 'future' | 'past';
 
 const splitList = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
@@ -91,12 +63,6 @@ function answersPayload(a: TripAnswers) {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (s: string) => DATE_RE.test(s) && !Number.isNaN(new Date(s + 'T12:00:00').getTime());
-function daysBetween(start: string, end: string): string[] {
-  const out: string[] = [];
-  const d = new Date(start + 'T12:00:00'); const e = new Date(end + 'T12:00:00');
-  while (d <= e && out.length < 60) { out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 1); }
-  return out;
-}
 
 function PathCard({ scene, badge, badgeColor, title, text, tags, onPress }: {
   scene: SceneKey; badge: string; badgeColor: string; title: string; text: string; tags?: string[]; onPress: () => void;
@@ -208,6 +174,8 @@ export default function Create() {
   const [flexPeriod, setFlexPeriod] = useState('');
   const [answers, setAnswers] = useState<TripAnswers>(EMPTY_ANSWERS);
   const [wizard, setWizard] = useState<'general' | 'destinations' | 'prefs'>('general');
+  // Voyage réalisé : par défaut on le raconte (IA), le formulaire reste disponible.
+  const [manual, setManual] = useState(false);
   // Arrivée depuis Explorer avec une destination conseillée : on ouvre « Organiser » avec l'étape déjà remplie.
   const params = useLocalSearchParams<{ dest?: string; cc?: string; rt?: string }>();
   useEffect(() => {
@@ -230,7 +198,7 @@ export default function Create() {
   const setStop = (i: number, patch: Partial<StopDraft>) => setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   function validate(generalOnly = false, list: StopDraft[] = stops): string | null {
-    if (!title.trim()) return 'Donnez un nom à votre voyage.';
+    if (!title.trim() && (kind === 'future' || !stops.some((x) => x.label.trim()))) return 'Donnez un nom à votre voyage.';
     if (!generalOnly && list.some((s) => s.label.trim() && !s.country)) return 'Choisissez chaque ville dans la liste proposée (elle indique son pays).';
     if (dateMode === 'fixed') {
       if ((start && !isDate(start)) || (end && !isDate(end))) return 'Dates invalides.';
@@ -250,7 +218,7 @@ export default function Create() {
     setError(null); setSaving(true);
     const me = session!.user.id;
     const { data: trip, error: e1 } = await supabase.from('trips').insert({
-      owner_id: me, title: title.trim(), visibility, kind,
+      owner_id: me, title: title.trim() || `Voyage à ${list[0]?.label.trim() ?? ''}`.trim(), visibility, kind,
       // Le parcours est terminé : c'est un vrai voyage (modifiable ensuite), pas un brouillon.
       status: 'planned',
       start_date: dateMode === 'fixed' ? (start || null) : null,
@@ -272,6 +240,10 @@ export default function Create() {
     let e3 = null;
     if (!e2 && dateMode === 'fixed' && start && end) {
       ({ error: e3 } = await supabase.from('trip_days').insert(daysBetween(start, end).map((date, i) => ({ trip_id: trip.id, day_index: i + 1, date }))));
+    }
+    // Voyage réalisé sans dates : un premier jour quand même, pour pouvoir y ranger les adresses.
+    if (!e2 && kind === 'past' && dateMode === 'fixed' && !(start && end)) {
+      ({ error: e3 } = await supabase.from('trip_days').insert({ trip_id: trip.id, day_index: 1, date: null }));
     }
     // Dates flexibles : on crée quand même les jours, sans date, pour pouvoir ajouter des activités.
     if (!e2 && dateMode === 'flex') {
@@ -476,6 +448,8 @@ export default function Create() {
     );
   }
 
+  if (!FUTURE_TRIPS && !manual) return <RaconterRapide onManual={() => setManual(true)} />;
+
   return (
     <Screen header={FUTURE_TRIPS ? <BackHeader title="Voyage réalisé" subtitle="Étapes et dates" onBack={() => setKind(null)} /> : undefined}>
       {FUTURE_TRIPS ? null : (
@@ -484,6 +458,9 @@ export default function Create() {
           <Text style={[type.body, { color: colors.muted, marginBottom: space.lg, marginTop: 2 }]}>
             Où êtes-vous allé·e, et quand ? Ensuite, vous ajouterez vos hôtels, restaurants et activités jour par jour, avec votre avis.
           </Text>
+          <Pressable accessibilityRole="button" onPress={() => setManual(false)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', marginTop: -space.md, marginBottom: space.md }}>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>✨ Plutôt raconter et laisser Triply remplir</Text>
+          </Pressable>
         </>
       )}
       <Field label="Nom du voyage" value={title} onChangeText={setTitle} placeholder="Nos 5 jours à New York" />

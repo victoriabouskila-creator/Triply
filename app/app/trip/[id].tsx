@@ -56,7 +56,7 @@ const SLOTS: { value: Slot; label: string }[] = [
 ];
 
 export default function TripDetail() {
-  const { id, nouveau, avis, jour, raconter } = useLocalSearchParams<{ id: string; nouveau?: string; avis?: string; jour?: string; raconter?: string }>();
+  const { id, nouveau, avis, jour, raconter, ajoutees } = useLocalSearchParams<{ id: string; nouveau?: string; avis?: string; jour?: string; raconter?: string; ajoutees?: string }>();
   const { session } = useAuth();
   const router = useRouter();
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -675,6 +675,15 @@ export default function TripDetail() {
           <Text style={[type.body, { marginTop: 4 }]}>Le plus simple : racontez-le à l’IA, à l’écrit ou à voix haute. Elle retrouve vos adresses et votre avis, vous vérifiez, puis vous ajoutez à la main ce qui manque.</Text>
           <Button label="Raconter mon voyage à l’IA" icon="sparkles-outline" style={{ marginTop: space.md }}
             onPress={() => router.push({ pathname: '/trip/raconter-ia', params: { trip: id } })} />
+        </Card>
+      ) : null}
+      {raconter && isOwner && !FUTURE_TRIPS && activities.length ? (
+        <Card>
+          <Text style={type.h2}>Votre voyage est en ligne ✨</Text>
+          <Text style={[type.body, { marginTop: 4 }]}>
+            {Number(ajoutees) > 0 ? `${ajoutees} adresse${Number(ajoutees) > 1 ? 's' : ''} rangée${Number(ajoutees) > 1 ? 's' : ''} jour par jour. ` : ''}
+            Il vous reste, si vous voulez : ajouter les adresses oubliées (bouton sous chaque jour) et vos photos, en haut, d’un coup.
+          </Text>
         </Card>
       ) : null}
 
