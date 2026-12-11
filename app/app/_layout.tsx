@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { InstallGate } from '@/components/InstallGate';
 import { AuthProvider, onboarding, recovery, useAuth } from '@/lib/auth';
 import { isConfigured } from '@/lib/supabase';
 import { colors, space, type } from '@/lib/theme';
@@ -64,7 +65,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <PhoneFrame><Gate /></PhoneFrame>
+        <PhoneFrame><InstallGate><Gate /></InstallGate></PhoneFrame>
       </AuthProvider>
     </SafeAreaProvider>
   );
