@@ -1,0 +1,54 @@
+# Met le site Triply en ligne sur GitHub Pages à chaque envoi sur main.
+name: Site Triply
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Construire la version web
+        env:
+          EXPO_BASE_URL: /Triply
+          EXPO_PUBLIC_BASE_PATH: /Triply
+        run: npx expo export --platform web --output-dir dist
+      - name: Adapter au sous-dossier /Triply
+        run: |
+          sed -i 's#href="/\(icon-192.png\|apple-touch-icon.png\|manifest.json\)"#href="/Triply/\1"#g' dist/index.html
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

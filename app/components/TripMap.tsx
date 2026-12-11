@@ -1,3 +1,4 @@
+import { WEB_URL } from '../lib/links';
 import { type ComponentType, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { googleConfig } from '@/lib/google';
@@ -249,7 +250,7 @@ export function TripMap({ points, connect = false, legs = [], height = 300, empt
     const { WebView } = require('react-native-webview') as typeof import('react-native-webview');
     return (
       <View style={{ height, borderRadius: radius.lg, overflow: 'hidden' }}>
-        <WebView originWhitelist={['*']} source={{ html, baseUrl: 'https://triply-voyage.netlify.app/' }}
+        <WebView originWhitelist={['*']} source={{ html, baseUrl: `${WEB_URL}/` }}
           style={{ flex: 1 }} scrollEnabled={false} accessibilityLabel="Carte du voyage" onMessage={(e) => onFail(e.nativeEvent.data)} />
       </View>
     );
