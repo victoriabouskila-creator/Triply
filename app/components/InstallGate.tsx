@@ -16,6 +16,9 @@ type Kind = 'ios' | 'ios-other' | 'android' | 'in-app';
 
 function detect(): Kind | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  // Aperçu depuis un ordinateur : ajouter ?installer (iPhone) ou ?installer=android à l'adresse.
+  const preview = new URLSearchParams(window.location.search).get('installer');
+  if (preview !== null) return preview === 'android' ? 'android' : 'ios';
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) return null;
   if (window.location.pathname.includes('reset-password')) return null;
