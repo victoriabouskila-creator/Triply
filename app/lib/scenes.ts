@@ -4,7 +4,7 @@
 
 import type { ImageSourcePropType } from 'react-native';
 
-export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'taj' | 'venice' | 'sydney' | 'amsterdam' | 'westminster' | 'sanfrancisco' | 'athens' | 'dubai' | 'singapore' | 'istanbul' | 'kyoto' | 'mexico' | 'buenosaires' | 'havana' | 'melbourne' | 'quebec' | 'seville' | 'marseille' | 'naples' | 'dubrovnik' | 'oslo' | 'lucerne' | 'chicago' | 'washington' | 'lima' | 'cartagena' | 'hanoi' | 'petra' | 'valencia' | 'lyon' | 'granada' | 'salzburg' | 'bergen' | 'krakow' | 'abudhabi' | 'doha' | 'osaka' | 'shanghai' | 'seattle' | 'neworleans' | 'lasvegas' | 'vancouver' | 'cusco' | 'siemreap' | 'jaipur' | 'auckland' | 'brussels' | 'munich' | 'dublin' | 'helsinki' | 'reykjavik' | 'tallinn' | 'strasbourg' | 'bordeaux' | 'evora' | 'ljubljana' | 'split' | 'tromso' | 'boston' | 'montreal' | 'panama' | 'zanzibar' | 'taipei' | 'busan' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
+export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'taj' | 'venice' | 'sydney' | 'amsterdam' | 'westminster' | 'sanfrancisco' | 'athens' | 'dubai' | 'singapore' | 'istanbul' | 'kyoto' | 'mexico' | 'buenosaires' | 'havana' | 'melbourne' | 'quebec' | 'seville' | 'marseille' | 'naples' | 'dubrovnik' | 'oslo' | 'lucerne' | 'chicago' | 'washington' | 'lima' | 'cartagena' | 'hanoi' | 'petra' | 'valencia' | 'lyon' | 'granada' | 'salzburg' | 'bergen' | 'krakow' | 'abudhabi' | 'doha' | 'osaka' | 'shanghai' | 'seattle' | 'neworleans' | 'lasvegas' | 'vancouver' | 'cusco' | 'siemreap' | 'jaipur' | 'auckland' | 'brussels' | 'munich' | 'dublin' | 'helsinki' | 'reykjavik' | 'tallinn' | 'strasbourg' | 'bordeaux' | 'evora' | 'ljubljana' | 'split' | 'tromso' | 'boston' | 'montreal' | 'panama' | 'zanzibar' | 'taipei' | 'busan' | 'machupicchu' | 'borabora' | 'cairo' | 'hoian' | 'sidibousaid' | 'hobart' | 'chamonix' | 'colmar' | 'pisa' | 'verona' | 'sintra' | 'zermatt' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
 
 // Illustrations plates au format 4:3, 930 × 698 px (fichiers dans app/assets/scenes).
 const PHOTO = {
@@ -92,6 +92,18 @@ const PHOTO = {
   zanzibar: require('../assets/scenes/zanzibar.jpg'),
   taipei: require('../assets/scenes/taipei.jpg'),
   busan: require('../assets/scenes/busan.jpg'),
+  machupicchu: require('../assets/scenes/machupicchu.jpg'),
+  borabora: require('../assets/scenes/borabora.jpg'),
+  cairo: require('../assets/scenes/cairo.jpg'),
+  hoian: require('../assets/scenes/hoian.jpg'),
+  sidibousaid: require('../assets/scenes/sidibousaid.jpg'),
+  hobart: require('../assets/scenes/hobart.jpg'),
+  chamonix: require('../assets/scenes/chamonix.jpg'),
+  colmar: require('../assets/scenes/colmar.jpg'),
+  pisa: require('../assets/scenes/pisa.jpg'),
+  verona: require('../assets/scenes/verona.jpg'),
+  sintra: require('../assets/scenes/sintra.jpg'),
+  zermatt: require('../assets/scenes/zermatt.jpg'),
 } as const;
 
 export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; svg?: string; image?: ImageSourcePropType }> = {
@@ -184,4 +196,16 @@ export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; sv
   zanzibar: { label: "Stone Town, Zanzibar", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.zanzibar },
   taipei: { label: "Taipei 101", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.taipei },
   busan: { label: "Village de Gamcheon, Busan", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.busan },
+  machupicchu: { label: "Citadelle du Machu Picchu", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.machupicchu },
+  borabora: { label: "Bungalows sur pilotis, Bora Bora", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.borabora },
+  cairo: { label: "Tour du Caire et felouques sur le Nil", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.cairo },
+  hoian: { label: "Lanternes de la vieille ville, Hoi An", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.hoian },
+  sidibousaid: { label: "Porte bleue de Sidi Bou Saïd", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.sidibousaid },
+  hobart: { label: "Port de Hobart, Tasmanie", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.hobart },
+  chamonix: { label: "Téléphérique face au mont Blanc, Chamonix", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.chamonix },
+  colmar: { label: "Maisons à colombages de Colmar", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.colmar },
+  pisa: { label: "Tour penchée de Pise", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.pisa },
+  verona: { label: "Arènes de Vérone", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.verona },
+  sintra: { label: "Palais de Pena, Sintra", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.sintra },
+  zermatt: { label: "Cervin et chalets, Zermatt", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.zermatt },
 };

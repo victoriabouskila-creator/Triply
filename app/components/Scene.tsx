@@ -9,6 +9,19 @@ import { colors, fonts } from '@/lib/theme';
 // Destination → illustration. Si rien ne correspond, on n'invente pas de monument :
 // on affiche un dégradé avec le nom de la destination.
 const BY_CITY: [RegExp, SceneKey][] = [
+  // Villes ajoutées le 11/12/2026, avant les pays (Le Caire avant l’Égypte, Zermatt avant la Suisse…).
+  [/machu ?picchu|aguas calientes/i, 'machupicchu'],
+  [/bora ?bora|tahiti|polyn[eé]sie|moorea/i, 'borabora'],
+  [/\ble caire\b|\bcaire\b|cairo/i, 'cairo'],
+  [/h[oô]i ?an/i, 'hoian'],
+  [/sidi ?bou ?sa[iï]d|tunis|tunisie|tunisia|carthage/i, 'sidibousaid'],
+  [/hobart|tasmani/i, 'hobart'],
+  [/chamonix|mont[- ]blanc/i, 'chamonix'],
+  [/colmar|alsace|petite venise/i, 'colmar'],
+  [/\bpise\b|\bpisa\b/i, 'pisa'],
+  [/v[eé]rone|verona|lac de garde|garda/i, 'verona'],
+  [/sintra|cascais/i, 'sintra'],
+  [/zermatt|cervin|matterhorn/i, 'zermatt'],
   // Villes ajoutées le 03/12/2026 : testées en premier car plus précises que les pays.
   [/valencia|valence(?![^]*france)/i, 'valencia'],
   [/\blyon\b/i, 'lyon'],
@@ -99,6 +112,7 @@ const BY_COUNTRY: Record<string, SceneKey> = {
   US: 'newyork', FR: 'paris', IT: 'rome', ID: 'bali', GB: 'london', JP: 'tokyo', PT: 'lisbon',
   HK: 'hongkong', TH: 'bangkok', MO: 'macau', EG: 'egypt', CR: 'costarica', CA: 'canada', GR: 'greece', BR: 'rio', MA: 'marrakech', IN: 'taj', AU: 'sydney', NL: 'amsterdam', AE: 'dubai', SG: 'singapore', TR: 'istanbul', MX: 'mexico', AR: 'buenosaires', CU: 'havana', ES: 'barcelona', HR: 'dubrovnik', NO: 'oslo', CH: 'lucerne', PE: 'lima', CO: 'cartagena', VN: 'hanoi', JO: 'petra',
   AT: 'salzburg', PL: 'krakow', QA: 'doha', CN: 'shanghai', KH: 'siemreap', NZ: 'auckland', BE: 'brussels', DE: 'munich', IE: 'dublin', FI: 'helsinki', IS: 'reykjavik', EE: 'tallinn', SI: 'ljubljana', PA: 'panama', TZ: 'zanzibar', TW: 'taipei', KR: 'busan',
+  TN: 'sidibousaid',
   MV: 'beach', SC: 'beach', MU: 'beach', PF: 'beach', GP: 'beach', MQ: 'beach', RE: 'beach',
 };
 
