@@ -74,10 +74,11 @@ export function InstallGate({ children }: { children: ReactNode }) {
             <Note>Plus simple avec <B>Safari</B> : copiez ce lien et ouvrez-le dans Safari. Sinon, suivez les mêmes étapes avec le bouton Partager de votre navigateur.</Note>
           ) : null}
           <Steps steps={[
-            { icon: <ShareIcon />, text: <>Touchez le bouton <B>Partager</B> (le carré avec une flèche). Sur les iPhone récents, il est dans le menu <B>⋯</B> en bas à droite.</> },
-            { icon: <PlusIcon />, text: <>Faites défiler et touchez <B>Sur l’écran d’accueil</B> (ou <B>Ajouter à l’écran d’accueil</B>).</> },
-            { icon: <CheckIcon />, text: <>Laissez <B>Ouvrir comme app web</B> activé, puis touchez <B>Ajouter</B> en haut à droite.</> },
-            { icon: <HomeIcon />, text: <>Fermez Safari et ouvrez <B>Triply</B> depuis l’icône soleil sur votre écran d’accueil.</> },
+            { icon: <DotsIcon />, text: <>Touchez les <B>trois petits points ⋯</B> en bas à droite de l’écran.</> },
+            { icon: <ShareIcon />, text: <>Touchez <B>Partager</B>.</> },
+            { icon: <PlusIcon />, text: <>Touchez <B>+ Sur l’écran d’accueil</B> (faites défiler vers le bas si vous ne le voyez pas).</> },
+            { icon: <CheckIcon />, text: <>Touchez <B>Ajouter</B> en haut à droite.</> },
+            { icon: <HomeIcon />, text: <>Ouvrez <B>Triply</B> depuis l’icône soleil sur votre écran d’accueil.</> },
           ]} />
         </>
       ) : null}
