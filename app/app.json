@@ -15,7 +15,7 @@
       "package": "app.triply",
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundColor": "#0E3B43"
+        "backgroundColor": "#FBEDD2"
       }
     },
     "web": {
