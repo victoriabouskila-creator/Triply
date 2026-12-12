@@ -1,4 +1,6 @@
 import { useEventListener } from 'expo';
+import { Image } from 'expo-image';
+import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -38,40 +40,43 @@ export function IntroClip({ children, after }: { children: ReactNode; after?: Re
 function Clip({ onDone }: { onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const [ended, setEnded] = useState(false);
+  // trying : on tente de lancer avec le son ; needTap : le navigateur exige un toucher ; playing : en lecture.
+  const [phase, setPhase] = useState<'trying' | 'needTap' | 'playing'>('trying');
   const done = useRef(false);
   const finish = () => { if (!done.current) { done.current = true; onDone(); } };
 
-  // Le clip contient la voix off : on essaie d'abord AVEC le son. Si le téléphone bloque le son
-  // (fréquent sur iPhone sans toucher l'écran), on rejoue sans le son et on propose « Activer le son ».
-  const [muted, setMuted] = useState(false);
+  // Le son est TOUJOURS activé. Les navigateurs interdisent le son sans toucher préalable :
+  // dans ce cas on n'affiche pas la vidéo muette, mais un écran « ▶ Découvrir Triply »
+  // dont le toucher lance la vidéo avec le son.
   const player = useVideoPlayer(CLIP, (p) => {
     p.muted = false;
     p.loop = false;
     p.play();
   });
-  // Sur le web, la vidéo n'existe qu'une fois affichée : on relance la lecture après l'affichage.
   useEffect(() => {
     const go = () => { try { player.play(); } catch { /* lecture refusée */ } };
     const a = setTimeout(go, 50);
     const b = setTimeout(() => {
-      if (!player.playing) { player.muted = true; setMuted(true); go(); }
-    }, 700);
+      if (player.playing) setPhase('playing');
+      else { player.pause(); player.currentTime = 0; setPhase('needTap'); }
+    }, 800);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [player]);
-  function soundOn() {
-    player.muted = false; setMuted(false);
-    player.currentTime = 0; // la voix suit les images : on reprend au début
-    player.play();
+  function start() {
+    player.muted = false;
+    player.currentTime = 0;
+    player.play(); // appelé pendant le toucher : le son est autorisé
+    setPhase('playing');
   }
   useEventListener(player, 'playToEnd', () => setEnded(true));
   useEventListener(player, 'statusChange', ({ status }) => { if (status === 'error') finish(); });
 
-  // Filets de sécurité : si la vidéo ne démarre pas (lecture bloquée), on n'attend pas.
+  // Filet de sécurité : une fois la lecture lancée, on ne reste jamais bloqué plus de 16 s.
   useEffect(() => {
-    const t = setTimeout(() => { if (!player.playing && player.currentTime < 0.2) finish(); }, 3500);
-    const max = setTimeout(finish, 14000);
-    return () => { clearTimeout(t); clearTimeout(max); };
-  }, [player]);
+    if (phase !== 'playing') return;
+    const max = setTimeout(finish, 16000);
+    return () => clearTimeout(max);
+  }, [phase]);
   useEffect(() => { if (!ended) return; const t = setTimeout(finish, 2500); return () => clearTimeout(t); }, [ended]);
 
   return (
@@ -79,10 +84,16 @@ function Clip({ onDone }: { onDone: () => void }) {
       accessibilityLabel="Vidéo de présentation de Triply" accessibilityHint={ended ? 'Touchez pour ouvrir Triply' : undefined}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="cover" nativeControls={false} playsInline
         allowsPictureInPicture={false} pointerEvents="none" />
-      {muted && !ended ? (
-        <Pressable onPress={soundOn} accessibilityRole="button" accessibilityLabel="Activer le son"
-          style={{ position: 'absolute', bottom: insets.bottom + 28, alignSelf: 'center', backgroundColor: 'rgba(20,33,61,0.8)', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 999 }}>
-          <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 16 }}>🔊  Activer le son</Text>
+      {phase === 'needTap' ? (
+        <Pressable onPress={start} accessibilityRole="button" accessibilityLabel="Lancer la vidéo de présentation avec le son"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#FFFBF5', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Text style={{ fontFamily: fonts.display, fontSize: 44, letterSpacing: -1.5, color: '#14213D' }}>trip<Text style={{ color: '#F2542D' }}>ly</Text></Text>
+          <Image source={MASCOT.salut} style={{ width: 200, height: 200, marginVertical: 16 }} contentFit="contain" accessibilityLabel={MASCOT_NAME} />
+          <View style={{ backgroundColor: '#D2371A', borderRadius: 999, paddingVertical: 16, paddingHorizontal: 30, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: '0 8px 24px rgba(210,55,26,0.35)' }}>
+            <Text style={{ color: '#fff', fontSize: 18 }}>▶</Text>
+            <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 18 }}>Découvrir Triply</Text>
+          </View>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#4A5470', marginTop: 14 }}>🔊 Monte le son</Text>
         </Pressable>
       ) : null}
       {!ended ? (
