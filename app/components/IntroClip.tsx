@@ -41,17 +41,28 @@ function Clip({ onDone }: { onDone: () => void }) {
   const done = useRef(false);
   const finish = () => { if (!done.current) { done.current = true; onDone(); } };
 
+  // Le clip contient la voix off : on essaie d'abord AVEC le son. Si le téléphone bloque le son
+  // (fréquent sur iPhone sans toucher l'écran), on rejoue sans le son et on propose « Activer le son ».
+  const [muted, setMuted] = useState(false);
   const player = useVideoPlayer(CLIP, (p) => {
-    p.muted = true;
+    p.muted = false;
     p.loop = false;
     p.play();
   });
   // Sur le web, la vidéo n'existe qu'une fois affichée : on relance la lecture après l'affichage.
   useEffect(() => {
-    const go = () => { try { player.muted = true; player.play(); } catch { /* lecture refusée */ } };
-    const a = setTimeout(go, 50); const b = setTimeout(go, 600);
+    const go = () => { try { player.play(); } catch { /* lecture refusée */ } };
+    const a = setTimeout(go, 50);
+    const b = setTimeout(() => {
+      if (!player.playing) { player.muted = true; setMuted(true); go(); }
+    }, 700);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [player]);
+  function soundOn() {
+    player.muted = false; setMuted(false);
+    player.currentTime = 0; // la voix suit les images : on reprend au début
+    player.play();
+  }
   useEventListener(player, 'playToEnd', () => setEnded(true));
   useEventListener(player, 'statusChange', ({ status }) => { if (status === 'error') finish(); });
 
@@ -68,6 +79,12 @@ function Clip({ onDone }: { onDone: () => void }) {
       accessibilityLabel="Vidéo de présentation de Triply" accessibilityHint={ended ? 'Touchez pour ouvrir Triply' : undefined}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="cover" nativeControls={false} playsInline
         allowsPictureInPicture={false} pointerEvents="none" />
+      {muted && !ended ? (
+        <Pressable onPress={soundOn} accessibilityRole="button" accessibilityLabel="Activer le son"
+          style={{ position: 'absolute', bottom: insets.bottom + 28, alignSelf: 'center', backgroundColor: 'rgba(20,33,61,0.8)', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 999 }}>
+          <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 16 }}>🔊  Activer le son</Text>
+        </Pressable>
+      ) : null}
       {!ended ? (
         <Pressable onPress={finish} accessibilityRole="button" accessibilityLabel="Passer la vidéo"
           style={{ position: 'absolute', top: insets.top + 12, right: 16, backgroundColor: 'rgba(20,33,61,0.55)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 }}>
