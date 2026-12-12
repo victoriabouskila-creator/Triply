@@ -18,7 +18,8 @@ export interface Story {
   caption: string | null; place_name: string | null; place_address: string | null; country_code: string | null;
   trip_id: string | null; visibility: 'friends' | 'public'; created_at: string; expires_at: string;
 }
-export interface StoryGroup { author: Pick<Profile, 'id' | 'display_name' | 'avatar_path'>; stories: Story[]; unseen: boolean }
+/** firstUnseen : où reprendre la lecture (première story pas encore vue, sinon la première). */
+export interface StoryGroup { author: Pick<Profile, 'id' | 'display_name' | 'avatar_path'>; stories: Story[]; unseen: boolean; firstUnseen: number }
 
 export interface PickedMedia { uri: string; type: 'video' | 'photo'; width: number; height: number; duration: number | null; mime: string | null; size: number | null }
 
@@ -103,7 +104,8 @@ export async function listStoryGroups(me: string): Promise<StoryGroup[]> {
     const p = byId.get(id);
     if (!p) return [];
     const list = stories.filter((s) => s.author_id === id);
-    return [{ author: { id: p.id, display_name: p.display_name, avatar_path: p.avatar_path }, stories: list, unseen: id !== me && list.some((s) => !seen.has(s.id)) }];
+    const fu = id === me ? -1 : list.findIndex((s) => !seen.has(s.id));
+    return [{ author: { id: p.id, display_name: p.display_name, avatar_path: p.avatar_path }, stories: list, unseen: fu >= 0, firstUnseen: Math.max(0, fu) }];
   });
   const last = (g: StoryGroup) => g.stories[g.stories.length - 1].created_at;
   return groups.sort((a, b) => (a.author.id === me ? -1 : b.author.id === me ? 1 : Number(b.unseen) - Number(a.unseen) || (last(a) < last(b) ? 1 : -1)));
