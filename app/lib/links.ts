@@ -1,10 +1,10 @@
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 
-/** Adresse publique de la version web (GitHub Pages). */
-export const WEB_URL = 'https://victoriabouskila-creator.github.io/Triply';
+/** Adresse publique de la version web (friendtrip.fr, hébergé sur GitHub Pages). */
+export const WEB_URL = 'https://friendtrip.fr';
 
-/** Sous-dossier du site (« /Triply » sur GitHub Pages, vide en local). */
+/** Sous-dossier du site (vide depuis le passage à friendtrip.fr). */
 const BASE_PATH = process.env.EXPO_PUBLIC_BASE_PATH ?? '';
 
 /** Adresse du site web actuellement ouvert, sous-dossier compris. */

@@ -1,5 +1,5 @@
-# Met le site Triply en ligne sur GitHub Pages à chaque envoi sur main.
-name: Site Triply
+# Met le site FriendTrip (friendtrip.fr) en ligne sur GitHub Pages à chaque envoi sur main.
+name: Site FriendTrip
 
 on:
   push:
@@ -30,13 +30,9 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - name: Construire la version web
-        env:
-          EXPO_BASE_URL: /Triply
-          EXPO_PUBLIC_BASE_PATH: /Triply
         run: npx expo export --platform web --output-dir dist
-      - name: Adapter au sous-dossier /Triply
+      - name: Préparer pour friendtrip.fr
         run: |
-          sed -i 's#href="/\(icon-192.png\|apple-touch-icon.png\|manifest.json\)"#href="/Triply/\1"#g' dist/index.html
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
