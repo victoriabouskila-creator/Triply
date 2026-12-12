@@ -4,7 +4,7 @@
 
 import type { ImageSourcePropType } from 'react-native';
 
-export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'taj' | 'venice' | 'sydney' | 'amsterdam' | 'westminster' | 'sanfrancisco' | 'athens' | 'dubai' | 'singapore' | 'istanbul' | 'kyoto' | 'mexico' | 'buenosaires' | 'havana' | 'melbourne' | 'quebec' | 'seville' | 'marseille' | 'naples' | 'dubrovnik' | 'oslo' | 'lucerne' | 'chicago' | 'washington' | 'lima' | 'cartagena' | 'hanoi' | 'petra' | 'valencia' | 'lyon' | 'granada' | 'salzburg' | 'bergen' | 'krakow' | 'abudhabi' | 'doha' | 'osaka' | 'shanghai' | 'seattle' | 'neworleans' | 'lasvegas' | 'vancouver' | 'cusco' | 'siemreap' | 'jaipur' | 'auckland' | 'brussels' | 'munich' | 'dublin' | 'helsinki' | 'reykjavik' | 'tallinn' | 'strasbourg' | 'bordeaux' | 'evora' | 'ljubljana' | 'split' | 'tromso' | 'boston' | 'montreal' | 'panama' | 'zanzibar' | 'taipei' | 'busan' | 'machupicchu' | 'borabora' | 'cairo' | 'hoian' | 'sidibousaid' | 'hobart' | 'chamonix' | 'colmar' | 'pisa' | 'verona' | 'sintra' | 'zermatt' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
+export type SceneKey = 'paris' | 'newyork' | 'rome' | 'bali' | 'london' | 'tokyo' | 'lisbon' | 'hongkong' | 'bangkok' | 'macau' | 'egypt' | 'costarica' | 'canada' | 'greece' | 'rio' | 'nice' | 'losangeles' | 'barcelona' | 'miami' | 'marrakech' | 'taj' | 'venice' | 'sydney' | 'amsterdam' | 'westminster' | 'sanfrancisco' | 'athens' | 'dubai' | 'singapore' | 'istanbul' | 'kyoto' | 'mexico' | 'buenosaires' | 'havana' | 'melbourne' | 'quebec' | 'seville' | 'marseille' | 'naples' | 'dubrovnik' | 'oslo' | 'lucerne' | 'chicago' | 'washington' | 'lima' | 'cartagena' | 'hanoi' | 'petra' | 'valencia' | 'lyon' | 'granada' | 'salzburg' | 'bergen' | 'krakow' | 'abudhabi' | 'doha' | 'osaka' | 'shanghai' | 'seattle' | 'neworleans' | 'lasvegas' | 'vancouver' | 'cusco' | 'siemreap' | 'jaipur' | 'auckland' | 'brussels' | 'munich' | 'dublin' | 'helsinki' | 'reykjavik' | 'tallinn' | 'strasbourg' | 'bordeaux' | 'evora' | 'ljubljana' | 'split' | 'tromso' | 'boston' | 'montreal' | 'panama' | 'zanzibar' | 'taipei' | 'busan' | 'machupicchu' | 'borabora' | 'cairo' | 'hoian' | 'sidibousaid' | 'hobart' | 'chamonix' | 'colmar' | 'pisa' | 'verona' | 'sintra' | 'zermatt' | 'aveiro' | 'nazare' | 'peniche' | 'ericeira' | 'avignon' | 'saintremy' | 'baux' | 'arles' | 'monterey' | 'carmel' | 'bigsur' | 'santabarbara' | 'beach' | 'food' | 'hotel' | 'shop' | 'museum';
 
 // Illustrations plates au format 4:3, 930 × 698 px (fichiers dans app/assets/scenes).
 const PHOTO = {
@@ -104,6 +104,18 @@ const PHOTO = {
   verona: require('../assets/scenes/verona.jpg'),
   sintra: require('../assets/scenes/sintra.jpg'),
   zermatt: require('../assets/scenes/zermatt.jpg'),
+  aveiro: require('../assets/scenes/aveiro.jpg'),
+  nazare: require('../assets/scenes/nazare.jpg'),
+  peniche: require('../assets/scenes/peniche.jpg'),
+  ericeira: require('../assets/scenes/ericeira.jpg'),
+  avignon: require('../assets/scenes/avignon.jpg'),
+  saintremy: require('../assets/scenes/saintremy.jpg'),
+  baux: require('../assets/scenes/baux.jpg'),
+  arles: require('../assets/scenes/arles.jpg'),
+  monterey: require('../assets/scenes/monterey.jpg'),
+  carmel: require('../assets/scenes/carmel.jpg'),
+  bigsur: require('../assets/scenes/bigsur.jpg'),
+  santabarbara: require('../assets/scenes/santabarbara.jpg'),
 } as const;
 
 export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; svg?: string; image?: ImageSourcePropType }> = {
@@ -208,4 +220,16 @@ export const SCENES: Record<SceneKey, { label: string; sky: [string, string]; sv
   verona: { label: "Arènes de Vérone", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.verona },
   sintra: { label: "Palais de Pena, Sintra", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.sintra },
   zermatt: { label: "Cervin et chalets, Zermatt", sky: ["#8EC9F0", "#FBE3D6"], image: PHOTO.zermatt },
+  aveiro: { label: "Moliceiro et façades d’azulejos, Aveiro", sky: ["#9DC6E6", "#FBD9C8"], image: PHOTO.aveiro },
+  nazare: { label: "Vague géante et phare, Nazaré", sky: ["#9DC6E6", "#FBD0BC"], image: PHOTO.nazare },
+  peniche: { label: "Forteresse et falaises, Peniche", sky: ["#9DC6E6", "#FBD9C8"], image: PHOTO.peniche },
+  ericeira: { label: "Plage et village blanc et bleu, Ericeira", sky: ["#9DC6E6", "#FBD9C8"], image: PHOTO.ericeira },
+  avignon: { label: "Palais des Papes et pont, Avignon", sky: ["#A4CBE6", "#FBDCCB"], image: PHOTO.avignon },
+  saintremy: { label: "Place aux platanes, Saint-Rémy-de-Provence", sky: ["#A4CBE6", "#F4E6CC"], image: PHOTO.saintremy },
+  baux: { label: "Village perché et oliviers, Les Baux-de-Provence", sky: ["#A4CBE6", "#FBDCCB"], image: PHOTO.baux },
+  arles: { label: "Arènes romaines, Arles", sky: ["#A4CBE6", "#FBDCCB"], image: PHOTO.arles },
+  monterey: { label: "Cannery Row et la baie, Monterey", sky: ["#F7B9A0", "#FBDCCB"], image: PHOTO.monterey },
+  carmel: { label: "Cottages fleuris, Carmel-by-the-Sea", sky: ["#A4CBE6", "#FBE3D6"], image: PHOTO.carmel },
+  bigsur: { label: "Pont de Bixby Creek, Big Sur", sky: ["#F7B9A0", "#FBDCCB"], image: PHOTO.bigsur },
+  santabarbara: { label: "Mission espagnole et palmiers, Santa Barbara", sky: ["#F7B9A0", "#FBDCCB"], image: PHOTO.santabarbara },
 };

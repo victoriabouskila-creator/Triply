@@ -1,7 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 /** Nom de la mascotte de Triply (à changer ici si besoin, il est repris partout). */
-export const MASCOT_NAME = 'Pilou';
+export const MASCOT_NAME = 'Tripy';
 
 /** Poses de la mascotte (le personnage corail au sac à dos). */
 export const MASCOT = {
