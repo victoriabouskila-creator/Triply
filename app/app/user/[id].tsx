@@ -62,12 +62,13 @@ export default function UserProfile() {
   return (
     <Screen header={<BackHeader />}>
       <View style={{ alignItems: 'center' }}>
-        <Avatar path={profile.avatar_path} name={profile.display_name} size={92} />
+        <Avatar path={profile.avatar_path} name={profile.username} size={92} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.md }}>
-          <Text style={{ fontFamily: fonts.display, fontSize: 24, color: colors.ink }}>{profile.display_name}</Text>
+          {/* Sur le profil d'un autre, on montre seulement son @ (pas son prénom ni son nom). */}
+          <Text style={{ fontFamily: fonts.display, fontSize: 24, color: colors.ink }}>@{profile.username}</Text>
           {profile.is_creator ? <Certified size={22} withLabel /> : null}
         </View>
-        <Text style={type.small}>@{profile.username} · {profile.is_private ? 'profil privé' : 'profil public'}</Text>
+        <Text style={type.small}>{profile.is_private ? 'Profil privé' : 'Profil public'}</Text>
         {profile.bio ? <Text style={[type.body, { textAlign: 'center', marginTop: space.sm }]}>{profile.bio}</Text> : null}
       </View>
       <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, marginTop: space.lg, ...shadow }}>
