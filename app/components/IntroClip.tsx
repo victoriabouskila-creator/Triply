@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
 import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
@@ -12,27 +13,37 @@ import { fonts } from '@/lib/theme';
 /*
  * Petit clip d'ouverture (Paris, Tokyo, Sydney… puis « On part ensemble ? »).
  * Ordre voulu : page d'installation → connexion → clip → visite de Tripy.
- * Le clip n'est donc joué qu'une fois connecté et arrivé dans l'appli (une fois par lancement).
+ * Le clip n'est donc joué qu'une fois connecté et arrivé dans l'appli, et une seule fois par appareil
+ * (une fois vu ou passé, il ne revient plus).
  * « Passer » à tout moment ; à la fin, un toucher (ou 2 secondes) ouvre l'appli.
  * « after » (la visite de Tripy) n'apparaît qu'une fois le clip terminé.
  */
 let playedThisLaunch = false;
+const SEEN_KEY = 'friendtrip:intro:vu';
 const CLIP = require('../assets/intro.mp4');
 
 export function IntroClip({ children, after }: { children: ReactNode; after?: ReactNode }) {
   const { session } = useAuth();
   const segments = useSegments();
-  const [done, setDone] = useState(() => playedThisLaunch);
+  // null = on ne sait pas encore (lecture du stockage en cours) : on n'affiche rien.
+  const [done, setDone] = useState<boolean | null>(() => (playedThisLaunch ? true : null));
+  useEffect(() => {
+    if (done !== null) return;
+    AsyncStorage.getItem(SEEN_KEY).then((v) => setDone(!!v)).catch(() => setDone(false));
+  }, [done]);
   const ready = !!session && (segments[0] ?? '') === '(tabs)';
   return (
     <View style={{ flex: 1 }}>
       {children}
-      {!done && ready ? (
+      {done === false && ready ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-          <Clip onDone={() => { playedThisLaunch = true; setDone(true); }} />
+          <Clip onDone={() => {
+            playedThisLaunch = true; setDone(true);
+            AsyncStorage.setItem(SEEN_KEY, new Date().toISOString()).catch(() => null);
+          }} />
         </View>
       ) : null}
-      {done ? after : null}
+      {done === true ? after : null}
     </View>
   );
 }
