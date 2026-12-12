@@ -128,7 +128,7 @@ export function Field({ label, hint, error, right, secureTextEntry, boxHeight, .
   );
 }
 
-// Sans photo : une couleur par personne (toujours la même), aux tons de Triply, avec les initiales en blanc.
+// Sans photo : une couleur par personne (toujours la même), aux tons de FriendTrip, avec les initiales en blanc.
 const AVATAR_BG = ['#F26B4F', '#14A3A0', '#E39A2D', '#7B6CD9', '#3E8FE0', '#D9577F', '#3FA36B', '#C0663A'];
 export function Avatar({ path, name, size = 44, ring }: { path: string | null | undefined; name: string; size?: number; ring?: string }) {
   const url = avatarUrl(path);
@@ -152,7 +152,7 @@ export function Avatar({ path, name, size = 44, ring }: { path: string | null | 
   return <View style={{ padding: 3, borderRadius: size, borderWidth: 3, borderColor: ring }}>{inner}</View>;
 }
 
-/** Badge vert « créateur certifié » (attribué uniquement par Triply). */
+/** Badge vert « créateur certifié » (attribué uniquement par FriendTrip). */
 export function Certified({ size = 18, withLabel }: { size?: number; withLabel?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessible accessibilityLabel="Créateur certifié">

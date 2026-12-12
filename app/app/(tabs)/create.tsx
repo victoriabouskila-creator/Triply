@@ -106,7 +106,7 @@ function CommunityIdeas({ onPick }: { onPick: (label: string, code: string) => v
   if (!ideas.length) return null;
   return (
     <Card>
-      <Text style={[type.label, { marginBottom: space.sm }]}>Pas encore d’idée ? Ces destinations sont populaires sur Triply</Text>
+      <Text style={[type.label, { marginBottom: space.sm }]}>Pas encore d’idée ? Ces destinations sont populaires sur FriendTrip</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ideas.map((i) => <Chip key={`${i.label}-${i.code}`} label={i.label} onPress={() => onPick(i.label, i.code)} />)}
       </View>
@@ -459,7 +459,7 @@ export default function Create() {
             Où êtes-vous allé·e, et quand ? Ensuite, vous ajouterez vos hôtels, restaurants et activités jour par jour, avec votre avis.
           </Text>
           <Pressable accessibilityRole="button" onPress={() => setManual(false)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', marginTop: -space.md, marginBottom: space.md }}>
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>✨ Plutôt raconter et laisser Triply remplir</Text>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>✨ Plutôt raconter et laisser FriendTrip remplir</Text>
           </Pressable>
         </>
       )}

@@ -26,8 +26,8 @@ export default function Welcome() {
       </View>
       {/* Bas : le texte et les boutons, jamais posés sur les images. */}
       <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 24, paddingBottom: 18, paddingTop: 8 }}>
-        <Text style={{ fontFamily: fonts.display, fontSize: 52, letterSpacing: -2, color: '#FFFFFF' }} accessibilityLabel="Triply">
-          trip<Text style={{ color: '#FF7A59' }}>ly</Text>
+        <Text style={{ fontFamily: fonts.display, fontSize: 52, letterSpacing: -2, color: '#FFFFFF' }} accessibilityLabel="FriendTrip">
+          friend<Text style={{ color: '#FF7A59' }}>trip</Text>
         </Text>
         <Text accessibilityRole="header" style={{ marginTop: 12, fontFamily: fonts.displaySemi, fontSize: 25, lineHeight: 30, color: '#FFFFFF' }}>
           Les bonnes adresses de vos amis, un voyage qui vous ressemble.

@@ -46,7 +46,7 @@ function Clip({ onDone }: { onDone: () => void }) {
   const finish = () => { if (!done.current) { done.current = true; onDone(); } };
 
   // Le son est TOUJOURS activé. Les navigateurs interdisent le son sans toucher préalable :
-  // dans ce cas on n'affiche pas la vidéo muette, mais un écran « ▶ Découvrir Triply »
+  // dans ce cas on n'affiche pas la vidéo muette, mais un écran « ▶ Découvrir FriendTrip »
   // dont le toucher lance la vidéo avec le son.
   const player = useVideoPlayer(CLIP, (p) => {
     p.muted = false;
@@ -81,17 +81,17 @@ function Clip({ onDone }: { onDone: () => void }) {
 
   return (
     <Pressable style={{ flex: 1, backgroundColor: '#FFFBF5' }} onPress={ended ? finish : undefined}
-      accessibilityLabel="Vidéo de présentation de Triply" accessibilityHint={ended ? 'Touchez pour ouvrir Triply' : undefined}>
+      accessibilityLabel="Vidéo de présentation de FriendTrip" accessibilityHint={ended ? 'Touchez pour ouvrir FriendTrip' : undefined}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="cover" nativeControls={false} playsInline
         allowsPictureInPicture={false} pointerEvents="none" />
       {phase === 'needTap' ? (
         <Pressable onPress={start} accessibilityRole="button" accessibilityLabel="Lancer la vidéo de présentation avec le son"
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#FFFBF5', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <Text style={{ fontFamily: fonts.display, fontSize: 44, letterSpacing: -1.5, color: '#14213D' }}>trip<Text style={{ color: '#F2542D' }}>ly</Text></Text>
+          <Text style={{ fontFamily: fonts.display, fontSize: 44, letterSpacing: -1.5, color: '#14213D' }}>friend<Text style={{ color: '#F2542D' }}>trip</Text></Text>
           <Image source={MASCOT.salut} style={{ width: 200, height: 200, marginVertical: 16 }} contentFit="contain" accessibilityLabel={MASCOT_NAME} />
           <View style={{ backgroundColor: '#D2371A', borderRadius: 999, paddingVertical: 16, paddingHorizontal: 30, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: '0 8px 24px rgba(210,55,26,0.35)' }}>
             <Text style={{ color: '#fff', fontSize: 18 }}>▶</Text>
-            <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 18 }}>Découvrir Triply</Text>
+            <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 18 }}>Découvrir FriendTrip</Text>
           </View>
           <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#4A5470', marginTop: 14 }}>🔊 Monte le son</Text>
         </Pressable>

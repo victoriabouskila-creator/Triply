@@ -1,6 +1,6 @@
 {
-  "name": "Triply",
-  "short_name": "Triply",
+  "name": "FriendTrip",
+  "short_name": "FriendTrip",
   "description": "Racontez vos voyages et découvrez les adresses de vos amis.",
   "start_url": "./",
   "display": "standalone",

@@ -82,8 +82,8 @@ export default function Home() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.lg, paddingRight: space.md, height: 60, backgroundColor: colors.bg }}>
-        <Text accessibilityRole="header" accessibilityLabel="Triply" style={{ fontFamily: fonts.display, fontSize: 30, letterSpacing: -1, color: colors.ink }}>
-          trip<Text style={{ color: colors.coral }}>ly</Text>
+        <Text accessibilityRole="header" accessibilityLabel="FriendTrip" style={{ fontFamily: fonts.display, fontSize: 30, letterSpacing: -1, color: colors.ink }}>
+          friend<Text style={{ color: colors.coral }}>trip</Text>
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <IconButton icon="create-outline" label="Écrire un récit" onPress={() => router.push('/post/new')} bg={colors.card} color={colors.ink} />

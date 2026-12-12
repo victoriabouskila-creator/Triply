@@ -1,4 +1,4 @@
-// Catalogue éditorial des destinations illustrées de Triply, avec des mots-clés pour conseiller les voyageurs.
+// Catalogue éditorial des destinations illustrées de FriendTrip, avec des mots-clés pour conseiller les voyageurs.
 // Ce sont des pistes générales, pas des données vérifiées : pas de prix, d'horaires ni de disponibilités.
 // Le budget est un ordre de grandeur sur place (hors vols) ; les saisons sont indicatives.
 // La recherche est locale et gratuite : aucun appel à l'IA ni à internet.

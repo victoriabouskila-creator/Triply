@@ -6,7 +6,7 @@ import { colors } from '@/lib/theme';
 import type { Trip } from '@/lib/types';
 import { Scene, sceneFor } from './Scene';
 
-// Couverture d'un voyage qu'on fait défiler : l'image Triply (sauf si le voyageur l'a retirée) puis ses photos.
+// Couverture d'un voyage qu'on fait défiler : l'image FriendTrip (sauf si le voyageur l'a retirée) puis ses photos.
 // Les textes posés dessus (titre, auteur) restent fixes pendant le défilement.
 export function TripGallery({ trip, photos, radius = 0, ratio = 4 / 3, overlay, onPressPhoto }: {
   trip: Trip; photos: { id: string; url?: string }[]; radius?: number; ratio?: number;

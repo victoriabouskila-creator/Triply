@@ -150,7 +150,7 @@ export default function TripChat() {
       <View style={{ gap: space.md, marginTop: space.md }}>
         {messages.map((m) => (
           <Card key={m.id}>
-            <Text style={[type.small, { fontWeight: '700', marginBottom: 4 }]}>{m.role === 'user' ? 'Vous' : 'Assistant Triply'}</Text>
+            <Text style={[type.small, { fontWeight: '700', marginBottom: 4 }]}>{m.role === 'user' ? 'Vous' : 'Assistant FriendTrip'}</Text>
             <Text style={type.body}>{m.content}</Text>
             {m.role === 'assistant' && m.proposal?.operations?.length ? (
               <View style={{ marginTop: space.sm, gap: 4 }}>

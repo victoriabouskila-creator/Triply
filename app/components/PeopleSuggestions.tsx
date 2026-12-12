@@ -53,8 +53,8 @@ export function PeopleSuggestions({ me }: { me: string }) {
           <Text style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: colors.ink }}>
             {contactsState === 'busy' ? 'Recherche dans vos contacts…'
               : contactsState === 'denied' ? 'Accès aux contacts refusé : vous pouvez l’autoriser dans les Réglages.'
-              : contactsState === 'none' ? 'Aucun de vos contacts n’est encore sur Triply.'
-              : 'Retrouver mes contacts sur Triply'}
+              : contactsState === 'none' ? 'Aucun de vos contacts n’est encore sur FriendTrip.'
+              : 'Retrouver mes contacts sur FriendTrip'}
           </Text>
         </Pressable>
       ) : null}

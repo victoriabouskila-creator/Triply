@@ -52,7 +52,7 @@ export default function Friends() {
 
   const link = profile ? profileLink(profile.username) : '';
   async function invite() {
-    await Share.share({ message: `Rejoins-moi sur Triply pour partager nos carnets de voyage : ${link}` });
+    await Share.share({ message: `Rejoins-moi sur FriendTrip pour partager nos carnets de voyage : ${link}` });
   }
   async function showQr() {
     setQr(await QRCode.toString(link, { type: 'svg', margin: 1, color: { dark: '#14213D', light: '#FFFFFF' } }));

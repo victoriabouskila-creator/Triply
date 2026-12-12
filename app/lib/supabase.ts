@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './publicConfig';
 
-// Un fichier .env peut remplacer ces valeurs (ex. projet de test) ; sinon on utilise le projet Triply.
+// Un fichier .env peut remplacer ces valeurs (ex. projet de test) ; sinon on utilise le projet FriendTrip.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL || SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || SUPABASE_PUBLISHABLE_KEY;
 

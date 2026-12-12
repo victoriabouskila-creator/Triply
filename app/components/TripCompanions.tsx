@@ -171,7 +171,7 @@ function MatePicker({ tripId, me, already, onClose }: { tripId: string; me: stri
               );
             }) : (
               <Text style={[type.small, { paddingVertical: space.md }]}>
-                {q.trim().length >= 2 ? 'Personne trouvé avec ce nom.' : 'Vos amis Triply apparaissent ici. Vous pouvez aussi chercher par nom.'}
+                {q.trim().length >= 2 ? 'Personne trouvé avec ce nom.' : 'Vos amis FriendTrip apparaissent ici. Vous pouvez aussi chercher par nom.'}
               </Text>
             )}
           </ScrollView>

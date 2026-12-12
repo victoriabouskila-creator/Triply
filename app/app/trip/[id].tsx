@@ -287,7 +287,7 @@ export default function TripDetail() {
   async function addIdea(city: string, idea: { title: string; slot: Slot; note: string }) {
     const dayId = ideaDay ?? days[0]?.id;
     if (!dayId) { setError('Ajoutez d’abord des dates ou une formule de jours.'); return; }
-    await insertActivity(dayId, idea.title, idea.slot, `${idea.title}, ${city}`, `Idée Triply (à vérifier) : ${idea.note}`);
+    await insertActivity(dayId, idea.title, idea.slot, `${idea.title}, ${city}`, `Idée FriendTrip (à vérifier) : ${idea.note}`);
   }
 
   // Points de la carte : tous les jours, ou un jour choisi. Un road trip affiche ses étapes.
@@ -570,7 +570,7 @@ export default function TripDetail() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip label={photoBusy ?? (photos.length ? '📷 Ajouter des photos' : '📷 Ajouter mes photos du voyage')} onPress={photoBusy ? () => {} : addTripPhotos} />
             {photos.length ? (
-              <Chip label={trip.hide_scene ? 'Remettre l’image Triply' : 'Retirer l’image Triply'} onPress={toggleScene} />
+              <Chip label={trip.hide_scene ? 'Remettre l’image FriendTrip' : 'Retirer l’image FriendTrip'} onPress={toggleScene} />
             ) : null}
           </View>
           <Text style={[type.small, { marginTop: 6 }]}>
@@ -663,7 +663,7 @@ export default function TripDetail() {
                 <Chip label="Voir sur GetYourGuide" onPress={() => Linking.openURL(`https://www.getyourguide.fr/s/?q=${encodeURIComponent(found.city)}`)} />
               </View>
               <Text style={[type.small, { marginTop: 4 }]}>
-                Liens vers les sites partenaires : Triply ne réserve pas. Disponibilités et prix sont à vérifier sur le site choisi.
+                Liens vers les sites partenaires : FriendTrip ne réserve pas. Disponibilités et prix sont à vérifier sur le site choisi.
               </Text>
               {found.ideas.slice(0, 4).map((idea) => (
                 <View key={idea.title} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>

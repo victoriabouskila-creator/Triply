@@ -1,4 +1,4 @@
-// Idées éditoriales Triply : des pistes, pas des données vérifiées.
+// Idées éditoriales FriendTrip : des pistes, pas des données vérifiées.
 // Aucun prix, horaire ni disponibilité ici : tout est à confirmer sur le site du lieu avant de partir.
 // Les intérêts correspondent aux choix du questionnaire (TripQuestionnaire).
 

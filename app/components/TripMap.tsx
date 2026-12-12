@@ -26,7 +26,7 @@ export const MODE_STYLE: Record<string, { emoji: string; label: string; color: s
 // Cadre web : on n'utilise un iframe que sur le web (le site Netlify, aussi sur iPhone via Safari).
 const Frame = 'iframe' as unknown as ComponentType<Record<string, unknown>>;
 
-// Carte Google (obligatoire pour afficher des lieux Google). Clé « carte » restreinte aux sites Triply.
+// Carte Google (obligatoire pour afficher des lieux Google). Clé « carte » restreinte aux sites FriendTrip.
 function buildGoogleHtml(points: MapPoint[], connect: boolean, legs: Leg[], key: string): string {
   const data = JSON.stringify(points.map((p, i) => ({ n: String(p.n ?? i + 1), lat: p.lat, lng: p.lng, label: p.label })));
   const legData = JSON.stringify(legs.map((l) => {
@@ -131,7 +131,7 @@ map.on('load', function () {
 }
 
 // ---------- Web : carte Google posée directement dans la page ----------
-// (Dans un cadre « srcdoc », Google voit l'adresse « about:srcdoc » et refuse la clé restreinte aux sites Triply.)
+// (Dans un cadre « srcdoc », Google voit l'adresse « about:srcdoc » et refuse la clé restreinte aux sites FriendTrip.)
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let gmLoad: Promise<any> | null = null;
 const gmFailListeners = new Set<(reason: string) => void>();
@@ -245,7 +245,7 @@ export function TripMap({ points, connect = false, legs = [], height = 300, empt
   if (!g.ready) return <View style={{ height, borderRadius: radius.lg, backgroundColor: colors.chip }} />;
 
   if (Platform.OS !== 'web') {
-    // iPhone / Android : même carte, dans une vue web. L'adresse de base correspond au site Triply (clé restreinte).
+    // iPhone / Android : même carte, dans une vue web. L'adresse de base correspond au site FriendTrip (clé restreinte).
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { WebView } = require('react-native-webview') as typeof import('react-native-webview');
     return (

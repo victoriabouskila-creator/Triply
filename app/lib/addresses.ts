@@ -51,7 +51,7 @@ export function mapsUrl(name: string, where: string | null, googleId?: string | 
     : `https://www.google.com/maps/search/?api=1&query=${q}`;
 }
 
-/** Liens partenaires utiles selon le type d'adresse (on n'y réserve pas : Triply renvoie vers le site). */
+/** Liens partenaires utiles selon le type d'adresse (on n'y réserve pas : FriendTrip renvoie vers le site). */
 export function partnerLinks(category: string | null | undefined, name: string, city: string | null): { label: string; url: string }[] {
   const q = encodeURIComponent([name, city].filter(Boolean).join(' '));
   if (category === 'hotel') return [{ label: 'Voir sur Booking.com', url: `https://www.booking.com/searchresults.html?ss=${q}` }];

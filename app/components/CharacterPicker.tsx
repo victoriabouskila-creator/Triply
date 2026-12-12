@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { CHARACTERS, type CharacterKey, characterPath } from '@/lib/mascot';
 import { colors, fieldShadow, fonts, space, type } from '@/lib/theme';
 
-/** Grille des personnages Triply à choisir comme photo de profil. */
+/** Grille des personnages FriendTrip à choisir comme photo de profil. */
 export function CharacterPicker({ current, onPick, busy }: { current: string | null | undefined; onPick: (path: string) => void; busy?: boolean }) {
   return (
     <View>

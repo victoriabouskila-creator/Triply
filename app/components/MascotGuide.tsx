@@ -21,7 +21,7 @@ export function openMascotGuide() { listeners.forEach((f) => f()); }
 // Cible : un onglet du bas (0 à 4), le bouton « + amis » en haut à droite, ou le centre de l'écran.
 type Target = { tab: number } | 'friends' | 'center';
 export const STEPS: { target: Target; pose: MascotPose; title: string; text: string }[] = [
-  { target: 'center', pose: 'salut', title: `Salut, moi c’est ${MASCOT_NAME} !`, text: 'Je te fais visiter Triply en une minute. Suis-moi !' },
+  { target: 'center', pose: 'salut', title: `Salut, moi c’est ${MASCOT_NAME} !`, text: 'Je te fais visiter FriendTrip en une minute. Suis-moi !' },
   { target: { tab: 0 }, pose: 'montre', title: 'L’accueil', text: 'Les voyages et les stories de tes amis. Touche une story pour la regarder, glisse pour passer à la suivante.' },
   { target: 'friends', pose: 'montre', title: 'Ajouter tes amis', text: 'Ce bouton + sert à retrouver tes amis. Plus tu en as, plus tu découvres de bonnes adresses.' },
   { target: { tab: 2 }, pose: 'souvenir', title: 'Raconter un voyage', text: 'Le gros bouton du milieu : écris ou dicte ton voyage, je range tout jour par jour avec tes photos.' },

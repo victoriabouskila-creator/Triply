@@ -6,7 +6,7 @@ import { destinationByKey, EXAMPLE_QUERIES, LEG_LABEL, suggestDestinations, sugg
 import { colors, fonts, space, type } from '@/lib/theme';
 
 // Conseil de destinations à partir de mots-clés (« en famille, musées en Europe »).
-// Recherche locale dans le catalogue Triply : instantanée, gratuite, sans IA.
+// Recherche locale dans le catalogue FriendTrip : instantanée, gratuite, sans IA.
 export function DestinationAdvisor({ onPick, onPickRoadTrip, roadTripOnly = false, pickLabel = 'Choisir cette destination', title = 'Pas d’idée ? Dites-nous ce qui vous fait envie' }: {
   onPick: (d: Destination) => void | Promise<void>;
   onPickRoadTrip?: (t: RoadTrip) => void | Promise<void>;
@@ -139,7 +139,7 @@ export function DestinationAdvisor({ onPick, onPickRoadTrip, roadTripOnly = fals
         </View>
       ))}
       {!roadTripOnly && results.length ? (
-        <Text style={[type.small, { marginTop: space.xs }]}>Idées éditoriales Triply : budget sur place et saisons indicatifs, à vérifier avant de réserver.</Text>
+        <Text style={[type.small, { marginTop: space.xs }]}>Idées éditoriales FriendTrip : budget sur place et saisons indicatifs, à vérifier avant de réserver.</Text>
       ) : null}
       {!roadTripOnly && typed && pages > 1 ? (
         <Button label="Rechercher d’autres destinations" icon="refresh" variant="secondary" onPress={() => setPage((p) => p + 1)} style={{ marginTop: space.sm }}

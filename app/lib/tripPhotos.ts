@@ -105,7 +105,7 @@ export function tripPhotosCached(tripId: string): Promise<TripPhoto[]> {
 }
 export function forgetTripPhotos(tripId: string) { cache.delete(tripId); }
 
-/** Met une photo en tête du voyage (première après l'image Triply, ou tout en premier si elle est retirée). */
+/** Met une photo en tête du voyage (première après l'image FriendTrip, ou tout en premier si elle est retirée). */
 export async function movePhotoFirst(list: TripPhoto[], photoId: string) {
   const ordered = [list.find((p) => p.id === photoId)!, ...list.filter((p) => p.id !== photoId)].filter(Boolean);
   for (let i = 0; i < ordered.length; i++) {

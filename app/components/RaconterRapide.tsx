@@ -180,15 +180,15 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
           <Image source={MASCOT.souvenir} style={{ width: 84, height: 84 }} contentFit="contain" accessibilityLabel={MASCOT_NAME} />
         </View>
         <Text style={[type.body, { color: colors.muted, marginTop: 2, marginBottom: space.lg }]}>
-          Comme à un ami : où vous êtes allé·e et quand, où vous avez dormi, mangé, ce que vous avez visité, ce que vous avez aimé ou pas. Triply s’occupe du reste.
+          Comme à un ami : où vous êtes allé·e et quand, où vous avez dormi, mangé, ce que vous avez visité, ce que vous avez aimé ou pas. FriendTrip s’occupe du reste.
         </Text>
         {restored ? <DraftBanner when={restored} onReset={startOver} /> : null}
         <StoryBox value={text} onChange={setText} label="Votre récit"
           placeholder="Ex. : En octobre on est partis 4 jours à Rome. On dormait à l’hôtel Artemide, super bien placé. Premier soir chez Roscioli, incroyable mais cher. Le lendemain le Colisée, trop de monde…" />
         {error ? <ErrorText>{error}</ErrorText> : null}
-        <Button label={busy === 'ai' ? 'Triply lit votre récit…' : 'Créer mon voyage'} icon="sparkles-outline" loading={busy === 'ai'} onPress={analyse} />
+        <Button label={busy === 'ai' ? 'FriendTrip lit votre récit…' : 'Créer mon voyage'} icon="sparkles-outline" loading={busy === 'ai'} onPress={analyse} />
         <Text style={[type.small, { marginTop: space.sm }]}>
-          Vous relisez tout avant l’enregistrement. Triply n’ajoute aucun lieu que vous n’avez pas cité, et garde votre récit sur cet appareil si vous vous arrêtez en route.
+          Vous relisez tout avant l’enregistrement. FriendTrip n’ajoute aucun lieu que vous n’avez pas cité, et garde votre récit sur cet appareil si vous vous arrêtez en route.
         </Text>
         <Pressable accessibilityRole="button" onPress={onManual} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', marginTop: space.sm }}>
           <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>Je préfère remplir à la main</Text>
@@ -251,7 +251,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       <Card>
         <Text style={type.label}>Avec qui êtes-vous parti ?</Text>
         <Text style={[type.small, { marginTop: 2, marginBottom: space.sm }]}>
-          {friends.length ? 'Ils pourront reprendre ce voyage et donner leur propre avis sur chaque adresse.' : 'Vous pourrez ajouter vos compagnons depuis la page du voyage, dès qu’ils seront sur Triply.'}
+          {friends.length ? 'Ils pourront reprendre ce voyage et donner leur propre avis sur chaque adresse.' : 'Vous pourrez ajouter vos compagnons depuis la page du voyage, dès qu’ils seront sur FriendTrip.'}
         </Text>
         {friends.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

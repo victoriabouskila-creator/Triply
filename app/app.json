@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Triply",
+    "name": "FriendTrip",
     "slug": "triply",
     "scheme": "triply",
     "version": "0.1.0",
@@ -27,15 +27,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Triply accède à vos photos et vidéos pour votre photo de profil, vos récits et vos stories.",
-          "cameraPermission": "Triply utilise l’appareil photo pour votre photo de profil et pour filmer vos stories.",
-          "microphonePermission": "Triply utilise le micro pour enregistrer le son de vos vidéos de stories."
+          "photosPermission": "FriendTrip accède à vos photos et vidéos pour votre photo de profil, vos récits et vos stories.",
+          "cameraPermission": "FriendTrip utilise l’appareil photo pour votre photo de profil et pour filmer vos stories.",
+          "microphonePermission": "FriendTrip utilise le micro pour enregistrer le son de vos vidéos de stories."
         }
       ],
       [
         "expo-contacts",
         {
-          "contactsPermission": "Triply lit les numéros de vos contacts, sur votre téléphone, pour vous suggérer les amis déjà inscrits. Les numéros ne sont jamais envoyés en clair."
+          "contactsPermission": "FriendTrip lit les numéros de vos contacts, sur votre téléphone, pour vous suggérer les amis déjà inscrits. Les numéros ne sont jamais envoyés en clair."
         }
       ]
     ],

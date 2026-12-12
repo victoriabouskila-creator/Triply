@@ -36,7 +36,7 @@ export interface TripStop {
 }
 
 export interface Trip {
-  /** Image Triply retirée par le voyageur : ses photos passent en premier. */
+  /** Image FriendTrip retirée par le voyageur : ses photos passent en premier. */
   hide_scene?: boolean;
   id: string;
   owner_id: string;

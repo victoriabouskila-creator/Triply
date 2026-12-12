@@ -6,7 +6,7 @@ import { Button } from '@/components/ui';
 import { colors, fieldShadow, fonts, radius, shadow, space, type } from '@/lib/theme';
 
 /*
- * Page « pare-feu » de la version web : sur un téléphone, Triply ne s'ouvre que
+ * Page « pare-feu » de la version web : sur un téléphone, FriendTrip ne s'ouvre que
  * depuis l'icône de l'écran d'accueil. Dans le navigateur, on explique comment l'ajouter.
  * Pas de blocage : sur ordinateur, en local (développement), dans l'appli native,
  * ni pour la page « nouveau mot de passe » ouverte depuis un e-mail.
@@ -56,10 +56,10 @@ export function InstallGate({ children }: { children: ReactNode }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: space.xl, paddingTop: 48, paddingBottom: 64, gap: space.lg }}>
       <View style={{ alignItems: 'center', gap: space.md }}>
-        <Image source={require('../assets/icon.png')} style={{ width: 96, height: 96, borderRadius: 22, ...shadow }} contentFit="cover" accessibilityLabel="Icône Triply" />
-        <Text style={[type.title, { textAlign: 'center' }]}>Installez Triply</Text>
+        <Image source={require('../assets/icon.png')} style={{ width: 96, height: 96, borderRadius: 22, ...shadow }} contentFit="cover" accessibilityLabel="Icône FriendTrip" />
+        <Text style={[type.title, { textAlign: 'center' }]}>Installez FriendTrip</Text>
         <Text style={[type.body, { textAlign: 'center', color: colors.muted }]}>
-          Triply s’utilise comme une appli : ajoutez-la à votre écran d’accueil, puis ouvrez-la depuis son icône. C’est gratuit et ça prend 10 secondes.
+          FriendTrip s’utilise comme une appli : ajoutez-la à votre écran d’accueil, puis ouvrez-la depuis son icône. C’est gratuit et ça prend 10 secondes.
         </Text>
       </View>
 
@@ -67,7 +67,7 @@ export function InstallGate({ children }: { children: ReactNode }) {
         <Steps steps={[
           { icon: <DotsIcon />, text: <>Touchez <B>⋯</B> (en haut ou en bas de l’écran).</> },
           { icon: <CompassIcon />, text: <>Choisissez <B>Ouvrir dans le navigateur</B> (Safari sur iPhone, Chrome sur Android).</> },
-          { icon: <HomeIcon />, text: <>Vous verrez alors comment ajouter Triply à l’écran d’accueil.</> },
+          { icon: <HomeIcon />, text: <>Vous verrez alors comment ajouter FriendTrip à l’écran d’accueil.</> },
         ]} />
       ) : null}
 
@@ -81,18 +81,18 @@ export function InstallGate({ children }: { children: ReactNode }) {
             { icon: <ShareIcon />, text: <>Touchez <B>Partager</B>.</> },
             { icon: <PlusIcon />, text: <>Touchez <B>+ Sur l’écran d’accueil</B> (faites défiler vers le bas si vous ne le voyez pas).</> },
             { icon: <CheckIcon />, text: <>Touchez <B>Ajouter</B> en haut à droite.</> },
-            { icon: <HomeIcon />, text: <>Ouvrez <B>Triply</B> depuis l’icône soleil sur votre écran d’accueil.</> },
+            { icon: <HomeIcon />, text: <>Ouvrez <B>FriendTrip</B> depuis l’icône soleil sur votre écran d’accueil.</> },
           ]} />
         </>
       ) : null}
 
       {kind === 'android' ? (
         installed ? (
-          <Note>Triply est installée ✨ Ouvrez-la depuis l’icône soleil sur votre écran d’accueil.</Note>
+          <Note>FriendTrip est installée ✨ Ouvrez-la depuis l’icône soleil sur votre écran d’accueil.</Note>
         ) : (
           <>
             {install ? (
-              <Button label="Installer Triply" icon="download" onPress={async () => {
+              <Button label="Installer FriendTrip" icon="download" onPress={async () => {
                 await install.prompt();
                 const { outcome } = await install.userChoice;
                 if (outcome === 'accepted') setInstalled(true);
@@ -102,13 +102,13 @@ export function InstallGate({ children }: { children: ReactNode }) {
             <Steps steps={[
               { icon: <DotsIcon vertical />, text: <>{install ? 'Ou bien touchez' : 'Touchez'} le menu <B>⋮</B> en haut à droite de Chrome.</> },
               { icon: <PlusIcon />, text: <>Choisissez <B>Ajouter à l’écran d’accueil</B> (ou <B>Installer l’application</B>), puis <B>Installer</B>.</> },
-              { icon: <HomeIcon />, text: <>Ouvrez <B>Triply</B> depuis l’icône soleil sur votre écran d’accueil.</> },
+              { icon: <HomeIcon />, text: <>Ouvrez <B>FriendTrip</B> depuis l’icône soleil sur votre écran d’accueil.</> },
             ]} />
           </>
         )
       ) : null}
 
-      <Text style={[type.small, { textAlign: 'center' }]}>Déjà fait ? Fermez cette page et touchez l’icône Triply sur votre écran d’accueil.</Text>
+      <Text style={[type.small, { textAlign: 'center' }]}>Déjà fait ? Fermez cette page et touchez l’icône FriendTrip sur votre écran d’accueil.</Text>
     </ScrollView>
   );
 }

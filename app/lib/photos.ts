@@ -87,7 +87,7 @@ export function avatarUrl(path: string | null | undefined): string | null {
   return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 }
 
-/** Choisit un personnage Triply comme photo de profil (l'ancienne photo envoyée est supprimée). */
+/** Choisit un personnage FriendTrip comme photo de profil (l'ancienne photo envoyée est supprimée). */
 export async function setCharacterAvatar(userId: string, path: string, previousPath: string | null): Promise<void> {
   const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', userId);
   if (error) throw new PhotoError(error.message);
