@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { t } from '@/lib/i18n';
 import { avatarUrl } from '@/lib/photos';
+import { MASCOT, type MascotPose, characterOf } from '@/lib/mascot';
 import { colors, fonts, HIT, radius, shadow, space, type, fieldShadow, fieldShadowFocus, shadowLift } from '@/lib/theme';
 import type { Visibility } from '@/lib/types';
 
@@ -130,11 +131,16 @@ export function Field({ label, hint, error, right, secureTextEntry, boxHeight, .
 const AVATAR_BG = ['#ECE6DD'];
 export function Avatar({ path, name, size = 44, ring }: { path: string | null | undefined; name: string; size?: number; ring?: string }) {
   const url = avatarUrl(path);
+  const perso = characterOf(path);
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
   const bg = AVATAR_BG[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_BG.length];
   const fg = colors.ink;
   const s = { width: size, height: size, borderRadius: size / 2 };
-  const inner = url ? (
+  const inner = perso ? (
+    <View style={[s, { backgroundColor: perso.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }]} accessibilityLabel={`Avatar de ${name}`}>
+      <Image source={perso.image} style={{ width: size * 0.92, height: size * 0.92, marginTop: size * 0.1 }} contentFit="contain" />
+    </View>
+  ) : url ? (
     <Image source={{ uri: url }} style={s} contentFit="cover" transition={150} accessibilityLabel={`Photo de ${name}`} />
   ) : (
     <View style={[s, { backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }]} accessibilityLabel={`Avatar de ${name}`}>
@@ -158,10 +164,24 @@ export function Certified({ size = 18, withLabel }: { size?: number; withLabel?:
   );
 }
 
-export function EmptyState({ title, text, action, icon }: { title: string; text: string; action?: ReactNode; icon?: IconName }) {
+// La mascotte accompagne les écrans vides : la pose dépend du contexte (icône d'origine).
+function poseFor(icon?: IconName): MascotPose {
+  const n = String(icon ?? '');
+  if (/lock|person-outline|search/.test(n)) return 'jumelles';
+  if (/people/.test(n)) return 'marche';
+  if (/book|create/.test(n)) return 'souvenir';
+  if (/heart/.test(n)) return 'montre';
+  if (/chat|mail/.test(n)) return 'salut';
+  if (/camera|image/.test(n)) return 'photo';
+  return 'carte';
+}
+
+export function EmptyState({ title, text, action, icon, mascot }: { title: string; text: string; action?: ReactNode; icon?: IconName; mascot?: MascotPose | false }) {
+  const pose = mascot === false ? null : (mascot ?? poseFor(icon));
   return (
     <View style={styles.empty}>
-      {icon ? <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.md }}><Ionicons name={icon} size={30} color={colors.primary} /></View> : null}
+      {pose ? <Image source={MASCOT[pose]} style={{ width: 132, height: 132, marginBottom: space.sm }} contentFit="contain" accessibilityIgnoresInvertColors />
+        : icon ? <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: colors.coralSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.md }}><Ionicons name={icon} size={30} color={colors.primary} /></View> : null}
       <Text style={[type.h2, { textAlign: 'center' }]}>{title}</Text>
       <Text style={[type.body, { color: colors.muted, textAlign: 'center', marginVertical: space.sm }]}>{text}</Text>
       {action}

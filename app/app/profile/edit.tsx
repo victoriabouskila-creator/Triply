@@ -3,11 +3,14 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Switch, Text, View } from 'react-native';
 import { BackHeader } from '@/components/Header';
+import { CharacterPicker } from '@/components/CharacterPicker';
+import { MASCOT_NAME, isCharacterPath } from '@/lib/mascot';
+import { openMascotGuide } from '@/components/MascotGuide';
 import { AvatarCropper, type PickedPhoto } from '@/components/AvatarCropper';
 import { Avatar, Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { myPhoneSettings, saveMyPhone, setFindable } from '@/lib/contacts';
-import { PhotoError, cropToSquare, pickPhoto, removeAvatar, uploadAvatar, type PickSource } from '@/lib/photos';
+import { PhotoError, cropToSquare, pickPhoto, removeAvatar, uploadAvatar, type PickSource, setCharacterAvatar } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { colors, space, type } from '@/lib/theme';
 
@@ -71,7 +74,7 @@ export default function EditProfile() {
   }
 
   async function deletePhoto() {
-    if (!(await confirm('Supprimer la photo ?', 'Vos initiales seront affichées à la place.'))) return;
+    if (!(await confirm(isCharacterPath(profile!.avatar_path) ? 'Retirer le personnage ?' : 'Supprimer la photo ?', 'Vos initiales seront affichées à la place.'))) return;
     setBusy('photo');
     try { await removeAvatar(profile!.id, profile!.avatar_path); await refreshProfile(); }
     catch (e) { setError(e instanceof Error ? e.message : 'Erreur'); }
@@ -135,7 +138,15 @@ export default function EditProfile() {
         </View>
         <Button label="Choisir dans la galerie ou les fichiers" variant="secondary" onPress={() => choose('library')} />
         {Platform.OS !== 'web' ? <Button label="Prendre une photo" variant="secondary" onPress={() => choose('camera')} /> : null}
-        {profile.avatar_path ? <Button label="Supprimer la photo" variant="ghost" onPress={deletePhoto} loading={busy === 'photo'} /> : null}
+        {profile.avatar_path ? <Button label={isCharacterPath(profile.avatar_path) ? 'Retirer le personnage' : 'Supprimer la photo'} variant="ghost" onPress={deletePhoto} loading={busy === 'photo'} /> : null}
+        <View style={{ marginTop: space.md }}>
+          <CharacterPicker current={profile.avatar_path} busy={busy === 'photo'} onPick={async (path) => {
+            setBusy('photo'); setError(null);
+            try { await setCharacterAvatar(profile.id, path, profile.avatar_path); await refreshProfile(); }
+            catch (e) { setError(e instanceof Error ? e.message : 'Erreur'); }
+            finally { setBusy(null); }
+          }} />
+        </View>
       </Card>
 
       <Field label="Nom affiché" value={displayName} onChangeText={setDisplayName} maxLength={60} />
@@ -173,6 +184,7 @@ export default function EditProfile() {
 
       <ErrorText>{error}</ErrorText>
       <Button label="Enregistrer" onPress={save} loading={busy === 'save'} />
+      <Button label={`Revoir la présentation avec ${MASCOT_NAME}`} variant="ghost" onPress={openMascotGuide} style={{ marginTop: space.lg }} />
       <Button label="Supprimer mon compte" variant="danger" onPress={deleteAccount} loading={busy === 'delete'} style={{ marginTop: space.xxl }} />
     </Screen>
     </>

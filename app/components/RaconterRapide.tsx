@@ -8,11 +8,15 @@ import { DraftBanner } from '@/components/DraftBanner';
 import { PlacesReview } from '@/components/PlacesReview';
 import { StoryBox } from '@/components/StoryBox';
 import { TransportPicker, type Transport } from '@/components/TransportPicker';
-import { Button, Card, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
+import { Avatar, Button, Card, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
+import { addCompanions, type Mate } from '@/lib/companions';
+import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
+import { Image } from 'expo-image';
+import { myFriends } from '@/lib/social';
 import { useAuth } from '@/lib/auth';
 import { checkGoogle, clearDraft, daysBetween, functionError, loadDraft, saveDraft, savePlaces, strip, type Found } from '@/lib/narrate';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, space, type } from '@/lib/theme';
+import { colors, fieldShadow, fonts, space, type } from '@/lib/theme';
 import type { Country, Visibility } from '@/lib/types';
 
 // « Raconte-moi ton voyage » en un seul écran : la personne raconte (écrit ou voix), l'IA en tire le voyage
@@ -40,7 +44,11 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<number | null>(null);
+  const [friends, setFriends] = useState<Mate[]>([]);
+  const [mates, setMates] = useState<Set<string>>(new Set());
   const ready = useRef(false);
+
+  useEffect(() => { if (me) myFriends(me).then((f) => setFriends(f as Mate[])).catch(() => null); }, [me]);
 
   // Brouillon : repris à l'ouverture, puis gardé à chaque changement.
   useEffect(() => {
@@ -140,8 +148,9 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
         me, tripId: tripId!, items, onProgress: setProgress,
         dayOf: (f) => { const d = dayIndexWith(t, p, f); const id = dayIds[d - 1] ?? dayIds[0]; return id ? { id, stop: toPlaceStop(stops[p.stopOfDay[d - 1] ?? 0]) } : undefined; },
       });
+      if (mates.size) { setProgress('Ajout de vos compagnons…'); await addCompanions(tripId!, me, [...mates]).catch(() => null); }
       if (draftKey) await clearDraft(draftKey);
-      setBusy(null);
+      setBusy(null); setMates(new Set());
       setText(''); setTrip(null); setItems([]); setCreatedTripId(null); setRestored(null);
       router.push({ pathname: '/trip/[id]', params: { id: tripId!, jour: r.firstDay ?? '', raconter: '1', ajoutees: String(r.added) } });
     } catch (e) {
@@ -164,7 +173,12 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
   if (!trip) {
     return (
       <Screen>
-        <Text accessibilityRole="header" style={type.title}>Racontez votre voyage</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" style={type.title}>Racontez votre voyage</Text>
+          </View>
+          <Image source={MASCOT.souvenir} style={{ width: 84, height: 84 }} contentFit="contain" accessibilityLabel={MASCOT_NAME} />
+        </View>
         <Text style={[type.body, { color: colors.muted, marginTop: 2, marginBottom: space.lg }]}>
           Comme à un ami : où vous êtes allé·e et quand, où vous avez dormi, mangé, ce que vous avez visité, ce que vous avez aimé ou pas. Triply s’occupe du reste.
         </Text>
@@ -232,6 +246,27 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
         <View style={{ marginTop: space.md }}>
           <VisibilityPicker value={trip.visibility} onChange={(v) => setT({ visibility: v })} />
         </View>
+      </Card>
+
+      <Card>
+        <Text style={type.label}>Avec qui êtes-vous parti ?</Text>
+        <Text style={[type.small, { marginTop: 2, marginBottom: space.sm }]}>
+          {friends.length ? 'Ils pourront reprendre ce voyage et donner leur propre avis sur chaque adresse.' : 'Vous pourrez ajouter vos compagnons depuis la page du voyage, dès qu’ils seront sur Triply.'}
+        </Text>
+        {friends.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {friends.map((f) => {
+              const on = mates.has(f.id);
+              return (
+                <Pressable key={f.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setMates((m) => { const n = new Set(m); if (on) n.delete(f.id); else n.add(f.id); return n; })}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingLeft: 6, paddingRight: 12, borderRadius: 999, backgroundColor: on ? colors.ink : colors.card, ...(on ? {} : fieldShadow) }}>
+                  <Avatar path={f.avatar_path} name={f.display_name} size={26} />
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: on ? '#fff' : colors.ink }}>{f.display_name.split(' ')[0]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </Card>
 
       <Text style={[type.h2, { marginTop: space.md, marginBottom: space.sm }]}>

@@ -8,7 +8,8 @@ import { BackHeader } from '@/components/Header';
 import { AvatarCropper, type PickedPhoto } from '@/components/AvatarCropper';
 import { Avatar, Button, ErrorText, Field, Screen } from '@/components/ui';
 import { onboarding, useAuth } from '@/lib/auth';
-import { PhotoError, cropToSquare, pickPhoto, uploadAvatar } from '@/lib/photos';
+import { PhotoError, cropToSquare, pickPhoto, setCharacterAvatar, uploadAvatar } from '@/lib/photos';
+import { CharacterPicker } from '@/components/CharacterPicker';
 import { supabase } from '@/lib/supabase';
 import { colors, radius, space, type, fieldShadow, shadowLift } from '@/lib/theme';
 
@@ -36,6 +37,7 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
 
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
+  const [perso, setPerso] = useState<string | null>(null);
 
   async function choosePhoto() {
     setError(null);
@@ -48,6 +50,7 @@ export default function Onboarding() {
     setBusy(true); setError(null);
     try {
       if (preview) await uploadAvatar(profile.id, preview.base64, profile.avatar_path);
+      else if (perso) await setCharacterAvatar(profile.id, perso, profile.avatar_path);
       const { error } = await supabase.from('profiles').update({ bio: bio.trim() || null, is_private: isPrivate }).eq('id', profile.id);
       if (error) throw new Error(error.message);
       await refreshProfile();
@@ -65,7 +68,7 @@ export default function Onboarding() {
       onCancel={() => setPicked(null)}
       onConfirm={async (crop) => {
         if (!picked) return;
-        try { setPreview(await cropToSquare(picked, crop)); }
+        try { setPreview(await cropToSquare(picked, crop)); setPerso(null); }
         catch (e) { setError(e instanceof Error ? e.message : 'Impossible de préparer la photo.'); }
         finally { setPicked(null); }
       }}
@@ -74,7 +77,7 @@ export default function Onboarding() {
       <Text accessibilityRole="header" style={type.title}>Votre profil de voyageur</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: space.lg }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Ajouter une photo de profil" onPress={choosePhoto}>
-          {preview ? <Image source={{ uri: preview.uri }} style={{ width: 92, height: 92, borderRadius: 46 }} /> : <Avatar path={profile?.avatar_path} name={profile?.display_name ?? '?'} size={92} />}
+          {preview ? <Image source={{ uri: preview.uri }} style={{ width: 92, height: 92, borderRadius: 46 }} /> : <Avatar path={perso ?? profile?.avatar_path} name={profile?.display_name ?? '?'} size={92} />}
           <View style={{ position: 'absolute', right: -2, bottom: -2, width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="camera" size={18} color="#FFFFFF" />
           </View>
@@ -82,6 +85,9 @@ export default function Onboarding() {
         <Text style={[type.small, { flex: 1, fontSize: 14 }]}>
           {Platform.OS === 'web' ? 'Choisissez une photo sur votre ordinateur.' : 'Choisissez une photo : vous pourrez la recadrer et zoomer.'}
         </Text>
+      </View>
+      <View style={{ marginBottom: space.lg }}>
+        <CharacterPicker current={preview ? null : perso} onPick={(p) => { setPerso(p); setPreview(null); }} />
       </View>
       <Field label="Biographie (facultatif)" value={bio} onChangeText={setBio} multiline maxLength={300} placeholder="Brunchs, rooftops et road trips…" />
       <Text style={[type.label, { marginTop: space.sm, marginBottom: space.sm }]}>Qui peut voir votre profil ?</Text>

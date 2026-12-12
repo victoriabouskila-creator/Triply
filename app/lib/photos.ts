@@ -72,17 +72,24 @@ export async function uploadAvatar(userId: string, base64: string, previousPath:
     await supabase.storage.from('avatars').remove([path]);
     throw new PhotoError('Enregistrement impossible : ' + e2.message);
   }
-  if (previousPath) await supabase.storage.from('avatars').remove([previousPath]);
+  if (previousPath && !previousPath.startsWith('perso:')) await supabase.storage.from('avatars').remove([previousPath]);
   return path;
 }
 
 export async function removeAvatar(userId: string, path: string | null): Promise<void> {
   const { error } = await supabase.from('profiles').update({ avatar_path: null }).eq('id', userId);
   if (error) throw new PhotoError(error.message);
-  if (path) await supabase.storage.from('avatars').remove([path]);
+  if (path && !path.startsWith('perso:')) await supabase.storage.from('avatars').remove([path]);
 }
 
 export function avatarUrl(path: string | null | undefined): string | null {
-  if (!path) return null;
+  if (!path || path.startsWith('perso:')) return null;
   return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+}
+
+/** Choisit un personnage Triply comme photo de profil (l'ancienne photo envoyée est supprimée). */
+export async function setCharacterAvatar(userId: string, path: string, previousPath: string | null): Promise<void> {
+  const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', userId);
+  if (error) throw new PhotoError(error.message);
+  if (previousPath && !previousPath.startsWith('perso:')) await supabase.storage.from('avatars').remove([previousPath]);
 }

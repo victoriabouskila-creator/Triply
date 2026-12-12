@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { Stars } from '@/components/ui';
+import { Avatar, Stars } from '@/components/ui';
+import type { OtherView } from '@/lib/companions';
 import { categoryOf, mapsUrl, partnerLinks, priceText, SLOT_LABEL, verdictOf, type Slot } from '@/lib/addresses';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 
@@ -14,9 +15,11 @@ export interface AddressRow {
   places?: { name: string; address?: string | null; external_id?: string | null; provider?: string | null } | null;
 }
 
-export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos, onPhoto, onAddPhotos }: {
+export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos, onPhoto, onAddPhotos, others }: {
   a: AddressRow; n: number; city: string | null; photos?: { id: string; url?: string }[]; onPhoto?: (index: number) => void; onAddPhotos?: () => void;
   onEdit?: () => void; onUp?: (() => void) | null; onDown?: (() => void) | null; onPress?: () => void;
+  /** Avis des compagnons de voyage sur cette même adresse. */
+  others?: OtherView[];
 }) {
   const cat = categoryOf(a.category);
   const v = verdictOf(a.verdict);
@@ -66,6 +69,28 @@ export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos,
           {a.pros ? <Text style={[type.body, { color: colors.ink }]}><Text style={{ fontFamily: fonts.bold, color: '#0B6B4F' }}>+ </Text>{a.pros}</Text> : null}
           {a.cons ? <Text style={[type.body, { color: colors.ink }]}><Text style={{ fontFamily: fonts.bold, color: '#A12A1A' }}>− </Text>{a.cons}</Text> : null}
           {a.review && !a.pros && !a.cons ? <Text style={[type.body, { color: colors.ink }]}>« {a.review} »</Text> : null}
+        </View>
+      ) : null}
+
+      {others?.length ? (
+        <View style={{ marginLeft: 38, marginTop: space.sm, gap: 6 }}>
+          {others.map((o) => {
+            const ov = verdictOf(o.verdict);
+            const text = o.review ?? [o.pros ? `+ ${o.pros}` : null, o.cons ? `− ${o.cons}` : null].filter(Boolean).join('  ');
+            return (
+              <View key={o.tripId} style={{ flexDirection: 'row', gap: 8, backgroundColor: colors.bg, borderRadius: radius.md, padding: 8 }}>
+                <Avatar path={o.who.avatar_path} name={o.who.display_name} size={26} />
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                    <Text style={[type.small, { fontFamily: fonts.bold, color: colors.ink }]}>Avis de {o.who.display_name.split(' ')[0]}</Text>
+                    {o.rating ? <Stars value={o.rating} size={12} label={`Note de ${o.who.display_name}`} /> : null}
+                    {ov ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: ov.color }}>{ov.emoji} {ov.short}</Text> : null}
+                  </View>
+                  {text ? <Text style={[type.small, { color: colors.ink, marginTop: 2 }]} numberOfLines={3}>{text}</Text> : null}
+                </View>
+              </View>
+            );
+          })}
         </View>
       ) : null}
 

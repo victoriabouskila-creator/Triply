@@ -16,6 +16,9 @@ import { generateProgram as runProgram } from '@/lib/itinerary';
 import { FUTURE_TRIPS } from '@/lib/features';
 import { AddressCard } from '@/components/AddressCard';
 import { TripGallery } from '@/components/TripGallery';
+import { TripCompanions } from '@/components/TripCompanions';
+import { addressKey, otherViews, type OtherView } from '@/lib/companions';
+import { MASCOT } from '@/lib/mascot';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { forgetTripPhotos, listTripPhotos, MAX_PHOTOS_PER_ADDRESS, movePhotoFirst, pickTripPhotos, sortPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
@@ -56,7 +59,7 @@ const SLOTS: { value: Slot; label: string }[] = [
 ];
 
 export default function TripDetail() {
-  const { id, nouveau, avis, jour, raconter, ajoutees } = useLocalSearchParams<{ id: string; nouveau?: string; avis?: string; jour?: string; raconter?: string; ajoutees?: string }>();
+  const { id, nouveau, avis, jour, raconter, ajoutees, repris } = useLocalSearchParams<{ id: string; nouveau?: string; avis?: string; jour?: string; raconter?: string; ajoutees?: string; repris?: string }>();
   const { session } = useAuth();
   const router = useRouter();
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -88,6 +91,7 @@ export default function TripDetail() {
   const me = session?.user.id;
   const isOwner = trip?.owner_id === me;
   const [photos, setPhotos] = useState<TripPhoto[]>([]);
+  const [views, setViews] = useState<Map<string, OtherView[]>>(new Map());
   const [viewer, setViewer] = useState<{ list: TripPhoto[]; start: number } | null>(null);
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
   const [photoMsg, setPhotoMsg] = useState<string | null>(null);
@@ -153,7 +157,7 @@ export default function TripDetail() {
 
   const load = useCallback(async () => {
     // La base ne renvoie le voyage QUE si on a le droit de le voir.
-    const { data } = await supabase.from('trips').select(`${TRIP_SELECT}, travelers, review, pros, cons`).eq('id', id).maybeSingle();
+    const { data } = await supabase.from('trips').select(`${TRIP_SELECT}, travelers, review, pros, cons, source_trip_id`).eq('id', id).maybeSingle();
     if (!data) { setState('denied'); return; }
     setTrip(data as unknown as Trip);
     listTripPhotos(id).then(setPhotos).catch(() => {});
@@ -593,12 +597,30 @@ export default function TripDetail() {
         </Card>
       ) : null}
 
+      {repris && isOwner ? (
+        <Card style={{ backgroundColor: '#FFF1D6' }}>
+          <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+            <Image source={MASCOT.carte} style={{ width: 72, height: 72 }} contentFit="contain" />
+            <View style={{ flex: 1 }}>
+              <Text style={type.strong}>Voici votre version ✨</Text>
+              <Text style={[type.small, { marginTop: 2 }]}>Les adresses sont déjà là. Touchez le crayon de chacune pour donner votre avis, et ajoutez vos photos ou les adresses oubliées.</Text>
+            </View>
+          </View>
+        </Card>
+      ) : null}
+
       {!isOwner && trip.owner ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.md }}>
           <Avatar path={trip.owner.avatar_path} name={trip.owner.display_name} size={32} />
           <Text style={[type.label, { marginLeft: space.sm, marginRight: 4 }]}>{trip.owner.display_name}</Text>
           {trip.owner.is_creator ? <Certified size={16} /> : null}
         </View>
+      ) : null}
+
+      {me ? (
+        <TripCompanions trip={{ id: trip.id, source_trip_id: (trip as unknown as { source_trip_id?: string | null }).source_trip_id ?? null }}
+          me={me} isOwner={isOwner} ownerName={trip.owner?.display_name ?? 'Votre ami'}
+          onVersions={(v) => { otherViews(v).then(setViews).catch(() => null); }} />
       ) : null}
 
       <Card>
@@ -732,6 +754,7 @@ export default function TripDetail() {
             {dayActs.length ? dayActs.map((x, i) => (
               <AddressCard key={x.id} a={x} n={i + 1} city={stops.find((s) => s.id === currentDay.stop_id)?.label ?? stops[0]?.label ?? null}
                 photos={photos.filter((ph) => ph.activity_id === x.id)}
+                others={viewsFor(views, x)}
                 onPhoto={(k) => setViewer({ list: photos.filter((ph) => ph.activity_id === x.id), start: k })}
                 onAddPhotos={isOwner && !photoBusy && photos.filter((ph) => ph.activity_id === x.id).length < MAX_PHOTOS_PER_ADDRESS ? () => addAddressPhotos(x.id) : undefined}
                 onEdit={isOwner ? () => router.push({ pathname: '/trip/adresse', params: { trip: id, act: x.id } }) : undefined}
@@ -893,4 +916,12 @@ export default function TripDetail() {
         onMakeFirst={isOwner ? (k) => { const ph = viewer?.list[k]; if (ph) photoFirst(ph.id); } : undefined} />
     </Screen>
   );
+}
+
+/** Avis des autres versions pour une adresse (par lieu, sinon par nom), sans doublon. */
+function viewsFor(map: Map<string, OtherView[]>, a: { place_id?: string | null; title: string; places?: { name?: string | null } | null }) {
+  if (!map.size) return undefined;
+  const all = [...(map.get(addressKey(a)) ?? []), ...(map.get(addressKey({ title: a.title, places: a.places })) ?? [])];
+  const seen = new Set<string>();
+  return all.filter((o) => (seen.has(o.tripId) ? false : (seen.add(o.tripId), true)));
 }
