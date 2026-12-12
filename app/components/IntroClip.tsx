@@ -2,23 +2,35 @@ import { useEventListener } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useSegments } from 'expo-router';
+import { useAuth } from '@/lib/auth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@/lib/theme';
 
 /*
  * Petit clip d'ouverture (Paris, Tokyo, Sydney… puis « On part ensemble ? »).
- * Joué une fois à chaque lancement de l'appli. « Passer » à tout moment ;
- * à la fin, un toucher n'importe où (ou 2 secondes d'attente) ouvre l'appli.
+ * Ordre voulu : page d'installation → connexion → clip → visite de Tripy.
+ * Le clip n'est donc joué qu'une fois connecté et arrivé dans l'appli (une fois par lancement).
+ * « Passer » à tout moment ; à la fin, un toucher (ou 2 secondes) ouvre l'appli.
+ * « after » (la visite de Tripy) n'apparaît qu'une fois le clip terminé.
  */
 let playedThisLaunch = false;
 const CLIP = require('../assets/intro.mp4');
 
-export function IntroClip({ children }: { children: ReactNode }) {
-  const [show, setShow] = useState(() => !playedThisLaunch);
-  if (!show) return <>{children}</>;
+export function IntroClip({ children, after }: { children: ReactNode; after?: ReactNode }) {
+  const { session } = useAuth();
+  const segments = useSegments();
+  const [done, setDone] = useState(() => playedThisLaunch);
+  const ready = !!session && (segments[0] ?? '') === '(tabs)';
   return (
     <View style={{ flex: 1 }}>
-      <Clip onDone={() => { playedThisLaunch = true; setShow(false); }} />
+      {children}
+      {!done && ready ? (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+          <Clip onDone={() => { playedThisLaunch = true; setDone(true); }} />
+        </View>
+      ) : null}
+      {done ? after : null}
     </View>
   );
 }

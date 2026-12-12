@@ -184,7 +184,7 @@ export default function EditProfile() {
 
       <ErrorText>{error}</ErrorText>
       <Button label="Enregistrer" onPress={save} loading={busy === 'save'} />
-      <Button label={`Revoir la présentation avec ${MASCOT_NAME}`} variant="ghost" onPress={openMascotGuide} style={{ marginTop: space.lg }} />
+      <Button label={`Revoir la présentation avec ${MASCOT_NAME}`} variant="ghost" onPress={() => { router.replace('/'); setTimeout(openMascotGuide, 500); }} style={{ marginTop: space.lg }} />
       <Button label="Supprimer mon compte" variant="danger" onPress={deleteAccount} loading={busy === 'delete'} style={{ marginTop: space.xxl }} />
     </Screen>
     </>

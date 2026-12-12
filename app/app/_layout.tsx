@@ -67,7 +67,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <PhoneFrame><InstallGate><IntroClip><Gate /><MascotGuide /></IntroClip></InstallGate></PhoneFrame>
+        <PhoneFrame><InstallGate><IntroClip after={<MascotGuide />}><Gate /></IntroClip></InstallGate></PhoneFrame>
       </AuthProvider>
     </SafeAreaProvider>
   );
