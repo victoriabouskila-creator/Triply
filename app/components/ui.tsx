@@ -128,13 +128,14 @@ export function Field({ label, hint, error, right, secureTextEntry, boxHeight, .
   );
 }
 
-const AVATAR_BG = ['#ECE6DD'];
+// Sans photo : une couleur par personne (toujours la même), aux tons de Triply, avec les initiales en blanc.
+const AVATAR_BG = ['#F26B4F', '#14A3A0', '#E39A2D', '#7B6CD9', '#3E8FE0', '#D9577F', '#3FA36B', '#C0663A'];
 export function Avatar({ path, name, size = 44, ring }: { path: string | null | undefined; name: string; size?: number; ring?: string }) {
   const url = avatarUrl(path);
   const perso = characterOf(path);
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
   const bg = AVATAR_BG[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_BG.length];
-  const fg = colors.ink;
+  const fg = '#FFFFFF';
   const s = { width: size, height: size, borderRadius: size / 2 };
   const inner = perso ? (
     <View style={[s, { backgroundColor: perso.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }]} accessibilityLabel={`Avatar de ${name}`}>

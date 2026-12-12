@@ -5,7 +5,6 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
 import { ReviewPrompt } from '@/components/ReviewPrompt';
-import { PeopleSuggestions } from '@/components/PeopleSuggestions';
 import { StoriesBar } from '@/components/StoriesBar';
 import { cleanupMyExpiredStories, listStoryGroups, type StoryGroup } from '@/lib/stories';
 import { TRIP_SELECT, TripCard } from '@/components/TripCard';
@@ -88,18 +87,6 @@ export default function Home() {
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <IconButton icon="create-outline" label="Écrire un récit" onPress={() => router.push('/post/new')} bg={colors.card} color={colors.ink} />
-          {/* Amis : les demandes d'amitié en attente s'affichent ici (pastille), et s'ouvrent depuis la page Amis. */}
-          <Pressable accessibilityRole="button"
-            accessibilityLabel={pending ? `Mes amis, ${pending} demande${pending > 1 ? 's' : ''} en attente` : 'Mes amis'}
-            onPress={() => router.push(pending ? '/requests' : '/friends')}
-            style={({ pressed }) => ({ alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.card, ...fieldShadow, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name={pending ? 'person-add-outline' : 'people-outline'} size={22} color={colors.ink} />
-            {pending ? (
-              <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{pending}</Text>
-              </View>
-            ) : null}
-          </Pressable>
           {/* Messages privés entre amis ; pastille = conversations non lues. */}
           <Pressable accessibilityRole="button"
             accessibilityLabel={unread ? `Messages, ${unread} conversation${unread > 1 ? 's' : ''} non lue${unread > 1 ? 's' : ''}` : 'Messages'}
@@ -109,6 +96,18 @@ export default function Home() {
             {unread ? (
               <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11 }}>{unread}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+          {/* Ajouter des amis : bouton « + » bien visible ; pastille = demandes d'amitié en attente. */}
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={pending ? `Ajouter des amis, ${pending} demande${pending > 1 ? 's' : ''} en attente` : 'Ajouter des amis'}
+            onPress={() => router.push(pending ? '/requests' : '/friends')}
+            style={({ pressed }) => ({ alignItems: 'center', width: 40, justifyContent: 'center', height: 40, borderRadius: 20, backgroundColor: colors.primary, ...fieldShadow, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="person-add" size={19} color="#FFFFFF" />
+            {pending ? (
+              <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 10 }}>{pending}</Text>
               </View>
             ) : null}
           </Pressable>
@@ -122,7 +121,6 @@ export default function Home() {
         <View style={{ paddingTop: space.xs, marginBottom: space.md }}>
           {me ? <StoriesBar groups={stories} me={me} myName={profile?.display_name ?? 'Moi'} myAvatar={profile?.avatar_path ?? null} /> : null}
         </View>
-        {me && friends.size < 5 ? <PeopleSuggestions me={me} /> : null}
         <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginLeft: 4 }]}>Fil d’actualité</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.md, paddingHorizontal: 4 }}>
           <Chip label="Pour vous" selected={filter === 'all'} onPress={() => setFilter('all')} />
@@ -144,7 +142,6 @@ export default function Home() {
           <View key={item.kind === 'trip' ? `t-${item.trip.id}` : `p-${item.post.id}`}>
             {item.kind === 'trip' ? <TripCard trip={item.trip} showOwner /> : <PostCard post={item.post} />}
             {/* Quand on a déjà des amis, les suggestions viennent après quelques publications. */}
-            {me && friends.size >= 5 && i === 3 ? <PeopleSuggestions me={me} /> : null}
           </View>
         ))}
         {!loaded ? <Text style={[type.small, { textAlign: 'center', marginTop: space.xl }]}>Chargement…</Text> : null}
