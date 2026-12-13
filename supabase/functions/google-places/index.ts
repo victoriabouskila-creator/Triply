@@ -15,6 +15,11 @@ const DAILY_PER_USER = 400;
 const MAX_ITEMS = 25;
 const CACHE_DAYS = 30;
 const MONTHLY_AUTOCOMPLETE_CAP = 9000;
+// « Lieux autour d'une photo » (Nearby Search Pro) : 5 000 gratuites par mois chez Google → plafond FriendTrip à 4 500.
+// Accord de la propriétaire le 13/12/2026, uniquement dans la part gratuite.
+const MONTHLY_NEARBY_CAP = 4500;
+const DAILY_NEARBY_PER_USER = 200;
+const MAX_POINTS = 40;
 const DAILY_AUTOCOMPLETE_PER_USER = 300;
 
 const cors = {
@@ -50,6 +55,55 @@ Deno.serve(async (req) => {
     if (!key) return json({ configured: false });
 
     const admin = createClient(url, service);
+
+    // ---------- Lieux autour des photos d'un voyage (création d'un voyage à partir des photos) ----------
+    if (action === 'nearby') {
+      const pts = (Array.isArray(body.points) ? body.points : []).slice(0, MAX_POINTS)
+        .filter((p: { lat?: number; lng?: number }) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng)) as { lat: number; lng: number }[];
+      if (!pts.length) return json({ configured: true, results: [] });
+      const mStart = new Date(); mStart.setUTCDate(1); mStart.setUTCHours(0, 0, 0, 0);
+      const dAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const [{ count: m }, { count: d }] = await Promise.all([
+        admin.from('usage_events').select('id', { count: 'exact', head: true }).eq('kind', 'google.nearby').gte('created_at', mStart.toISOString()),
+        admin.from('usage_events').select('id', { count: 'exact', head: true }).eq('kind', 'google.nearby').eq('user_id', user.id).gte('created_at', dAgo),
+      ]);
+      let left = Math.min(MONTHLY_NEARBY_CAP - (m ?? 0), DAILY_NEARBY_PER_USER - (d ?? 0));
+      const now = new Date().toISOString();
+      const results: unknown[] = [];
+      for (const pt of pts) {
+        if (left <= 0) { results.push({ limited: true, candidates: [] }); continue; }
+        left--;
+        const r = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key,
+            'X-Goog-FieldMask': 'places.id,places.displayName,places.types,places.location,places.formattedAddress,places.addressComponents' },
+          body: JSON.stringify({ languageCode: 'fr', maxResultCount: 5, rankPreference: 'DISTANCE',
+            locationRestriction: { circle: { center: { latitude: pt.lat, longitude: pt.lng }, radius: 80 } } }),
+        });
+        await admin.from('usage_events').insert({ user_id: user.id, kind: 'google.nearby', units: 1, est_cost_micro: 0 });
+        if (!r.ok) { console.error('nearby', r.status, (await r.text()).slice(0, 200)); results.push({ candidates: [] }); continue; }
+        const out = await r.json();
+        const candidates = [];
+        for (const g of (out.places ?? []) as Record<string, any>[]) {
+          const comps = (g.addressComponents ?? []) as { types: string[]; longText: string; shortText: string }[];
+          const city = comps.find((c) => c.types.includes('locality'))?.longText
+            ?? comps.find((c) => c.types.includes('postal_town'))?.longText
+            ?? comps.find((c) => c.types.includes('administrative_area_level_2'))?.longText ?? null;
+          const cc = comps.find((c) => c.types.includes('country'))?.shortText ?? null;
+          const loc = g.location ? { lat: g.location.latitude as number, lng: g.location.longitude as number } : null;
+          const name = String(g.displayName?.text ?? '').slice(0, 120);
+          if (!g.id || !name || !loc) continue;
+          const address = g.formattedAddress ? String(g.formattedAddress).slice(0, 200) : null;
+          const { data: known } = await admin.from('places').select('id').eq('provider', 'google').eq('external_id', g.id).maybeSingle();
+          const { data: saved } = known
+            ? await admin.from('places').update({ lat: loc.lat, lng: loc.lng, coords_at: now, ...(address ? { address } : {}) }).eq('id', known.id).select('id').single()
+            : await admin.from('places').insert({ provider: 'google', external_id: g.id, name, lat: loc.lat, lng: loc.lng, address, country_code: cc, coords_at: now, created_by: user.id }).select('id').single();
+          candidates.push({ place_id: saved?.id ?? known?.id ?? null, google_id: g.id, name, types: (g.types ?? []).slice(0, 8), address, city, cc, lat: loc.lat, lng: loc.lng });
+        }
+        results.push({ candidates });
+      }
+      return json({ configured: true, results });
+    }
 
     // ---------- Suggestions pendant la frappe (comme Google Maps), autour de la ville du jour ----------
     // Facturation Google : chaque suggestion compte dans « Autocomplete Requests » (10 000 gratuites / mois),

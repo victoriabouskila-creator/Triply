@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { CalendarField } from '@/components/CalendarField';
 import { CityField } from '@/components/CityField';
 import { CountryPicker } from '@/components/CountryPicker';
@@ -14,6 +14,7 @@ import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
 import { Image } from 'expo-image';
 import { myFriends } from '@/lib/social';
 import { useAuth } from '@/lib/auth';
+import { buildTripFromPhotos, pickPhotoFiles } from '@/lib/photoTrip';
 import { checkGoogle, clearDraft, daysBetween, functionError, loadDraft, saveDraft, savePlaces, strip, type Found } from '@/lib/narrate';
 import { supabase } from '@/lib/supabase';
 import { colors, fieldShadow, fonts, space, type } from '@/lib/theme';
@@ -39,7 +40,8 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
   const [trip, setTrip] = useState<TripDraft | null>(null);
   const [items, setItems] = useState<Found[]>([]);
   const [createdTripId, setCreatedTripId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'ai' | 'save' | null>(null);
+  const [busy, setBusy] = useState<'ai' | 'save' | 'photos' | null>(null);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState<string | null>(null);
@@ -55,7 +57,9 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
     if (!draftKey) return;
     loadDraft<{ text: string; trip: TripDraft | null; items: Found[]; createdTripId: string | null }>(draftKey).then((d) => {
       if (d && (d.text?.trim() || d.trip)) {
-        setText(d.text ?? ''); setTrip(d.trip ?? null); setItems(d.items ?? []); setCreatedTripId(d.createdTripId ?? null); setRestored(d.savedAt);
+        setText(d.text ?? ''); setTrip(d.trip ?? null);
+        // Les photos choisies ne survivent pas à la fermeture de l'appli (liens temporaires) : on les retire du brouillon.
+        setItems((d.items ?? []).map((x) => ({ ...x, photos: (x.photos ?? []).filter((u) => !u.startsWith('blob:')) }))); setCreatedTripId(d.createdTripId ?? null); setRestored(d.savedAt);
       }
       ready.current = true;
     });
@@ -84,6 +88,44 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
     const list = ((data?.places ?? []) as Omit<Found, 'keep'>[]).map((p) => ({ ...p, keep: true }));
     setTrip(next); setItems(list); setBusy(null);
     checkGoogle(list, (f) => stopOfWith(next, f), (i, g) => setItems((l) => l.map((x, j) => (j === i ? { ...x, g } : x))));
+  }
+
+  // ---------- Créer le voyage à partir des photos ----------
+  async function fromPhotos() {
+    const files = await pickPhotoFiles();
+    if (!files.length) return;
+    setBusy('photos'); setError(null); setPhotoNote(null); setProgress('Lecture des photos…');
+    try {
+      const r = await buildTripFromPhotos(files, setProgress);
+      if ('error' in r) {
+        setBusy(null);
+        setError(r.error === 'nodate' ? 'Ces photos n’ont pas de date. Choisissez-les depuis votre galerie (pas depuis l’appareil photo), ou racontez votre voyage ci-dessous.'
+          : r.error === 'nogps' ? 'Ces photos n’ont pas de position. Sur iPhone : dans la fenêtre des photos, touchez « Options » en haut et activez « Lieu », puis choisissez-les à nouveau.'
+          : 'Aucune photo choisie.');
+        return;
+      }
+      const codes = [...new Set(r.stops.map((s) => s.cc).filter(Boolean))] as string[];
+      const { data: rows } = codes.length ? await supabase.from('countries').select('code, name_fr, continent').in('code', codes) : { data: [] };
+      const byCode = new Map(((rows ?? []) as Country[]).map((c) => [c.code, c]));
+      const stops: StopDraft[] = r.stops.map((s) => ({ label: s.city, country: (s.cc && byCode.get(s.cc)) || null, transports: [], nights: s.days }));
+      const cities = [...new Set(r.stops.map((s) => s.city).filter(Boolean))];
+      setTrip({
+        title: cities.length ? (cities.length > 2 ? `${cities[0]}, ${cities[1]} et plus` : `Voyage à ${cities.join(' et ')}`) : '',
+        stops: stops.length ? stops : [{ ...EMPTY_STOP }], start: r.start, end: r.end, days: '', period: '', visibility: 'public',
+      });
+      setItems(r.items);
+      const missing = r.stats.total - r.stats.located;
+      setPhotoNote([
+        `${r.stats.total} photo${r.stats.total > 1 ? 's' : ''} lue${r.stats.total > 1 ? 's' : ''} : ${r.items.length} lieu${r.items.length > 1 ? 'x' : ''} retrouvé${r.items.length > 1 ? 's' : ''}.`,
+        missing ? `${missing} photo${missing > 1 ? 's' : ''} sans position ${missing > 1 ? 'ont été rangées' : 'a été rangée'} avec les lieux les plus proches dans le temps.` : '',
+        r.stats.limited ? 'La limite gratuite de recherche de lieux est atteinte pour aujourd’hui : nommez les lieux manquants vous-même.' : '',
+        'Vérifiez chaque nom : touchez une adresse pour la corriger, décochez ce qui n’est pas à garder.',
+      ].filter(Boolean).join(' '));
+      setBusy(null);
+    } catch {
+      setBusy(null);
+      setError('Impossible de lire ces photos. Réessayez avec moins de photos, ou racontez votre voyage ci-dessous.');
+    }
   }
 
   // ---------- Jours du voyage, calculés à partir des dates, de la durée ou des nuits par étape ----------
@@ -151,7 +193,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       if (mates.size) { setProgress('Ajout de vos compagnons…'); await addCompanions(tripId!, me, [...mates]).catch(() => null); }
       if (draftKey) await clearDraft(draftKey);
       setBusy(null); setMates(new Set());
-      setText(''); setTrip(null); setItems([]); setCreatedTripId(null); setRestored(null);
+      setText(''); setTrip(null); setItems([]); setCreatedTripId(null); setRestored(null); setPhotoNote(null);
       router.push({ pathname: '/trip/[id]', params: { id: tripId!, jour: r.firstDay ?? '', raconter: '1', ajoutees: String(r.added) } });
     } catch (e) {
       setBusy(null);
@@ -183,10 +225,24 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
           Comme à un ami : où vous êtes allé·e et quand, où vous avez dormi, mangé, ce que vous avez visité, ce que vous avez aimé ou pas. FriendTrip s’occupe du reste.
         </Text>
         {restored ? <DraftBanner when={restored} onReset={startOver} /> : null}
+        {Platform.OS === 'web' ? (
+          <Card>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.ink }}>📸 À partir de mes photos</Text>
+            <Text style={[type.small, { marginTop: 4, marginBottom: space.sm }]}>
+              Choisissez les photos de votre voyage : FriendTrip retrouve les jours, les lieux et le trajet. Vous n’aurez plus qu’à donner votre avis.
+            </Text>
+            <Text style={[type.small, { marginBottom: space.sm, color: colors.ink }]}>
+              Sur iPhone : dans la fenêtre des photos, touchez « Options » en haut, puis activez « Lieu ».
+            </Text>
+            <Button label={busy === 'photos' ? progress || 'Lecture des photos…' : 'Choisir mes photos'} icon="images-outline"
+              loading={busy === 'photos'} disabled={!!busy} onPress={fromPhotos} />
+          </Card>
+        ) : null}
+        {Platform.OS === 'web' ? <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>Pas de photos ? Racontez-le :</Text> : null}
         <StoryBox value={text} onChange={setText} label="Votre récit"
           placeholder="Ex. : En octobre on est partis 4 jours à Rome. On dormait à l’hôtel Artemide, super bien placé. Premier soir chez Roscioli, incroyable mais cher. Le lendemain le Colisée, trop de monde…" />
         {error ? <ErrorText>{error}</ErrorText> : null}
-        <Button label={busy === 'ai' ? 'FriendTrip lit votre récit…' : 'Créer mon voyage'} icon="sparkles-outline" loading={busy === 'ai'} onPress={analyse} />
+        <Button label={busy === 'ai' ? 'FriendTrip lit votre récit…' : 'Créer mon voyage'} icon="sparkles-outline" loading={busy === 'ai'} disabled={busy === 'photos'} onPress={analyse} />
         <Text style={[type.small, { marginTop: space.sm }]}>
           Vous relisez tout avant l’enregistrement. FriendTrip n’ajoute aucun lieu que vous n’avez pas cité, et garde votre récit sur cet appareil si vous vous arrêtez en route.
         </Text>
@@ -204,6 +260,12 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       <Text accessibilityRole="header" style={type.title}>Voici votre voyage</Text>
       <Text style={[type.body, { color: colors.muted, marginTop: 2, marginBottom: space.lg }]}>Vérifiez, corrigez si besoin, puis créez-le.</Text>
       {restored ? <DraftBanner when={restored} onReset={startOver} /> : null}
+      {photoNote ? (
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: space.md }}>
+          <Image source={MASCOT.photo} style={{ width: 56, height: 56 }} contentFit="contain" accessibilityLabel={MASCOT_NAME} />
+          <Text style={[type.small, { flex: 1, color: colors.ink }]}>{photoNote}</Text>
+        </View>
+      ) : null}
 
       <Card>
         <Field label="Nom du voyage" value={trip.title} onChangeText={(v) => setT({ title: v })} placeholder="Nos 5 jours à Rome" maxLength={80} />
@@ -287,7 +349,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       {busy === 'save' ? <Text style={[type.small, { marginBottom: space.sm }]}>{progress}</Text> : null}
       <Button label={busy === 'save' ? 'Création…' : kept ? `Créer mon voyage avec ${kept} adresse${kept > 1 ? 's' : ''}` : 'Créer mon voyage'}
         loading={busy === 'save'} onPress={create} />
-      <Button label="Modifier mon récit" variant="ghost" disabled={!!busy || !!createdTripId} onPress={() => { setTrip(null); setItems([]); setError(null); }} />
+      <Button label={photoNote ? 'Recommencer' : 'Modifier mon récit'} variant="ghost" disabled={!!busy || !!createdTripId} onPress={() => { setTrip(null); setItems([]); setError(null); setPhotoNote(null); }} />
 
       <CountryPicker visible={pickerFor !== null} onClose={() => setPickerFor(null)}
         onPick={(c) => { if (pickerFor !== null) setStop(pickerFor, { country: c }); setPickerFor(null); }} />
