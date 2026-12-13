@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { createElement, useState, type ComponentProps, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -102,12 +102,24 @@ export function IconButton({ icon, label, onPress, color = colors.ink, badge, si
 export function Field({ label, hint, error, right, secureTextEntry, boxHeight, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null; right?: ReactNode; boxHeight?: number }) {
   const [shown, setShown] = useState(false);
   const [focused, setFocused] = useState(false);
-  const eye = secureTextEntry ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-      onPress={() => setShown(!shown)} hitSlop={8} style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
-      <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
+  // Sur le web (iPhone compris), un vrai bouton HTML : l'appui de React Native ratait les touchers rapides
+  // et le mot de passe ne s'affichait pas. On garde aussi le curseur dans le champ.
+  const toggle = () => setShown((v) => !v);
+  const eyeLabel = shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+  const eyeIcon = <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />;
+  const eye = !secureTextEntry ? null : Platform.OS === 'web' ? (
+    createElement('button', {
+      type: 'button', 'aria-label': eyeLabel, onClick: toggle,
+      onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault(),
+      style: { width: HIT, height: HIT, marginRight: -8, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'none', border: 'none', padding: 0, cursor: 'pointer', touchAction: 'manipulation', flexShrink: 0 },
+    }, eyeIcon)
+  ) : (
+    <Pressable accessibilityRole="button" accessibilityLabel={eyeLabel} onPress={toggle} hitSlop={8}
+      style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
+      {eyeIcon}
     </Pressable>
-  ) : null;
+  );
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={type.label}>{label}</Text>
