@@ -704,8 +704,10 @@ export default function TripDetail() {
           <Text style={type.h2}>Votre voyage est en ligne ✨</Text>
           <Text style={[type.body, { marginTop: 4 }]}>
             {Number(ajoutees) > 0 ? `${ajoutees} adresse${Number(ajoutees) > 1 ? 's' : ''} rangée${Number(ajoutees) > 1 ? 's' : ''} jour par jour. ` : ''}
-            Il vous reste, si vous voulez : ajouter les adresses oubliées (bouton sous chaque jour) et vos photos, en haut, d’un coup.
+            Maintenant, le plus agréable : passez vos adresses une par une et dites simplement ce que vous en avez pensé.
           </Text>
+          <Button label="🎙️ Donner mon avis à l’oral" style={{ marginTop: space.md }}
+            onPress={() => router.push({ pathname: '/trip/avis-oral', params: { trip: id } })} />
         </Card>
       ) : null}
 
@@ -766,6 +768,10 @@ export default function TripDetail() {
             {isOwner ? (
               <Button label="Ajouter une adresse" icon="add" onPress={() => router.push({ pathname: '/trip/adresse', params: { trip: id, day: currentDay.id } })}
                 style={{ marginTop: space.md }} accessibilityHint="Hôtel, restaurant, activité… avec votre note et votre avis" />
+            ) : null}
+            {isOwner && dayActs.length ? (
+              <Button label="Donner mon avis à l’oral" icon="mic-outline" variant="outline" onPress={() => router.push({ pathname: '/trip/avis-oral', params: { trip: id } })}
+                accessibilityHint="Passez vos adresses une par une et dites ce que vous en avez pensé" />
             ) : null}
             {isOwner ? (
               <Button label="Raconter à l’IA" icon="sparkles-outline" variant="outline" onPress={() => router.push({ pathname: '/trip/raconter-ia', params: { trip: id } })}

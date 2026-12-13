@@ -10,7 +10,7 @@ const CATEGORIES = ['hotel', 'restaurant', 'cafe', 'bar', 'activity', 'visit', '
 const SLOTS = ['morning', 'lunch', 'afternoon', 'dinner', 'evening'];
 const USD_TO_EUR = 0.92;
 
-const SYSTEM = `Tu aides une personne à raconter un voyage qu'elle a DÉJÀ fait, dans l'application Triply.
+const SYSTEM = `Tu aides une personne à raconter un voyage qu'elle a DÉJÀ fait, dans l'application FriendTrip.
 À partir de son récit, tu relèves chaque lieu précis qu'elle cite (hôtel, restaurant, café, bar, musée, monument, plage, parc, boutique, activité, excursion…).
 
 Règles strictes :
@@ -38,6 +38,21 @@ Le voyage n'existe pas encore dans l'application : tu relèves AUSSI ses grandes
 
 Réponds uniquement avec un JSON valide, sans texte autour :
 {"titre":"","debut":null,"fin":null,"periode":null,"nb_jours":null,"etapes":[{"ville":"","pays":"","nuits":null,"transports_vers_suivante":[]}],"lieux":[{"nom":"","ville":null,"etape":1,"jour":null,"categorie":"","moment":null,"avis":null,"note":null,"bien":null,"moins_bien":null,"prix":null,"unite":null}]}`;
+// Mode « avis » : la personne a dicté, lieu par lieu, ce qu'elle en a pensé. On ne fait que mettre en forme SES mots.
+const SYSTEM_AVIS = `Tu aides une personne à donner son avis sur des lieux qu'elle a visités pendant un voyage (application FriendTrip).
+Pour chaque lieu (repéré par "i"), tu reçois son nom, sa catégorie et ce que la personne en a dit (souvent dicté à voix haute, donc parfois mal ponctué).
+
+Règles strictes :
+- N'invente RIEN : uniquement ce que la personne a dit sur CE lieu.
+- "avis" : "yes" si elle a aimé / recommande, "no" si elle déconseille ou a été déçue, "meh" si c'est mitigé, null si elle ne donne pas d'avis.
+- "note" : un nombre de 1 à 5 SEULEMENT si elle donne une note (« je mets 4 », « 8 sur 10 » → 4), sinon null.
+- "bien" : ce qu'elle a aimé, en quelques mots clairs, à la première personne si elle parle ainsi, sinon null.
+- "moins_bien" : ce qu'elle a moins aimé, en quelques mots, sinon null.
+- "prix" : montant en euros seulement s'il est dit, avec "unite" parmi total, night, person ; sinon null.
+- Corrige les fautes et la ponctuation de la dictée, sans changer le sens.
+
+Réponds uniquement avec un JSON valide, sans texte autour :
+{"avis":[{"i":0,"avis":null,"note":null,"bien":null,"moins_bien":null,"prix":null,"unite":null}]}`;
 const TRANSPORTS = ['plane', 'car', 'train', 'bus', 'boat', 'walk'];
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
@@ -73,6 +88,52 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const tripId = String(body.trip_id ?? '');
+
+    if (body.mode === 'avis') {
+      const { data: t } = await userClient.from('trips').select('id, owner_id').eq('id', tripId).maybeSingle();
+      if (!t || t.owner_id !== user.id) return json({ error: 'Voyage introuvable.' }, 404);
+      const list = (Array.isArray(body.avis) ? body.avis : []).slice(0, 60).flatMap((a: Record<string, unknown>) => {
+        const texte = str(a.texte, 1500);
+        const i = Number(a.i);
+        return texte && Number.isInteger(i) && i >= 0 ? [{ i, nom: str(a.nom, 120), categorie: str(a.categorie, 20), texte }] : [];
+      });
+      if (!list.length) return json({ error: 'Dites au moins quelques mots sur un lieu.' }, 400);
+      const adm = createClient(url, service);
+      const since0 = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count: c0 } = await adm.from('usage_events').select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id).eq('kind', 'ai.raconter').gte('created_at', since0);
+      if ((c0 ?? 0) >= DAILY_LIMIT) return json({ error: 'Limite atteinte pour aujourd’hui : réessayez demain.' }, 429);
+      const r0 = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: MODEL, max_tokens: 4000, system: SYSTEM_AVIS,
+          messages: [{ role: 'user', content: `Avis de la personne (JSON) :\n${JSON.stringify(list)}` }] }),
+      });
+      if (!r0.ok) { console.error('anthropic', r0.status, (await r0.text()).slice(0, 300)); return json({ error: 'Le service IA est indisponible pour le moment. Réessayez plus tard.' }, 502); }
+      const o0 = await r0.json();
+      const u0 = o0.usage ?? {};
+      const usd0 = ((u0.input_tokens ?? 0) * 1 + (u0.output_tokens ?? 0) * 5) / 1_000_000;
+      await adm.from('usage_events').insert({ user_id: user.id, kind: 'ai.raconter', units: 1, est_cost_micro: Math.round(usd0 * USD_TO_EUR * 1_000_000) });
+      let p0;
+      try { p0 = parseModelJson((o0.content ?? []).map((b: { text?: string }) => b.text ?? '').join('')); } catch {
+        return json({ error: 'La réponse de l’IA n’a pas pu être lue. Réessayez.' }, 502);
+      }
+      const valid = new Set(list.map((x: { i: number }) => x.i));
+      const reviews = (Array.isArray(p0?.avis) ? p0.avis : []).flatMap((a: Record<string, unknown>) => {
+        const i = Number(a.i); if (!valid.has(i)) return [];
+        const rating = Number(a.note); const price = Number(a.prix);
+        return [{
+          i,
+          verdict: ['yes', 'meh', 'no'].includes(String(a.avis)) ? String(a.avis) : null,
+          rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
+          pros: str(a.bien, 600), cons: str(a.moins_bien, 600),
+          price: Number.isFinite(price) && price > 0 && price < 1_000_000 ? Math.round(price) : null,
+          unit: ['total', 'night', 'person'].includes(String(a.unite)) ? String(a.unite) : 'total',
+        }];
+      });
+      return json({ reviews });
+    }
+
     const text = String(body.text ?? '').trim().slice(0, MAX_TEXT);
     if (text.length < 20) return json({ error: 'Racontez un peu plus votre voyage (quelques phrases).' }, 400);
 
