@@ -19,6 +19,8 @@ export interface Found {
   editing?: boolean; query?: string;
   /** Photos choisies dans la galerie, envoyées à l'enregistrement. */
   photos?: string[];
+  /** Autres lieux Google tout près de la photo (pour corriger en un toucher). */
+  alts?: { name: string; placeId: string | null; googleId: string; address: string | null; category: import('./addresses').Category }[];
 }
 
 export interface PlaceStop { label: string; country_code: string | null }

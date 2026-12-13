@@ -84,12 +84,12 @@ Deno.serve(async (req) => {
         if (!r.ok) { console.error('nearby', r.status, (await r.text()).slice(0, 200)); results.push({ candidates: [] }); continue; }
         const out = await r.json();
         const candidates = [];
-        for (const g of (out.places ?? []) as Record<string, any>[]) {
-          const comps = (g.addressComponents ?? []) as { types: string[]; longText: string; shortText: string }[];
-          const city = comps.find((c) => c.types.includes('locality'))?.longText
-            ?? comps.find((c) => c.types.includes('postal_town'))?.longText
-            ?? comps.find((c) => c.types.includes('administrative_area_level_2'))?.longText ?? null;
-          const cc = comps.find((c) => c.types.includes('country'))?.shortText ?? null;
+        for (const g of (out.places ?? []) as Record<string, any>[]) try {
+          // Certaines parties d'adresse n'ont pas de « types » : on ne doit jamais planter dessus.
+          const comps = ((g.addressComponents ?? []) as { types?: string[]; longText?: string; shortText?: string }[]).filter((c) => Array.isArray(c?.types));
+          const has = (t: string) => comps.find((c) => c.types!.includes(t));
+          const city = has('locality')?.longText ?? has('postal_town')?.longText ?? has('administrative_area_level_2')?.longText ?? null;
+          const cc = has('country')?.shortText ?? null;
           const loc = g.location ? { lat: g.location.latitude as number, lng: g.location.longitude as number } : null;
           const name = String(g.displayName?.text ?? '').slice(0, 120);
           if (!g.id || !name || !loc) continue;
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
             ? await admin.from('places').update({ lat: loc.lat, lng: loc.lng, coords_at: now, ...(address ? { address } : {}) }).eq('id', known.id).select('id').single()
             : await admin.from('places').insert({ provider: 'google', external_id: g.id, name, lat: loc.lat, lng: loc.lng, address, country_code: cc, coords_at: now, created_by: user.id }).select('id').single();
           candidates.push({ place_id: saved?.id ?? known?.id ?? null, google_id: g.id, name, types: (g.types ?? []).slice(0, 8), address, city, cc, lat: loc.lat, lng: loc.lng });
-        }
+        } catch (e) { console.error('nearby place', (e as Error).message); }
         results.push({ candidates });
       }
       return json({ configured: true, results });

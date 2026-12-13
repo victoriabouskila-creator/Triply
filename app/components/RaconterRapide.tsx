@@ -102,6 +102,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       if ('error' in r) {
         setBusy(null);
         setError(r.error === 'nodate' ? 'Ces photos n’ont pas de date. Choisissez-les depuis votre galerie (pas depuis l’appareil photo), ou racontez votre voyage ci-dessous.'
+          : r.error === 'places' ? 'La recherche des lieux n’a pas répondu. Vérifiez votre connexion et réessayez dans un instant.'
           : r.error === 'nogps' ? 'Ces photos n’ont pas de position. Sur iPhone : dans la fenêtre des photos, touchez « Options » en haut et activez « Lieu », puis choisissez-les à nouveau.'
           : 'Aucune photo choisie.');
         return;
@@ -212,6 +213,13 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
   const setT = (patch: Partial<TripDraft>) => setTrip((t) => (t ? { ...t, ...patch } : t));
   const setStop = (i: number, patch: Partial<StopDraft>) => setTrip((t) => (t ? { ...t, stops: t.stops.map((s, j) => (j === i ? { ...s, ...patch } : s)) } : t));
   const set = (i: number, patch: Partial<Found>) => setItems((l) => l.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  // Deux adresses pour le même endroit : on garde la première, avec toutes les photos.
+  const merge = (i: number) => setItems((l) => {
+    if (i <= 0 || i >= l.length) return l;
+    const prev = l[i - 1]; const cur = l[i];
+    const photos = [...new Set([...(prev.photos ?? []), ...(cur.photos ?? [])])].slice(0, 10);
+    return l.flatMap((x, j) => (j === i ? [] : j === i - 1 ? [{ ...prev, photos, keep: true }] : [x]));
+  });
   const kept = items.filter((x) => x.keep).length;
 
   // ---------- 1. Raconter ----------
@@ -355,7 +363,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       ) : (
         <Text style={[type.small, { marginBottom: space.md }]}>Vous pourrez ajouter vos hôtels, restaurants et visites juste après, jour par jour.</Text>
       )}
-      <PlacesReview items={items} set={set} dayIndexOf={dayIndexOf} stopOf={stopOf}
+      <PlacesReview items={items} set={set} onMerge={merge} dayIndexOf={dayIndexOf} stopOf={stopOf}
         days={Array.from({ length: plan.count }, (_, i) => {
           const st = trip.stops[plan.stopOfDay[i]]?.label;
           return { index: i + 1, short: `Jour ${i + 1}`, label: `Jour ${i + 1}${st ? ` — ${st}` : ''}` };

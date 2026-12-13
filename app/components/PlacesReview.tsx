@@ -9,8 +9,8 @@ import { colors, fieldShadow, fonts, radius, space, type } from '@/lib/theme';
 import { MAX_PHOTOS_PER_ADDRESS, pickTripPhotos } from '@/lib/tripPhotos';
 
 // Liste des adresses trouvées par l'IA : on garde ou non, on vérifie sur Google, on ajoute des photos, on choisit le jour.
-export function PlacesReview({ items, set, days, dayIndexOf, stopOf }: {
-  items: Found[]; set: (i: number, patch: Partial<Found>) => void;
+export function PlacesReview({ items, set, onMerge, days, dayIndexOf, stopOf }: {
+  items: Found[]; set: (i: number, patch: Partial<Found>) => void; onMerge?: (i: number) => void;
   days: { index: number; short: string; label: string }[];
   dayIndexOf: (f: Found) => number | undefined; stopOf: (f: Found) => PlaceStop | undefined;
 }) {
@@ -58,6 +58,32 @@ export function PlacesReview({ items, set, days, dayIndexOf, stopOf }: {
                     </Pressable>
                   ) : null}
                 </View>
+                {f.alts?.length && !f.editing ? (
+                  <View style={{ marginLeft: 34, marginTop: space.sm }}>
+                    <Text style={type.small}>Pas le bon ? Aussi à cet endroit :</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                      {f.alts.map((a) => (
+                        <Pressable key={a.googleId} accessibilityRole="button" accessibilityLabel={`Choisir ${a.name}`}
+                          onPress={() => set(i, {
+                            name: a.name, category: a.category, keep: true,
+                            g: a.placeId ? { status: 'found', placeId: a.placeId, googleId: a.googleId, address: a.address } : f.g,
+                            alts: [{ name: f.name, placeId: f.g?.placeId ?? null, googleId: f.g?.googleId ?? '', address: f.g?.address ?? null, category: f.category },
+                              ...(f.alts ?? []).filter((x) => x.googleId !== a.googleId)].filter((x) => x.googleId),
+                          })}
+                          style={{ minHeight: 34, paddingHorizontal: 12, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: colors.chip }}>
+                          <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.ink }} numberOfLines={1}>{a.name}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+                {onMerge && i > 0 ? (
+                  <Pressable accessibilityRole="button" onPress={() => onMerge(i)} hitSlop={6}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, marginLeft: 34 }}>
+                    <Ionicons name="git-merge-outline" size={15} color={colors.lagoonDark} />
+                    <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: colors.lagoonDark }}>Même endroit que l’adresse au-dessus : fusionner</Text>
+                  </Pressable>
+                ) : null}
                 {f.editing ? (
                   <View style={{ marginLeft: 34, marginTop: space.sm }}>
                     <PlaceSearchField autoSearch label="Chercher le bon lieu sur Google" value={f.query ?? f.name} near={null}

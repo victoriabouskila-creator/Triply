@@ -137,7 +137,8 @@ export function categoryFromTypes(types: string[]): Category {
   return 'other';
 }
 const FOOD = new Set<Category>(['restaurant', 'cafe', 'bar']);
-const GENERIC = /^(route|street_address|premise|subpremise|point_of_interest|establishment|locality|political|neighborhood|sublocality|postal_code|parking|atm|bus_stop)$/;
+const GENERIC = /^(route|street_address|premise|subpremise|point_of_interest|establishment|locality|political|neighborhood|sublocality|postal_code|parking|atm|bus_stop|public_bathroom|toilet|telecommunications_service_provider|corporate_office)$/;
+const LATIN = /[A-Za-zÀ-ÿ]{3}/;
 
 function slotOf(when: string, cat: Category): Slot {
   const h = Number(when.slice(11, 13)) + Number(when.slice(14, 16)) / 60;
@@ -157,6 +158,8 @@ function best(cands: Candidate[], g: Group): Candidate | null {
     const real = c.types.filter((t) => !GENERIC.test(t));
     let s = i * 10 + meters(c, g) / 10;           // le plus proche d'abord
     if (!real.length) s += 60;                     // une rue, un bâtiment sans nom utile
+    if (!LATIN.test(c.name)) s += 25;              // nom seulement en thaï, japonais… : moins lisible pour les amis
+    if (c.types.some((t) => /^(public_bathroom|toilet|atm|parking)$/.test(t))) s += 200;
     const cat = categoryFromTypes(c.types);
     if (meal && FOOD.has(cat)) s -= 15;            // à l'heure du repas, plutôt un restaurant
     if (cat === 'other') s += 10;
@@ -165,14 +168,14 @@ function best(cands: Candidate[], g: Group): Candidate | null {
   return top;
 }
 
-async function nearby(points: { lat: number; lng: number }[]): Promise<{ results: { candidates: Candidate[]; limited?: boolean }[]; configured: boolean }> {
+async function nearby(points: { lat: number; lng: number }[]): Promise<{ results: { candidates: Candidate[]; limited?: boolean }[]; ok: boolean }> {
   const { data, error } = await supabase.functions.invoke('google-places', { body: { action: 'nearby', points } });
-  if (error || !data) return { results: points.map(() => ({ candidates: [] })), configured: true };
-  return { results: data.results ?? points.map(() => ({ candidates: [] })), configured: data.configured !== false };
+  if (error || !data || !Array.isArray(data.results)) return { results: points.map(() => ({ candidates: [] })), ok: false };
+  return { results: data.results, ok: true };
 }
 
 /** Tout le travail : lire les photos, regrouper, retrouver les lieux, construire les jours et les étapes. */
-export async function buildTripFromPhotos(files: File[], onProgress?: (msg: string) => void): Promise<PhotoTrip | { error: 'nodate' | 'nogps' | 'empty' }> {
+export async function buildTripFromPhotos(files: File[], onProgress?: (msg: string) => void): Promise<PhotoTrip | { error: 'nodate' | 'nogps' | 'empty' | 'places' }> {
   if (!files.length) return { error: 'empty' };
   const photos = await readPhotos(files, (n) => onProgress?.(`Lecture des photos… ${n}/${files.length}`));
   const dated = photos.filter((p) => p.when).length;
@@ -184,12 +187,16 @@ export async function buildTripFromPhotos(files: File[], onProgress?: (msg: stri
   // Lieux autour de chaque groupe, par paquets de 10 (pour afficher l'avancement).
   const cands: Candidate[][] = [];
   let limited = false;
+  let okCalls = 0;
   for (let i = 0; i < groups.length; i += 10) {
     onProgress?.(`Recherche des lieux… ${Math.min(i + 10, groups.length)}/${groups.length}`);
     const part = groups.slice(i, i + 10);
     const r = await nearby(part.map((g) => ({ lat: g.lat, lng: g.lng })));
+    if (r.ok) okCalls++;
     part.forEach((_, j) => { const x = r.results[j]; if (x?.limited) limited = true; cands.push(x?.candidates ?? []); });
   }
+
+  if (!okCalls) return { error: 'places' };
 
   // Jours du voyage : de la première à la dernière photo (60 jours au plus).
   const start = groups[0].day;
@@ -211,15 +218,18 @@ export async function buildTripFromPhotos(files: File[], onProgress?: (msg: stri
     if (any?.city) { const l = dayCity.get(d) ?? []; l.push({ city: any.city, cc: any.cc }); dayCity.set(d, l); }
     // Pas de lieu reconnu (balade, route, plage sauvage…) : on n'invente pas d'adresse, la personne ajoutera si besoin.
     if (!c) { unnamed++; return; }
-    const key = `${d}|${c.google_id}`;
+    // Même lieu Google déjà vu (l'hôtel chaque soir, deux séries de photos au même endroit) : une seule adresse.
+    const key = c.google_id;
     const pics = g.photos.slice(0, 4).map((p) => p.uri);
-    if (seen.has(key)) { const it = items[seen.get(key)!]; it.photos = [...(it.photos ?? []), ...pics].slice(0, 4); return; }
+    if (seen.has(key)) { const it = items[seen.get(key)!]; it.photos = [...(it.photos ?? []), ...pics].slice(0, 8); return; }
     const cat = categoryFromTypes(c.types);
     items.push({
       name: c.name, city: any?.city ?? null, day: d, category: cat, slot: slotOf(g.first, cat),
       verdict: null, rating: null, pros: null, cons: null, price: null, unit: 'total', keep: true,
       g: c.place_id ? { status: 'found', placeId: c.place_id, googleId: c.google_id, address: c.address } : { status: 'missing' },
       photos: pics,
+      alts: cands[i].filter((x) => x.google_id !== c.google_id).slice(0, 4)
+        .map((x) => ({ name: x.name, placeId: x.place_id, googleId: x.google_id, address: x.address, category: categoryFromTypes(x.types) })),
     });
     seen.set(key, items.length - 1);
   });

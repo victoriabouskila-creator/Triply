@@ -6,7 +6,11 @@ import { Platform } from 'react-native';
 export function useDictation(append: (text: string) => void) {
   const rec = useRef<{ stop: () => void } | null>(null);
   const [listening, setListening] = useState(false);
-  const SR = Platform.OS === 'web' && typeof window !== 'undefined'
+  // Sur iPhone / iPad, la reconnaissance du navigateur est lente et approximative : on laisse le micro du clavier,
+  // bien meilleur (l'astuce est affichée sous le champ).
+  const ios = Platform.OS === 'web' && typeof navigator !== 'undefined'
+    && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  const SR = Platform.OS === 'web' && typeof window !== 'undefined' && !ios
     ? ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => any) | undefined
     : undefined;
   function toggle() {
