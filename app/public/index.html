@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no, viewport-fit=cover" />
     <title>FriendTrip</title>
     <meta name="description" content="Racontez vos voyages et découvrez les adresses de vos amis." />
     <meta name="theme-color" content="#FFFBF5" />
@@ -29,6 +29,8 @@
         flex: 1;
       }
     </style>
+      <!-- iPhone : un champ en dessous de 16 px fait zoomer la page quand on écrit (et elle ne dézoome pas toute seule). -->
+    <style>input, textarea, select { font-size: 16px !important; }</style>
   </head>
   <body>
     <noscript>Activez JavaScript pour utiliser FriendTrip.</noscript>

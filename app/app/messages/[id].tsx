@@ -167,7 +167,7 @@ export default function Conversation() {
             <TextInput
               value={draft} onChangeText={setDraft} placeholder="Votre message…" placeholderTextColor={colors.muted}
               multiline maxLength={MAX_MESSAGE} accessibilityLabel="Votre message"
-              style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, ...fieldShadow, backgroundColor: colors.card, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15, color: colors.ink }}
+              style={{ flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, ...fieldShadow, backgroundColor: colors.card, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: colors.ink }}
             />
             <Pressable accessibilityRole="button" accessibilityLabel="Envoyer" onPress={send} disabled={!canSend}
               style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: canSend ? 1 : 0.4 }}>
