@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PostCard } from '@/components/PostCard';
+import { PushPrompt } from '@/components/PushPrompt';
 import { ReviewPrompt } from '@/components/ReviewPrompt';
 import { StoriesBar } from '@/components/StoriesBar';
 import { cleanupMyExpiredStories, listStoryGroups, type StoryGroup } from '@/lib/stories';
@@ -121,6 +122,7 @@ export default function Home() {
         <View style={{ paddingTop: space.xs, marginBottom: space.md }}>
           {me ? <StoriesBar groups={stories} me={me} myName={profile?.display_name ?? 'Moi'} myAvatar={profile?.avatar_path ?? null} /> : null}
         </View>
+        <PushPrompt />
         <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginLeft: 4 }]}>Fil d’actualité</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.md, paddingHorizontal: 4 }}>
           <Chip label="Pour vous" selected={filter === 'all'} onPress={() => setFilter('all')} />
