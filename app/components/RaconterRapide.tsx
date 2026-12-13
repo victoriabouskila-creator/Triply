@@ -92,9 +92,10 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
 
   // ---------- Créer le voyage à partir des photos ----------
   async function fromPhotos() {
-    const files = await pickPhotoFiles();
-    if (!files.length) return;
-    setBusy('photos'); setError(null); setPhotoNote(null); setProgress('Lecture des photos…');
+    setError(null);
+    const files = await pickPhotoFiles(() => { setBusy('photos'); setProgress('En attente de vos photos…'); });
+    if (!files.length) { setBusy(null); return; }
+    setBusy('photos'); setPhotoNote(null); setProgress(`Lecture des photos… 0/${files.length}`);
     try {
       const r = await buildTripFromPhotos(files, setProgress);
       if ('error' in r) {
@@ -236,6 +237,16 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
             </Text>
             <Button label={busy === 'photos' ? progress || 'Lecture des photos…' : 'Choisir mes photos'} icon="images-outline"
               loading={busy === 'photos'} disabled={!!busy} onPress={fromPhotos} />
+            {busy === 'photos' && progress.startsWith('En attente') ? (
+              <View style={{ marginTop: space.sm }}>
+                <Text style={type.small}>
+                  Après avoir touché ✓, l’iPhone prépare vos photos : avec beaucoup de photos (ou si elles sont sur iCloud), cela peut prendre une minute. Laissez l’écran ouvert.
+                </Text>
+                <Pressable accessibilityRole="button" onPress={() => { setBusy(null); setProgress(''); }} hitSlop={8} style={{ minHeight: 40, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: colors.lagoonDark }}>Annuler</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </Card>
         ) : null}
         {Platform.OS === 'web' ? <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>Pas de photos ? Racontez-le :</Text> : null}

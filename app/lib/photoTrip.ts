@@ -23,17 +23,37 @@ export interface PhotoTrip {
   stats: { total: number; dated: number; located: number; groups: number; limited: boolean };
 }
 
-/** Ouvre la galerie (plusieurs photos). Sur le web, les fichiers d'origine sont gardés pour lire leurs données. */
-export function pickPhotoFiles(): Promise<File[]> {
+/**
+ * Ouvre la galerie (plusieurs photos). Sur le web, les fichiers d'origine sont gardés pour lire leurs données.
+ * iPhone : le champ reste dans la page (invisible mais pas « caché »), sinon Safari peut ne pas renvoyer les photos
+ * choisies ; on écoute « change » et « input », et « cancel » quand la fenêtre est fermée sans choix.
+ */
+let picker: HTMLInputElement | null = null;
+export function pickPhotoFiles(onWaiting?: () => void): Promise<File[]> {
   return new Promise((resolve) => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') { resolve([]); return; }
-    const input = document.createElement('input');
-    input.type = 'file'; input.accept = 'image/*'; input.multiple = true;
-    input.style.display = 'none';
-    input.onchange = () => { resolve(Array.from(input.files ?? []).slice(0, MAX_PHOTOS)); input.remove(); };
-    // Si la personne ferme la fenêtre sans choisir : certains navigateurs ne préviennent pas, on ne bloque rien.
-    document.body.appendChild(input);
+    if (!picker) {
+      picker = document.createElement('input');
+      picker.type = 'file'; picker.accept = 'image/*'; picker.multiple = true;
+      picker.setAttribute('aria-hidden', 'true');
+      Object.assign(picker.style, { position: 'fixed', top: '0', left: '0', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none' });
+      document.body.appendChild(picker);
+    }
+    const input = picker;
+    input.value = '';
+    let done = false;
+    const finish = (files: File[]) => {
+      if (done) return; done = true;
+      input.removeEventListener('change', onChange); input.removeEventListener('input', onChange); input.removeEventListener('cancel', onCancel);
+      resolve(files.slice(0, MAX_PHOTOS));
+    };
+    const onChange = () => finish(Array.from(input.files ?? []));
+    const onCancel = () => finish([]);
+    input.addEventListener('change', onChange);
+    input.addEventListener('input', onChange);
+    input.addEventListener('cancel', onCancel);
     input.click();
+    onWaiting?.();
   });
 }
 
