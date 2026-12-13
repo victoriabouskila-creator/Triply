@@ -203,7 +203,7 @@ export default function AvisOral() {
           {pic ? <Image source={{ uri: pic }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, marginBottom: space.sm }} contentFit="cover" accessibilityLabel={cur.title} /> : null}
           <Text style={type.small}>{categoryOf(cur.category)?.label ?? 'Adresse'} · Jour {dayNum.get(cur.day_id) ?? '?'}</Text>
           <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: colors.ink, marginBottom: space.sm }}>{cur.title}</Text>
-          <StoryBox value={texts[cur.id] ?? ''} onChange={(v) => setTexts((m) => ({ ...m, [cur.id]: v }))} label="Qu’en avez-vous pensé ?"
+          <StoryBox key={cur.id} value={texts[cur.id] ?? ''} onChange={(v) => setTexts((m) => ({ ...m, [cur.id]: v }))} label="Qu’en avez-vous pensé ?"
             placeholder="Touchez « Dicter » et parlez : c’était bien ? Qu’avez-vous aimé, moins aimé ? Combien ça a coûté ?" />
         </Card>
       ) : null}

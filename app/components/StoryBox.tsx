@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Field } from '@/components/ui';
 import { useDictation } from '@/lib/dictation';
@@ -12,7 +12,10 @@ export function StoryBox({ value, onChange, label = 'Votre récit', placeholder 
   // La dictée ajoute à la fin du texte le plus récent (même si on a écrit entre-temps).
   const latest = useRef(value);
   latest.current = value;
-  const d = useDictation((add) => { const v = latest.current; onChange(v ? `${v.trimEnd()} ${add}` : add); });
+  const d = useDictation(() => latest.current, (v) => { latest.current = v; onChange(v); });
+  // On quitte l'écran (ou on passe à l'adresse suivante) : la dictée s'arrête.
+  const stopRef = useRef(d.stop); stopRef.current = d.stop;
+  useEffect(() => () => stopRef.current(), []);
   return (
     <>
       <Field label={label} value={value} onChangeText={onChange} multiline maxLength={8000} boxHeight={240}
@@ -23,7 +26,7 @@ export function StoryBox({ value, onChange, label = 'Votre récit', placeholder 
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: HIT, paddingHorizontal: 16, borderRadius: 999, marginTop: -space.sm, marginBottom: space.md,
             backgroundColor: d.listening ? colors.primary : colors.card, ...(d.listening ? {} : fieldShadow) }}>
           <Ionicons name={d.listening ? 'stop' : 'mic'} size={18} color={d.listening ? '#FFFFFF' : colors.ink} />
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: d.listening ? '#FFFFFF' : colors.ink }}>{d.listening ? 'J’écoute… touchez pour arrêter' : 'Dicter'}</Text>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: d.listening ? '#FFFFFF' : colors.ink }}>{d.listening ? 'J’écoute… parlez, puis touchez pour arrêter' : 'Dicter'}</Text>
         </Pressable>
       ) : null}
     </>
