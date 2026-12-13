@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
           headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key,
             'X-Goog-FieldMask': 'places.id,places.displayName,places.types,places.location,places.formattedAddress,places.addressComponents' },
           body: JSON.stringify({ languageCode: 'fr', maxResultCount: 5, rankPreference: 'DISTANCE',
-            locationRestriction: { circle: { center: { latitude: pt.lat, longitude: pt.lng }, radius: 80 } } }),
+            locationRestriction: { circle: { center: { latitude: pt.lat, longitude: pt.lng }, radius: 150 } } }),
         });
         await admin.from('usage_events').insert({ user_id: user.id, kind: 'google.nearby', units: 1, est_cost_micro: 0 });
         if (!r.ok) { console.error('nearby', r.status, (await r.text()).slice(0, 200)); results.push({ candidates: [] }); continue; }

@@ -8,6 +8,7 @@ import { DraftBanner } from '@/components/DraftBanner';
 import { PlacesReview } from '@/components/PlacesReview';
 import { StoryBox } from '@/components/StoryBox';
 import { TransportPicker, type Transport } from '@/components/TransportPicker';
+import { TripyWorking } from '@/components/TripyWorking';
 import { Avatar, Button, Card, ErrorText, Field, Screen, VisibilityPicker } from '@/components/ui';
 import { addCompanions, type Mate } from '@/lib/companions';
 import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
@@ -119,6 +120,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       setPhotoNote([
         `${r.stats.total} photo${r.stats.total > 1 ? 's' : ''} lue${r.stats.total > 1 ? 's' : ''} : ${r.items.length} lieu${r.items.length > 1 ? 'x' : ''} retrouvé${r.items.length > 1 ? 's' : ''}.`,
         missing ? `${missing} photo${missing > 1 ? 's' : ''} sans position ${missing > 1 ? 'ont été rangées' : 'a été rangée'} avec les lieux les plus proches dans le temps.` : '',
+        r.stats.unnamed ? `${r.stats.unnamed} endroit${r.stats.unnamed > 1 ? 's' : ''} sans nom (balade, route, nature…) ${r.stats.unnamed > 1 ? 'n’ont' : 'n’a'} pas été ajouté${r.stats.unnamed > 1 ? 's' : ''} : ajoutez-les si besoin.` : '',
         r.stats.limited ? 'La limite gratuite de recherche de lieux est atteinte pour aujourd’hui : nommez les lieux manquants vous-même.' : '',
         'Vérifiez chaque nom : touchez une adresse pour la corriger, décochez ce qui n’est pas à garder.',
       ].filter(Boolean).join(' '));
@@ -260,6 +262,9 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
         <Pressable accessibilityRole="button" onPress={onManual} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', marginTop: space.sm }}>
           <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>Je préfère remplir à la main</Text>
         </Pressable>
+        <TripyWorking visible={(busy === 'photos' && !progress.startsWith('En attente')) || busy === 'ai' || busy === 'save'}
+          title={busy === 'save' ? `${MASCOT_NAME} crée votre voyage…` : busy === 'ai' ? `${MASCOT_NAME} lit votre récit…` : `${MASCOT_NAME} range vos photos…`}
+          detail={busy === 'ai' ? undefined : progress} />
       </Screen>
     );
   }
@@ -364,6 +369,9 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
 
       <CountryPicker visible={pickerFor !== null} onClose={() => setPickerFor(null)}
         onPick={(c) => { if (pickerFor !== null) setStop(pickerFor, { country: c }); setPickerFor(null); }} />
+      <TripyWorking visible={(busy === 'photos' && !progress.startsWith('En attente')) || busy === 'ai' || busy === 'save'}
+        title={busy === 'save' ? `${MASCOT_NAME} crée votre voyage…` : busy === 'ai' ? `${MASCOT_NAME} lit votre récit…` : `${MASCOT_NAME} range vos photos…`}
+        detail={busy === 'ai' ? undefined : progress} />
     </Screen>
   );
 }

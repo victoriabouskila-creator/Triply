@@ -20,7 +20,7 @@ export interface PhotoTrip {
   start: string; end: string;
   stops: { city: string; cc: string | null; days: number }[];
   items: Found[];
-  stats: { total: number; dated: number; located: number; groups: number; limited: boolean };
+  stats: { total: number; dated: number; located: number; groups: number; unnamed: number; limited: boolean };
 }
 
 /**
@@ -201,6 +201,7 @@ export async function buildTripFromPhotos(files: File[], onProgress?: (msg: stri
   // Adresses : une par groupe (deux groupes du même jour au même lieu Google n'en font qu'une).
   const items: Found[] = [];
   const seen = new Map<string, number>();
+  let unnamed = 0;
   const dayCity: Map<number, { city: string; cc: string | null }[]> = new Map();
   groups.forEach((g, i) => {
     const d = dayIndex(g.day);
@@ -208,17 +209,19 @@ export async function buildTripFromPhotos(files: File[], onProgress?: (msg: stri
     const c = best(cands[i], g);
     const any = c ?? cands[i][0] ?? null;
     if (any?.city) { const l = dayCity.get(d) ?? []; l.push({ city: any.city, cc: any.cc }); dayCity.set(d, l); }
-    const key = c ? `${d}|${c.google_id}` : null;
+    // Pas de lieu reconnu (balade, route, plage sauvage…) : on n'invente pas d'adresse, la personne ajoutera si besoin.
+    if (!c) { unnamed++; return; }
+    const key = `${d}|${c.google_id}`;
     const pics = g.photos.slice(0, 4).map((p) => p.uri);
-    if (key && seen.has(key)) { const it = items[seen.get(key)!]; it.photos = [...(it.photos ?? []), ...pics].slice(0, 4); return; }
-    const cat = c ? categoryFromTypes(c.types) : 'other';
+    if (seen.has(key)) { const it = items[seen.get(key)!]; it.photos = [...(it.photos ?? []), ...pics].slice(0, 4); return; }
+    const cat = categoryFromTypes(c.types);
     items.push({
-      name: c?.name ?? `Lieu du jour ${d}`, city: any?.city ?? null, day: d, category: cat, slot: slotOf(g.first, cat),
+      name: c.name, city: any?.city ?? null, day: d, category: cat, slot: slotOf(g.first, cat),
       verdict: null, rating: null, pros: null, cons: null, price: null, unit: 'total', keep: true,
-      g: c?.place_id ? { status: 'found', placeId: c.place_id, googleId: c.google_id, address: c.address } : { status: 'missing' },
+      g: c.place_id ? { status: 'found', placeId: c.place_id, googleId: c.google_id, address: c.address } : { status: 'missing' },
       photos: pics,
     });
-    if (key) seen.set(key, items.length - 1);
+    seen.set(key, items.length - 1);
   });
 
   // Ville de chaque jour (la plus fréquente), puis étapes = jours consécutifs dans la même ville.
@@ -239,5 +242,5 @@ export async function buildTripFromPhotos(files: File[], onProgress?: (msg: stri
     else stops.push({ city: label, cc: c?.cc ?? null, days: 1 });
   });
 
-  return { start, end, stops, items, stats: { total: photos.length, dated, located, groups: groups.length, limited } };
+  return { start, end, stops, items, stats: { total: photos.length, dated, located, groups: groups.length, unnamed, limited } };
 }
