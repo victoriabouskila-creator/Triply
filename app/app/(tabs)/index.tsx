@@ -44,7 +44,7 @@ export default function Home() {
   const load = useCallback(async () => {
     if (!me) return;
     const [t, f, fo, p, ps, u] = await Promise.all([
-      supabase.from('trips').select(TRIP_SELECT).neq('owner_id', me).neq('status', 'draft').order('created_at', { ascending: false }).limit(40),
+      supabase.from('trips').select(TRIP_SELECT).neq('status', 'draft').order('created_at', { ascending: false }).limit(40),
       myFriends(me), myFollowing(me), pendingCount(me),
       listFeedPosts(me).catch(() => null),
       unreadCount().catch(() => 0),

@@ -48,7 +48,6 @@ export async function listFeedPosts(me: string): Promise<Post[]> {
   const { data, error } = await supabase
     .from('posts')
     .select(POST_SELECT)
-    .neq('author_id', me)
     .order('created_at', { ascending: false })
     .limit(40);
   if (error) throw new Error(error.message);
