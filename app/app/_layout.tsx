@@ -17,7 +17,7 @@ import { colors, space, type } from '@/lib/theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Écrans accessibles sans être connecté
-const PUBLIC = new Set(['(auth)', 'reset-password']);
+const PUBLIC = new Set(['(auth)', 'reset-password', 'demo']);
 
 function Gate() {
   const { session, loading } = useAuth();
