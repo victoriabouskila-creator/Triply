@@ -45,6 +45,8 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Erreurs liées aux photos : affichées juste sous le bouton « Choisir mes photos » (sinon cachées sous la barre du bas).
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [restored, setRestored] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<number | null>(null);
   const [friends, setFriends] = useState<Mate[]>([]);
@@ -93,7 +95,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
 
   // ---------- Créer le voyage à partir des photos ----------
   async function fromPhotos() {
-    setError(null);
+    setError(null); setPhotoError(null);
     const files = await pickPhotoFiles(() => { setBusy('photos'); setProgress('En attente de vos photos…'); });
     if (!files.length) { setBusy(null); return; }
     setBusy('photos'); setPhotoNote(null); setProgress(`Lecture des photos… 0/${files.length}`);
@@ -101,7 +103,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       const r = await buildTripFromPhotos(files, setProgress);
       if ('error' in r) {
         setBusy(null);
-        setError(r.error === 'nodate' ? 'Ces photos n’ont pas de date. Choisissez-les depuis votre galerie (pas depuis l’appareil photo), ou racontez votre voyage ci-dessous.'
+        setPhotoError(r.error === 'nodate' ? 'Ces photos n’ont pas de date. Choisissez-les depuis votre galerie (pas depuis l’appareil photo), ou racontez votre voyage ci-dessous.'
           : r.error === 'places' ? 'La recherche des lieux n’a pas répondu. Vérifiez votre connexion et réessayez dans un instant.'
           : r.error === 'nogps' ? 'Ces photos n’ont pas de position. Sur iPhone : dans la fenêtre des photos, touchez « Options » en haut et activez « Lieu », puis choisissez-les à nouveau.'
           : 'Aucune photo choisie.');
@@ -128,7 +130,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
       setBusy(null);
     } catch {
       setBusy(null);
-      setError('Impossible de lire ces photos. Réessayez avec moins de photos, ou racontez votre voyage ci-dessous.');
+      setPhotoError('Impossible de lire ces photos. Réessayez avec moins de photos, ou racontez votre voyage ci-dessous.');
     }
   }
 
@@ -259,6 +261,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
             ) : null}
           </Card>
         ) : null}
+        {photoError ? <ErrorText>{photoError}</ErrorText> : null}
         {Platform.OS === 'web' ? <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>Pas de photos ? Racontez-le :</Text> : null}
         <StoryBox value={text} onChange={setText} label="Votre récit"
           placeholder="Ex. : En octobre on est partis 4 jours à Rome. On dormait à l’hôtel Artemide, super bien placé. Premier soir chez Roscioli, incroyable mais cher. Le lendemain le Colisée, trop de monde…" />

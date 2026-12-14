@@ -21,7 +21,7 @@ export function PushPrompt() {
     AsyncStorage.getItem(HIDE_KEY).then((v) => setHidden(!!v)).catch(() => setHidden(false));
   }, []);
 
-  if (hidden || state !== 'default') return null;
+  if (hidden || (state !== 'default' && state !== 'denied')) return null;
   const hide = () => { setHidden(true); AsyncStorage.setItem(HIDE_KEY, '1').catch(() => null); };
 
   return (

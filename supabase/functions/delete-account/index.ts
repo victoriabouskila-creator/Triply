@@ -25,12 +25,18 @@ Deno.serve(async (req) => {
   const folders: [string, string][] = [
     ['avatars', user.id],
     ...(trips ?? []).map((t) => ['trip-covers', t.id] as [string, string]),
+    ...(trips ?? []).map((t) => ['trip-photos', t.id] as [string, string]),
     ...(posts ?? []).map((p) => ['post-photos', p.id] as [string, string]),
+    ['stories', user.id],
   ];
   for (const [bucket, folder] of folders) {
     const { data: files } = await admin.storage.from(bucket).list(folder, { limit: 1000 });
     if (files?.length) await admin.storage.from(bucket).remove(files.map((f) => `${folder}/${f.name}`));
   }
+  // Photos envoyées dans les messages privés (dossier = conversation, donc on supprime fichier par fichier)
+  const { data: dmPhotos } = await admin.from('dm_messages').select('photo_path').eq('sender_id', user.id).not('photo_path', 'is', null);
+  const dmPaths = (dmPhotos ?? []).map((m) => m.photo_path as string);
+  if (dmPaths.length) await admin.storage.from('dm-photos').remove(dmPaths);
 
   // 2. Compte : la suppression en cascade efface toutes les données liées
   const { error: delErr } = await admin.auth.admin.deleteUser(user.id);

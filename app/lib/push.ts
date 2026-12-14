@@ -64,3 +64,17 @@ export async function syncPush() {
     // pas grave : on réessaiera au prochain lancement
   }
 }
+
+/** À la déconnexion : retire l'abonnement de cet appareil, sinon le téléphone reçoit encore les notifications de l'ancien compte. */
+export async function unsubscribePush() {
+  try {
+    if (pushState() !== 'granted') return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sub) return;
+    await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    await sub.unsubscribe();
+  } catch {
+    // pas grave : l'abonnement sera ignoré si le compte n'existe plus
+  }
+}

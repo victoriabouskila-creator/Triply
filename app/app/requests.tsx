@@ -55,7 +55,7 @@ export default function Requests() {
               </View>
               <Button label="Bloquer" variant="ghost" small onPress={() => run(social.block(me, person.id))} />
             </Card>
-          )) : <EmptyState icon="mail-open-outline" title="Aucun message pour l’instant" text="Quand un ami vous invite à voyager avec lui, ça apparaît ici." />
+          )) : <EmptyState icon="mail-open-outline" title="Aucune demande pour l’instant" text="Quand quelqu’un demande à vous suivre ou à devenir votre ami, ça apparaît ici." />
         ) : (
           req.sent.length ? req.sent.map(({ person, created_at }) => (
             <PersonRow key={person.id} person={person} subtitle={`En attente ${since(created_at)}`}

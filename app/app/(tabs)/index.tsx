@@ -39,6 +39,7 @@ export default function Home() {
   const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -53,6 +54,7 @@ export default function Home() {
     // Mes voyages terminés, pas encore notés.
     supabase.from('trips').select('id, title, status, kind, start_date, end_date, reviewed_at').eq('owner_id', me).is('reviewed_at', null).neq('status', 'draft')
       .then(({ data }) => setToReview(((data ?? []) as unknown as Trip[]).filter(needsReview)));
+    setOffline(!!t.error);
     setTrips((t.data as unknown as Trip[]) ?? []);
     setFriends(new Set(f.map((x) => x.id)));
     setFollowing(new Set(fo.map((x) => x.id)));
@@ -132,7 +134,9 @@ export default function Home() {
         </ScrollView>
 
         <ReviewPrompt trips={toReview} />
-        {loaded && feed.length === 0 ? (
+        {loaded && feed.length === 0 && offline ? (
+          <EmptyState icon="cloud-offline-outline" title="Pas de connexion" text="Vérifiez votre connexion internet, puis tirez l’écran vers le bas pour réessayer." />
+        ) : loaded && feed.length === 0 ? (
           <EmptyState
             icon="earth-outline"
             title={trips.length || posts.length ? 'Rien dans ce filtre' : 'Les premiers voyages arrivent ici'}

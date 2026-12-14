@@ -124,14 +124,15 @@ export default function MyProfile() {
         ) : continents.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {continents.map((c) => (
-              <View key={c.continent} style={{ width: '48%' }}>
+              <Pressable key={c.continent} accessibilityRole="link" accessibilityLabel={`Voir les voyages d’${t.continents[c.continent]}`}
+                onPress={() => router.push({ pathname: '/saved-continent', params: { continent: c.continent } })} style={{ width: '48%' }}>
                 <Scene scene={CONTINENT_SCENE[c.continent] ?? null} height={140} radius={20} title={t.continents[c.continent]} fallbackSeed={c.continent}>
                   <Shade>
                     <Text style={{ color: '#FFFFFF', fontFamily: fonts.display, fontSize: 18 }}>{t.continents[c.continent]}</Text>
                     <Text style={{ color: '#FFFFFF', fontFamily: fonts.medium, fontSize: 12 }}>{c.trip_count} voyage{c.trip_count > 1 ? 's' : ''}</Text>
                   </Shade>
                 </Scene>
-              </View>
+              </Pressable>
             ))}
           </View>
         ) : (
