@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { BackHeader } from '@/components/Header';
 import { Scene, Shade } from '@/components/Scene';
@@ -18,7 +18,7 @@ import { AddressCard } from '@/components/AddressCard';
 import { TripGallery } from '@/components/TripGallery';
 import { TripCompanions } from '@/components/TripCompanions';
 import { addressKey, otherViews, type OtherView } from '@/lib/companions';
-import { MASCOT } from '@/lib/mascot';
+import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { forgetTripPhotos, listTripPhotos, MAX_PHOTOS_PER_ADDRESS, movePhotoFirst, pickTripPhotos, sortPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
@@ -536,14 +536,10 @@ export default function TripDetail() {
     router.replace('/trips');
   }
 
-  async function remove() {
-    const go = Platform.OS === 'web'
-      ? window.confirm('Supprimer ce voyage ? Cette action est irréversible.')
-      : await new Promise<boolean>((res) => Alert.alert('Supprimer ce voyage ?', 'Cette action est irréversible.', [
-          { text: 'Annuler', style: 'cancel', onPress: () => res(false) },
-          { text: 'Supprimer', style: 'destructive', onPress: () => res(true) },
-        ]));
-    if (!go) return;
+  const [askDelete, setAskDelete] = useState(false);
+
+  async function removeConfirmed() {
+    setAskDelete(false);
     const { error } = await supabase.from('trips').delete().eq('id', id);
     if (error) setError(error.message); else router.replace('/trips');
   }
@@ -910,7 +906,24 @@ export default function TripDetail() {
           <ErrorText>{error}</ErrorText>
           <Button label="OK pour ce voyage ✓" onPress={finish} style={{ marginTop: space.md }}
             accessibilityHint="Enregistre le voyage et revient à Mes voyages. Vous pourrez encore le modifier." />
-          <Button label="Supprimer le voyage" variant="danger" onPress={remove} />
+          <Button label="Supprimer le voyage" variant="danger" onPress={() => setAskDelete(true)} />
+          <Modal visible={askDelete} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setAskDelete(false)}>
+            <View style={{ flex: 1, backgroundColor: 'rgba(20,33,61,0.45)', alignItems: 'center', justifyContent: 'center', padding: space.lg }}>
+              <View accessibilityRole="alert" style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, alignItems: 'center', width: '100%', maxWidth: 360 }}>
+                <Image source={MASCOT.salut} style={{ width: 110, height: 110 }} contentFit="contain" accessibilityLabel={MASCOT_NAME} />
+                <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center', marginTop: space.sm }}>
+                  Tu es sûr de vouloir supprimer ce voyage ?
+                </Text>
+                <Text style={[type.small, { textAlign: 'center', marginTop: space.sm }]}>
+                  C’est définitif : les récits, photos et adresses de ce voyage seront effacés.
+                </Text>
+                <Button label="Oui, supprimer" variant="danger" onPress={removeConfirmed} style={{ marginTop: space.lg, alignSelf: 'stretch' }} />
+                <Pressable accessibilityRole="button" onPress={() => setAskDelete(false)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', marginTop: space.sm }}>
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>Non, garder le voyage</Text>
+                </Pressable>
+              </View>
+            </View>
+          </Modal>
         </>
       ) : (
         <>
