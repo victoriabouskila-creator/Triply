@@ -101,7 +101,7 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
         <Avatar path={post.author?.avatar_path} name={post.author?.display_name ?? '?'} size={36} />
         <View style={{ flex: 1 }}>
-          <Text style={type.label}>{post.author?.display_name ?? 'Voyageur'}</Text>
+          <Text style={type.label}>@{post.author?.username ?? 'voyageur'}</Text>
           <Text style={type.small}>{when}</Text>
         </View>
       </View>

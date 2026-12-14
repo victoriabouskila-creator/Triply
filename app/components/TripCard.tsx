@@ -31,7 +31,7 @@ export function TripCard({ trip, showOwner }: { trip: Trip; showOwner?: boolean 
           {showOwner && trip.owner ? (
             <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(20,33,61,.55)', borderRadius: 999, paddingRight: 10, padding: 3 }}>
               <Avatar path={trip.owner.avatar_path} name={trip.owner.display_name} size={26} />
-              <Text style={{ color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 13 }}>{trip.owner.display_name}</Text>
+              <Text style={{ color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 13 }}>@{trip.owner.username}</Text>
               {trip.owner.is_creator ? <Certified size={15} /> : null}
             </View>
           ) : null}
