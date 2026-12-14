@@ -150,11 +150,15 @@ function slotOf(when: string, cat: Category): Slot {
 }
 
 /** Choisit, parmi les lieux autour d'un groupe de photos, le plus probable (le plus proche, sauf les « non-lieux »). */
+/** Distance max (m) entre la photo et le lieu pour être sûr. Au-delà, l'adresse est marquée « à vérifier ». */
+const CLOSE_M = 50;
+
 function best(cands: Candidate[], g: Group): Candidate | null {
   const h = Number(g.first.slice(11, 13));
   const meal = (h >= 11 && h < 15) || (h >= 19 && h < 23);
   let top: Candidate | null = null; let score = Infinity;
-  cands.forEach((c, i) => {
+  const close = cands.filter((c) => meters(c, g) <= CLOSE_M);
+  (close.length ? close : cands).forEach((c, i) => {
     const real = c.types.filter((t) => !GENERIC.test(t));
     let s = i * 10 + meters(c, g) / 10;           // le plus proche d'abord
     if (!real.length) s += 60;                     // une rue, un bâtiment sans nom utile
@@ -223,8 +227,9 @@ export async function buildTripFromPhotos(files: File[], onProgress?: (msg: stri
     const pics = g.photos.slice(0, 4).map((p) => p.uri);
     if (seen.has(key)) { const it = items[seen.get(key)!]; it.photos = [...(it.photos ?? []), ...pics].slice(0, 8); return; }
     const cat = categoryFromTypes(c.types);
+    const uncertain = meters(c, g) > 30 || !c.types.some((t) => !GENERIC.test(t));
     items.push({
-      name: c.name, city: any?.city ?? null, day: d, category: cat, slot: slotOf(g.first, cat),
+      name: c.name, city: any?.city ?? null, day: d, category: cat, slot: slotOf(g.first, cat), uncertain,
       verdict: null, rating: null, pros: null, cons: null, price: null, unit: 'total', keep: true,
       g: c.place_id ? { status: 'found', placeId: c.place_id, googleId: c.google_id, address: c.address } : { status: 'missing' },
       photos: pics,

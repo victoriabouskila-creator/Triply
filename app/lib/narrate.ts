@@ -17,6 +17,8 @@ export interface Found {
   /** Vérification Google : lieu retrouvé (adresse, lien) ou non. */
   g?: { status: 'loading' | 'found' | 'missing' | 'off'; placeId?: string | null; googleId?: string | null; address?: string | null };
   editing?: boolean; query?: string;
+  /** Adresse trouvée à plus de 30 m ou sans nom précis : à vérifier (affiché en orange). */
+  uncertain?: boolean;
   /** Photos choisies dans la galerie, envoyées à l'enregistrement. */
   photos?: string[];
   /** Autres lieux Google tout près de la photo (pour corriger en un toucher). */

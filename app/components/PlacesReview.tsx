@@ -30,6 +30,7 @@ export function PlacesReview({ items, set, onMerge, days, dayIndexOf, stopOf }: 
                   <View style={{ flex: 1 }}>
                     <Text style={[type.small, { fontFamily: fonts.semibold }]}>{cat?.label ?? 'Adresse'}{f.city ? ` · ${f.city}` : ''}</Text>
                     <Text style={{ fontFamily: fonts.semibold, fontSize: 17, color: colors.ink }}>{f.name}</Text>
+                    {f.uncertain ? <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: '#C2410C', marginTop: 2 }}>⚠️ À vérifier : cette photo est peut-être à côté de ce lieu</Text> : null}
                     {v ? <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: v.color, marginTop: 2 }}>{v.emoji} {v.short}{f.rating ? ` · ${f.rating}/5` : ''}</Text> : null}
                     {f.pros ? <Text style={[type.small, { color: colors.ink, marginTop: 2 }]}>+ {f.pros}</Text> : null}
                     {f.cons ? <Text style={[type.small, { color: colors.ink }]}>− {f.cons}</Text> : null}
@@ -66,7 +67,7 @@ export function PlacesReview({ items, set, onMerge, days, dayIndexOf, stopOf }: 
                       {f.alts.map((a) => (
                         <Pressable key={a.googleId} accessibilityRole="button" accessibilityLabel={`Choisir ${a.name}`}
                           onPress={() => set(i, {
-                            name: a.name, category: a.category, keep: true,
+                            name: a.name, category: a.category, keep: true, uncertain: false,
                             g: a.placeId ? { status: 'found', placeId: a.placeId, googleId: a.googleId, address: a.address } : f.g,
                             alts: [{ name: f.name, placeId: f.g?.placeId ?? null, googleId: f.g?.googleId ?? '', address: f.g?.address ?? null, category: f.category },
                               ...(f.alts ?? []).filter((x) => x.googleId !== a.googleId)].filter((x) => x.googleId),
@@ -90,7 +91,7 @@ export function PlacesReview({ items, set, onMerge, days, dayIndexOf, stopOf }: 
                     <PlaceSearchField autoSearch label="Chercher le bon lieu sur Google" value={f.query ?? f.name} near={null}
                       cc={st?.country_code ?? null}
                       onChangeText={(v) => set(i, { query: v })}
-                      onPicked={(r) => set(i, { name: r.name, category: categoryFromTypes(r.types), editing: false, keep: true,
+                      onPicked={(r) => set(i, { name: r.name, category: categoryFromTypes(r.types), editing: false, keep: true, uncertain: false,
                         g: r.placeId ? { status: 'found', placeId: r.placeId, googleId: null, address: r.address } : { status: 'missing' } })} />
                   </View>
                 ) : null}
