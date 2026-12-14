@@ -1,52 +1,58 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { Button } from '@/components/ui';
 import { enablePush, pushState, syncPush, type PushState } from '@/lib/push';
 import { colors, fonts, radius, space, type, shadow } from '@/lib/theme';
 
-const HIDE_KEY = 'friendtrip:push:masque';
-
-/** Carte « Activer les notifications » sur l'Accueil (seulement si le téléphone peut en recevoir). */
+/**
+ * Fenêtre « Activer les notifications », affichée à chaque ouverture de l'appli tant que
+ * les notifications ne sont pas activées. « Plus tard » la ferme pour cette session seulement.
+ * (Le navigateur/iPhone exige un tap pour demander l'autorisation : on ne peut pas la lancer seule.)
+ */
 export function PushPrompt() {
   const [state, setState] = useState<PushState>('unsupported');
-  const [hidden, setHidden] = useState(true);
+  const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setState(pushState());
     syncPush();
-    AsyncStorage.getItem(HIDE_KEY).then((v) => setHidden(!!v)).catch(() => setHidden(false));
   }, []);
 
-  if (hidden || (state !== 'default' && state !== 'denied')) return null;
-  const hide = () => { setHidden(true); AsyncStorage.setItem(HIDE_KEY, '1').catch(() => null); };
+  const open = !dismissed && state === 'default';
+  if (!open) return null;
 
   return (
-    <View style={{ backgroundColor: colors.card, borderRadius: radius.md, padding: space.md, marginBottom: space.md, ...shadow }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-        <Ionicons name="notifications" size={24} color={colors.coral} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>Activer les notifications</Text>
-          <Text style={[type.small, { marginTop: 2 }]}>Sachez tout de suite quand quelqu’un demande à vous suivre, vous écrit ou dit que vous étiez du voyage.</Text>
+    <Modal visible transparent animationType="fade" onRequestClose={() => setDismissed(true)}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(20,33,61,0.45)', alignItems: 'center', justifyContent: 'center', padding: space.lg }}>
+        <View accessibilityViewIsModal style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, width: '100%', maxWidth: 380, ...shadow }}>
+          <View style={{ alignItems: 'center' }}>
+            <Ionicons name="notifications" size={44} color={colors.coral} />
+          </View>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 20, color: colors.ink, textAlign: 'center', marginTop: space.sm }}>
+            Ne manquez rien
+          </Text>
+          <Text style={[type.small, { textAlign: 'center', marginTop: space.xs }]}>
+            Soyez prévenu quand quelqu’un vous écrit, demande à vous suivre, vous invite à voyager ou partage une nouvelle adresse.
+          </Text>
+          {error ? <Text style={[type.small, { color: colors.danger, marginTop: space.sm, textAlign: 'center' }]}>{error}</Text> : null}
+          <Button label="Activer les notifications" icon="notifications-outline" loading={busy} style={{ marginTop: space.md }} onPress={async () => {
+            setBusy(true); setError(null);
+            try {
+              const s = await enablePush();
+              setState(s);
+              if (s === 'denied') setError('Notifications refusées. Pour changer d’avis : Réglages → Notifications → FriendTrip.');
+            } catch {
+              setError('Impossible d’activer les notifications pour le moment. Réessayez plus tard.');
+            } finally { setBusy(false); }
+          }} />
+          <Pressable onPress={() => setDismissed(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: space.xs }}>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.muted, textAlign: 'center' }}>Plus tard</Text>
+          </Pressable>
         </View>
-        <Pressable onPress={hide} hitSlop={10} accessibilityRole="button" accessibilityLabel="Masquer">
-          <Ionicons name="close" size={20} color={colors.muted} />
-        </Pressable>
       </View>
-      {error ? <Text style={[type.small, { color: colors.danger, marginTop: 6 }]}>{error}</Text> : null}
-      <Button label="Activer" icon="notifications-outline" loading={busy} style={{ marginTop: space.sm }} onPress={async () => {
-        setBusy(true); setError(null);
-        try {
-          const s = await enablePush();
-          setState(s);
-          if (s === 'denied') setError('Notifications refusées. Pour changer d’avis : Réglages → Notifications → FriendTrip.');
-        } catch {
-          setError('Impossible d’activer les notifications pour le moment. Réessayez plus tard.');
-        } finally { setBusy(false); }
-      }} />
-    </View>
+    </Modal>
   );
 }
