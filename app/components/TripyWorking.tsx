@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Modal, Platform, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 
 /** Tripy qui marche pendant une action un peu longue (lecture des photos, création du voyage…). */
-export function TripyWorking({ visible, title, detail }: { visible: boolean; title: string; detail?: string }) {
+export function TripyWorking({ visible, title, detail, onCancel }: { visible: boolean; title: string; detail?: string; onCancel?: () => void }) {
   const walk = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!visible) return;
@@ -26,6 +26,11 @@ export function TripyWorking({ visible, title, detail }: { visible: boolean; tit
           <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center', marginTop: space.sm }}>{title}</Text>
           <Text style={[type.small, { textAlign: 'center', marginTop: 4 }]}>Cette action peut prendre quelques secondes.</Text>
           {detail ? <Text style={[type.small, { textAlign: 'center', marginTop: space.sm, color: colors.ink }]}>{detail}</Text> : null}
+          {onCancel ? (
+            <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', marginTop: space.sm }}>
+              <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>Annuler</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     </Modal>

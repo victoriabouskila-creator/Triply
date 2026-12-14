@@ -273,9 +273,10 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
         <Pressable accessibilityRole="button" onPress={onManual} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', marginTop: space.sm }}>
           <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>Je préfère remplir à la main</Text>
         </Pressable>
-        <TripyWorking visible={(busy === 'photos' && !progress.startsWith('En attente')) || busy === 'ai' || busy === 'save'}
-          title={busy === 'save' ? `${MASCOT_NAME} crée votre voyage…` : busy === 'ai' ? `${MASCOT_NAME} lit votre récit…` : `${MASCOT_NAME} range vos photos…`}
-          detail={busy === 'ai' ? undefined : progress} />
+        <TripyWorking visible={busy === 'photos' || busy === 'ai' || busy === 'save'}
+          title={busy === 'save' ? `${MASCOT_NAME} crée votre voyage…` : busy === 'ai' ? `${MASCOT_NAME} lit votre récit…` : `${MASCOT_NAME} récupère vos photos…`}
+          detail={busy === 'ai' ? undefined : progress.startsWith('En attente') ? 'Importation en cours. Sur iPhone, cela peut prendre une minute : laissez l’écran ouvert.' : progress}
+          onCancel={busy === 'photos' ? () => { setBusy(null); setProgress(''); } : undefined} />
       </Screen>
     );
   }
