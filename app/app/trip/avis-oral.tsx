@@ -144,7 +144,7 @@ export default function AvisOral() {
   if (phase === 'relire') {
     const done = acts.filter((a) => reviews[a.id]);
     return (
-      <Screen>
+      <Screen key="relire">
         <BackHeader fallback={`/trip/${tripId}`} />
         <Text accessibilityRole="header" style={type.title}>Vos avis</Text>
         <Text style={[type.body, { color: colors.muted, marginTop: 2, marginBottom: space.lg }]}>Vérifiez, corrigez si besoin, puis enregistrez.</Text>
@@ -185,7 +185,7 @@ export default function AvisOral() {
   const pic = cur ? photo.get(cur.id) : undefined;
   const last = i >= acts.length - 1;
   return (
-    <Screen>
+    <Screen key="dicter">
       <BackHeader fallback={`/trip/${tripId}`} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
         <View style={{ flex: 1 }}>

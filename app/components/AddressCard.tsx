@@ -35,7 +35,7 @@ export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos,
 
   return (
     <View style={{ paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.line }}>
-      <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? `Voir ${name} sur la carte` : undefined}
+      <Pressable onPress={onPress} disabled={false} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? `Voir ${name} sur la carte` : undefined}
         style={{ flexDirection: 'row', gap: space.sm }}>
         <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
           <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 13 }}>{n}</Text>

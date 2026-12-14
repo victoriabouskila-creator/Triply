@@ -4,6 +4,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { PlaceSearchField } from '@/components/PlaceSearchField';
 import { Card } from '@/components/ui';
 import { categoryOf, mapsUrl, verdictOf } from '@/lib/addresses';
+import { categoryFromTypes } from '@/lib/photoTrip';
 import type { Found, PlaceStop } from '@/lib/narrate';
 import { colors, fieldShadow, fonts, radius, space, type } from '@/lib/theme';
 import { MAX_PHOTOS_PER_ADDRESS, pickTripPhotos } from '@/lib/tripPhotos';
@@ -89,7 +90,7 @@ export function PlacesReview({ items, set, onMerge, days, dayIndexOf, stopOf }: 
                     <PlaceSearchField autoSearch label="Chercher le bon lieu sur Google" value={f.query ?? f.name} near={null}
                       cc={st?.country_code ?? null}
                       onChangeText={(v) => set(i, { query: v })}
-                      onPicked={(r) => set(i, { name: r.name, editing: false, keep: true,
+                      onPicked={(r) => set(i, { name: r.name, category: categoryFromTypes(r.types), editing: false, keep: true,
                         g: r.placeId ? { status: 'found', placeId: r.placeId, googleId: null, address: r.address } : { status: 'missing' } })} />
                   </View>
                 ) : null}

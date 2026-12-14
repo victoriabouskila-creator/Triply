@@ -117,7 +117,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: 'Raconter un voyage',
           tabBarLabel: () => null,
           tabBarIcon: () => (
-            <View style={{ marginTop: -16, borderRadius: 20, shadowColor: '#7A1A0E', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+            <View accessible accessibilityRole="button" accessibilityLabel="Raconter un voyage" style={{ marginTop: -16, borderRadius: 20, shadowColor: '#7A1A0E', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
               <LinearGradient
                 colors={['#FF8A6E', '#E0412F']}
                 start={{ x: 0.2, y: 0 }}

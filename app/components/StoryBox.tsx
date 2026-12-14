@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Field } from '@/components/ui';
 import { useDictation } from '@/lib/dictation';
-import { colors, fieldShadow, fonts, HIT, space } from '@/lib/theme';
+import { colors, fieldShadow, fonts, HIT, space, type } from '@/lib/theme';
 
 // Grande zone pour raconter son voyage, à l'écrit ou à la voix.
 export function StoryBox({ value, onChange, label = 'Votre récit', placeholder }: {
@@ -28,6 +28,11 @@ export function StoryBox({ value, onChange, label = 'Votre récit', placeholder 
           <Ionicons name={d.listening ? 'stop' : 'mic'} size={18} color={d.listening ? '#FFFFFF' : colors.ink} />
           <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: d.listening ? '#FFFFFF' : colors.ink }}>{d.listening ? 'J’écoute… parlez, puis touchez pour arrêter' : 'Dicter'}</Text>
         </Pressable>
+      ) : null}
+      {d.denied ? (
+        <Text style={[type.small, { color: colors.danger, marginTop: -space.sm, marginBottom: space.md }]}>
+          Le micro est refusé, donc la dictée ne peut pas démarrer. Autorisez le micro dans les réglages du navigateur, puis réessayez.
+        </Text>
       ) : null}
     </>
   );

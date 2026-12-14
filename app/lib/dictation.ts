@@ -9,6 +9,7 @@ export function useDictation(getText: () => string, setText: (v: string) => void
   const rec = useRef<{ stop: () => void; abort?: () => void } | null>(null);
   const wanted = useRef(false);
   const [listening, setListening] = useState(false);
+  const [denied, setDenied] = useState(false);
   const ios = Platform.OS === 'web' && typeof navigator !== 'undefined'
     && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
   const SR = Platform.OS === 'web' && typeof window !== 'undefined'
@@ -33,7 +34,7 @@ export function useDictation(getText: () => string, setText: (v: string) => void
       setText(join(base, said));
     };
     r.onerror = (ev: { error?: string }) => {
-      if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') wanted.current = false;
+      if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') { wanted.current = false; setDenied(true); setListening(false); }
     };
     r.onend = () => {
       // iPhone : une phrase est finie → on réécoute aussitôt pour la suivante.
@@ -47,8 +48,8 @@ export function useDictation(getText: () => string, setText: (v: string) => void
   function toggle() {
     if (!SR) return;
     if (listening) { wanted.current = false; rec.current?.stop(); setListening(false); return; }
-    wanted.current = true; setListening(true);
+    setDenied(false); wanted.current = true; setListening(true);
     try { listen(); } catch { wanted.current = false; setListening(false); }
   }
-  return { available: !!SR, listening, toggle, stop: () => { wanted.current = false; rec.current?.stop(); } };
+  return { available: !!SR, listening, denied, toggle, stop: () => { wanted.current = false; rec.current?.stop(); } };
 }
