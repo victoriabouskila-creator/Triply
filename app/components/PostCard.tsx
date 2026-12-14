@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
-import { Avatar, Button, Card } from '@/components/ui';
+import { Avatar, Button } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { startDm } from '@/lib/messages';
 import { addComment, deleteComment, listComments, MAX_COMMENT, postPhotoUrl, setLike, type Comment, type Post } from '@/lib/posts';
@@ -95,106 +95,125 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
   }
 
   const when = new Date(post.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  const name = post.author?.username ?? 'voyageur';
 
   return (
-    <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
-        <Avatar path={post.author?.avatar_path} name={post.author?.display_name ?? '?'} size={36} />
+    <View style={{ backgroundColor: colors.card, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.chip }}>
+      {/* En-tête façon Instagram : avatar, @identifiant, date */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }}>
+        <Avatar path={post.author?.avatar_path} name={post.author?.display_name ?? '?'} size={34} />
         <View style={{ flex: 1 }}>
-          <Text style={type.label}>@{post.author?.username ?? 'voyageur'}</Text>
-          <Text style={type.small}>{when}</Text>
+          <Text style={[type.label, { fontWeight: '700' }]}>{name}</Text>
+          {post.trip ? (
+            <Pressable accessibilityRole="link" accessibilityLabel={`Voir le voyage ${post.trip.title}`} onPress={() => router.push(`/trip/${post.trip!.id}`)}>
+              <Text style={[type.small, { color: colors.primary }]} numberOfLines={1}>{post.trip.title}</Text>
+            </Pressable>
+          ) : null}
         </View>
+        <Text style={type.small}>{when}</Text>
       </View>
+
+      {/* Photo pleine largeur, carrée */}
       {photo ? (
         <Image
           source={{ uri: photo }}
           accessibilityLabel="Photo du récit"
-          style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: colors.chip, marginBottom: space.sm }}
+          style={{ width: '100%', aspectRatio: 1, backgroundColor: colors.chip }}
           resizeMode="cover"
         />
       ) : null}
-      <Text style={type.body}>{post.body}</Text>
-      {post.trip ? (
-        <Pressable accessibilityRole="link" accessibilityLabel={`Voir le voyage ${post.trip.title}`} onPress={() => router.push(`/trip/${post.trip!.id}`)} style={{ marginTop: space.sm }}>
-          <Text style={[type.small, { color: colors.primary }]}>Voir le voyage : {post.trip.title}</Text>
-        </Pressable>
-      ) : null}
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.md }}>
+      {/* Rangée d'actions : cœur, commentaire, envoyer */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, marginTop: 2 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={liked ? 'Retirer le j’aime' : 'J’aime ce récit'}
           accessibilityState={{ selected: liked, disabled: !me || busy }}
           onPress={toggleLike}
           disabled={!me || busy}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+          hitSlop={6}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.primary : colors.ink} />
-          <Text style={type.small}>{likeCount}</Text>
+          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={26} color={liked ? colors.primary : colors.ink} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={open ? 'Masquer les commentaires' : 'Voir les commentaires'}
           accessibilityState={{ expanded: open }}
           onPress={toggleComments}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+          hitSlop={6}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Ionicons name="chatbubble-outline" size={20} color={colors.ink} />
-          <Text style={type.small}>{commentCount}</Text>
+          <Ionicons name="chatbubble-outline" size={24} color={colors.ink} />
         </Pressable>
-        {me && post.author_id !== me ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Répondre en message privé" onPress={replyPrivately}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
-            <Ionicons name="return-down-forward-outline" size={20} color={colors.ink} />
-            <Text style={type.small}>Répondre</Text>
-          </Pressable>
-        ) : null}
         {me ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Envoyer à un ami" onPress={() => router.push({ pathname: '/messages/new', params: { post: post.id } })}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
-            <Ionicons name="paper-plane-outline" size={20} color={colors.ink} />
+            hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="paper-plane-outline" size={24} color={colors.ink} />
+          </Pressable>
+        ) : null}
+        {me && post.author_id !== me ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Répondre en message privé" onPress={replyPrivately}
+            hitSlop={6} style={{ marginLeft: 'auto', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm }}>
+            <Text style={[type.small, { color: colors.primary, fontWeight: '700' }]}>Répondre</Text>
           </Pressable>
         ) : null}
       </View>
 
-      {open ? (
-        <View style={{ marginTop: space.sm, gap: space.sm }}>
-          {comments.map((c) => (
-            <View key={c.id} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-              <Avatar path={c.author?.avatar_path} name={c.author?.display_name ?? '?'} size={28} />
-              <View style={{ flex: 1 }}>
-                <Text style={type.small}><Text style={{ fontWeight: '700' }}>{c.author?.display_name ?? 'Voyageur'}</Text> {c.body}</Text>
-                {c.author?.id === me ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Supprimer mon commentaire" onPress={() => removeComment(c)} style={{ minHeight: 32, justifyContent: 'center' }}>
-                    <Text style={[type.small, { color: colors.primary }]}>Supprimer</Text>
-                  </Pressable>
-                ) : null}
+      <View style={{ paddingHorizontal: space.md, gap: 4 }}>
+        <Text style={[type.small, { fontWeight: '700' }]}>{likeCount} J’aime</Text>
+
+        {post.body ? (
+          <Text style={type.body}>
+            <Text style={{ fontWeight: '700' }}>{name} </Text>{post.body}
+          </Text>
+        ) : null}
+
+        {commentCount > 0 && !open ? (
+          <Pressable accessibilityRole="button" onPress={toggleComments} style={{ minHeight: 32, justifyContent: 'center' }}>
+            <Text style={[type.small, { color: colors.ink }]}>Voir les {commentCount} commentaire{commentCount > 1 ? 's' : ''}</Text>
+          </Pressable>
+        ) : null}
+
+        {open ? (
+          <View style={{ marginTop: 4, gap: space.sm }}>
+            {comments.map((c) => (
+              <View key={c.id} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
+                <Avatar path={c.author?.avatar_path} name={c.author?.display_name ?? '?'} size={26} />
+                <View style={{ flex: 1 }}>
+                  <Text style={type.small}><Text style={{ fontWeight: '700' }}>{c.author?.username ?? c.author?.display_name ?? 'voyageur'}</Text> {c.body}</Text>
+                  {c.author?.id === me ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Supprimer mon commentaire" onPress={() => removeComment(c)} style={{ minHeight: 28, justifyContent: 'center' }}>
+                      <Text style={[type.small, { color: colors.primary }]}>Supprimer</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
-            </View>
-          ))}
-          {me ? (
-            <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-              <TextInput
-                value={draft}
-                onChangeText={setDraft}
-                placeholder="Écrire un commentaire…"
-                accessibilityLabel="Votre commentaire"
-                maxLength={MAX_COMMENT}
-                style={{ flex: 1, borderRadius: radius.lg, ...fieldShadow, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, backgroundColor: colors.card }}
-              />
-              <Button label="Envoyer" small onPress={send} disabled={!draft.trim() || busy} />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+            ))}
+            {me ? (
+              <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+                <TextInput
+                  value={draft}
+                  onChangeText={setDraft}
+                  placeholder="Ajouter un commentaire…"
+                  accessibilityLabel="Votre commentaire"
+                  maxLength={MAX_COMMENT}
+                  style={{ flex: 1, borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, backgroundColor: colors.bg ?? colors.chip }}
+                />
+                <Button label="Publier" small onPress={send} disabled={!draft.trim() || busy} />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
-      {err ? <Text style={[type.small, { color: colors.primary, marginTop: space.sm }]}>{err}</Text> : null}
+        {err ? <Text style={[type.small, { color: colors.primary, marginTop: 4 }]}>{err}</Text> : null}
 
-      {onDelete ? (
-        <View style={{ marginTop: space.sm, alignItems: 'flex-start' }}>
-          <Button label="Supprimer le récit" variant="ghost" small onPress={onDelete} />
-        </View>
-      ) : null}
-    </Card>
+        {onDelete ? (
+          <View style={{ marginTop: space.xs, alignItems: 'flex-start' }}>
+            <Button label="Supprimer le récit" variant="ghost" small onPress={onDelete} />
+          </View>
+        ) : null}
+      </View>
+    </View>
   );
 }
