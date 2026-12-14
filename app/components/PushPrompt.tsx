@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
@@ -16,12 +17,20 @@ export function PushPrompt() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Ne pas recouvrir la vidéo d'intro du premier lancement : on attend qu'elle soit vue.
+  const [introSeen, setIntroSeen] = useState(false);
   useEffect(() => {
     setState(pushState());
     syncPush();
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const check = () => AsyncStorage.getItem('friendtrip:intro:vu').then((v) => { if (v) { setIntroSeen(true); if (timer) clearInterval(timer); } }).catch(() => setIntroSeen(true));
+    check();
+    timer = setInterval(check, 1000);
+    return () => { if (timer) clearInterval(timer); };
   }, []);
 
-  const open = !dismissed && state === 'default';
+  // Fenêtre ouverte si l'état est « pas encore décidé », ou pour montrer un refus juste après l'avoir reçu.
+  const open = !dismissed && introSeen && (state === 'default' || (state === 'denied' && !!error));
   if (!open) return null;
 
   return (
