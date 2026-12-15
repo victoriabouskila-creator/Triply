@@ -5,6 +5,8 @@ import { RoadTripPlanner, type PlannedRoadTrip } from '@/components/RoadTripPlan
 import { destinationByKey, ROAD_TRIPS, type RoadTrip } from '@/lib/destinations';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
 import { CityField } from '@/components/CityField';
 import { RaconterRapide } from '@/components/RaconterRapide';
 import { TransportPicker, type Transport } from '@/components/TransportPicker';
@@ -177,7 +179,8 @@ export default function Create() {
   // Voyage réalisé : par défaut on le raconte (IA), le formulaire reste disponible.
   const [manual, setManual] = useState(false);
   // Arrivée depuis Explorer avec une destination conseillée : on ouvre « Organiser » avec l'étape déjà remplie.
-  const params = useLocalSearchParams<{ dest?: string; cc?: string; rt?: string }>();
+  const params = useLocalSearchParams<{ dest?: string; cc?: string; rt?: string; premier?: string }>();
+  const [etapesVues, setEtapesVues] = useState(false);
   useEffect(() => {
     const rt = params.rt ? ROAD_TRIPS.find((t) => t.key === params.rt) : undefined;
     if (!rt) return;
@@ -448,6 +451,7 @@ export default function Create() {
     );
   }
 
+  if (!FUTURE_TRIPS && !manual && params.premier === '1' && !etapesVues) return <PremierVoyage onStart={() => setEtapesVues(true)} />;
   if (!FUTURE_TRIPS && !manual) return <RaconterRapide onManual={() => setManual(true)} />;
 
   return (
@@ -493,6 +497,42 @@ export default function Create() {
 
       <CountryPicker visible={pickerFor !== null} onClose={() => setPickerFor(null)}
         onPick={(c) => { if (pickerFor !== null) setStop(pickerFor, { country: c }); setPickerFor(null); }} />
+    </Screen>
+  );
+}
+
+/** Premier voyage : Tripy explique les étapes avant le premier récit (ouvert depuis la visite). */
+function PremierVoyage({ onStart }: { onStart: () => void }) {
+  const steps: [string, string][] = [
+    ['Raconte ton voyage', 'Écris en quelques lignes, ou dicte, comme si tu le racontais à un ami.'],
+    ['Ajoute tes photos', 'Je les classe par jour et je retrouve où elles ont été prises.'],
+    ['Vérifie les adresses', 'Je propose les lieux proches de tes photos. Ce qui est en orange est à vérifier : tu peux le corriger.'],
+  ];
+  return (
+    <Screen>
+      <View style={{ alignItems: 'center', marginTop: space.md }}>
+        <Image source={MASCOT.souvenir} style={{ width: 120, height: 120 }} contentFit="contain" accessibilityLabel={MASCOT_NAME} />
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 22, color: colors.ink, textAlign: 'center', marginTop: space.sm }}>
+          Ton premier voyage
+        </Text>
+        <Text style={[type.small, { textAlign: 'center', marginTop: 4 }]}>Trois étapes, je reste avec toi.</Text>
+      </View>
+      <View style={{ gap: space.md, marginTop: space.lg }}>
+        {steps.map(([titre, texte], k) => (
+          <Card key={titre}>
+            <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
+              <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: fonts.bold, color: '#FFFFFF' }}>{k + 1}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[type.label, { fontWeight: '700' }]}>{titre}</Text>
+                <Text style={type.small}>{texte}</Text>
+              </View>
+            </View>
+          </Card>
+        ))}
+      </View>
+      <Button label="Commencer mon récit" onPress={onStart} style={{ marginTop: space.lg }} />
     </Screen>
   );
 }

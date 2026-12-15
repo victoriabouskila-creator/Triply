@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
-import { useSegments } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +36,7 @@ const TRIPY = 112;
 export function MascotGuide() {
   const { session } = useAuth();
   const segments = useSegments();
+  const router = useRouter();
   const uid = session?.user.id;
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
@@ -60,7 +61,9 @@ export function MascotGuide() {
   }
 
   if (!open || !uid) return null;
-  return <Tour step={i} onNext={() => (i === STEPS.length - 1 ? close() : setI(i + 1))} onBack={i > 0 ? () => setI(i - 1) : undefined} onSkip={close} />;
+  // Fin de la visite : on ouvre directement le premier voyage (écran Créer), pour commencer tout de suite.
+  function finish() { close(); router.push({ pathname: '/create', params: { premier: '1' } }); }
+  return <Tour step={i} onNext={() => (i === STEPS.length - 1 ? finish() : setI(i + 1))} onBack={i > 0 ? () => setI(i - 1) : undefined} onSkip={close} />;
 }
 
 /** Affichage de la visite (exporté pour les aperçus). */
@@ -127,7 +130,7 @@ export function Tour({ step, onNext, onBack, onSkip }: { step: number; onNext: (
             ) : null}
             <Pressable onPress={onNext} accessibilityRole="button"
               style={{ backgroundColor: colors.primary, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 20 }}>
-              <Text style={{ fontFamily: fonts.bold, color: '#FFFFFF', fontSize: 15 }}>{last ? 'C’est parti' : 'Suivant'}</Text>
+              <Text style={{ fontFamily: fonts.bold, color: '#FFFFFF', fontSize: 15 }}>{last ? 'Raconter mon voyage' : 'Suivant'}</Text>
             </Pressable>
           </View>
         </View>
