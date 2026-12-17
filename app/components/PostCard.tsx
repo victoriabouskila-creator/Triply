@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { Avatar, Button } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { startDm } from '@/lib/messages';
 import { addComment, deleteComment, listComments, MAX_COMMENT, postPhotoUrl, setLike, type Comment, type Post } from '@/lib/posts';
-import { colors, space, type, fieldShadow, radius } from '@/lib/theme';
+import { colors, fonts, space, type, fieldShadow, radius } from '@/lib/theme';
 
 // Un récit publié : auteur, texte, photo, voyage associé, « J'aime » et commentaires.
 export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void }) {
@@ -24,6 +26,38 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  // Voyage enregistré (♡) ou non : même règle que sur la page du voyage.
+  useEffect(() => {
+    if (!me || !post.trip) return;
+    (async () => {
+      try {
+        const { data } = await supabase.from('saved_trips').select('trip_id').eq('trip_id', post.trip!.id).eq('user_id', me).maybeSingle();
+        setSaved(!!data);
+      } catch { /* pas bloquant */ }
+    })();
+  }, [me, post.trip?.id]);
+
+  async function toggleSaveTrip() {
+    if (!me || !post.trip) return;
+    setErr(null);
+    const tripId = post.trip.id;
+    if (saved) {
+      const { error } = await supabase.from('saved_trips').delete().eq('trip_id', tripId).eq('user_id', me);
+      if (error) { setErr(error.message); return; }
+      const mine = await listMyBoards(me);
+      if (mine.length) await supabase.from('board_items').delete().eq('trip_id', tripId).in('board_id', mine.map((b) => b.id));
+      setSaved(false);
+    } else {
+      const { error } = await supabase.from('saved_trips').insert({ trip_id: tripId, user_id: me });
+      if (error) { setErr(error.message); return; }
+      const ideas = await ensureIdeas(me);
+      const added = await addTripToBoard(ideas.id, tripId);
+      if (added.error) setErr(added.error);
+      setSaved(true);
+    }
+  }
 
   // Répondre en privé à l'auteur : ouvre la conversation avec la publication jointe (réservé aux amis).
   async function replyPrivately() {
@@ -115,12 +149,19 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
 
       {/* Photo pleine largeur, carrée */}
       {photo ? (
-        <Image
-          source={{ uri: photo }}
-          accessibilityLabel="Photo du récit"
-          style={{ width: '100%', aspectRatio: 1, backgroundColor: colors.chip }}
-          resizeMode="cover"
-        />
+        <View>
+          <Image
+            source={{ uri: photo }}
+            accessibilityLabel="Photo du récit"
+            style={{ width: '100%', aspectRatio: 1, backgroundColor: colors.chip }}
+            resizeMode="cover"
+          />
+          {post.trip ? (
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: 'rgba(20,33,61,0.45)' }}>
+              <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: fonts.display, fontSize: 20, color: '#FFFFFF' }}>{post.trip.title}</Text>
+            </View>
+          ) : null}
+        </View>
       ) : null}
 
       {/* Rangée d'actions : cœur, commentaire, envoyer */}
@@ -154,8 +195,15 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
         ) : null}
         {me && post.author_id !== me ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Répondre en message privé" onPress={replyPrivately}
-            hitSlop={6} style={{ marginLeft: 'auto', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm }}>
+            hitSlop={6} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm }}>
             <Text style={[type.small, { color: colors.primary, fontWeight: '700' }]}>Répondre</Text>
+          </Pressable>
+        ) : null}
+        {me && post.trip ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Retirer le voyage de mes enregistrés' : 'Enregistrer le voyage'}
+            accessibilityState={{ selected: saved }} onPress={toggleSaveTrip} hitSlop={6}
+            style={{ marginLeft: 'auto', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={24} color={saved ? colors.primary : colors.ink} />
           </Pressable>
         ) : null}
       </View>
