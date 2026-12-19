@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
@@ -47,6 +48,8 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
   const [error, setError] = useState<string | null>(null);
   // Erreurs liées aux photos : affichées juste sous le bouton « Choisir mes photos » (sinon cachées sous la barre du bas).
   const [photoError, setPhotoError] = useState<string | null>(null);
+  // Photos publiées avec le voyage, ou seulement lues pour la date et le lieu (aucune photo envoyée ni affichée).
+  const [keepPhotos, setKeepPhotos] = useState(true);
   const [restored, setRestored] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<number | null>(null);
   const [friends, setFriends] = useState<Mate[]>([]);
@@ -118,7 +121,7 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
         title: cities.length ? (cities.length > 2 ? `${cities[0]}, ${cities[1]} et plus` : `Voyage à ${cities.join(' et ')}`) : '',
         stops: stops.length ? stops : [{ ...EMPTY_STOP }], start: r.start, end: r.end, days: '', period: '', visibility: 'public',
       });
-      setItems(r.items);
+      setItems(keepPhotos ? r.items : r.items.map((x) => ({ ...x, photos: [] })));
       const missing = r.stats.total - r.stats.located;
       setPhotoNote([
         `${r.stats.total} photo${r.stats.total > 1 ? 's' : ''} lue${r.stats.total > 1 ? 's' : ''} : ${r.items.length} lieu${r.items.length > 1 ? 'x' : ''} retrouvé${r.items.length > 1 ? 's' : ''}.`,
@@ -247,6 +250,23 @@ export function RaconterRapide({ onManual }: { onManual: () => void }) {
             <Text style={[type.small, { marginBottom: space.sm, color: colors.ink }]}>
               Sur iPhone : dans la fenêtre des photos, touchez « Options » en haut, puis activez « Lieu ».
             </Text>
+            <Text style={[type.small, { marginBottom: space.sm, color: colors.ink }]}>
+              Vos photos aident FriendTrip à refaire votre programme : seuls la date et le lieu sont lus. Vous pouvez aussi ne pas les publier : votre vie privée est respectée.
+            </Text>
+            {([
+              [true, 'Publier mes photos', 'Elles s’affichent avec votre voyage.'],
+              [false, 'Garder mes photos privées', 'Je m’en sers seulement pour retrouver les jours et les lieux. Aucune photo n’est envoyée ni affichée.'],
+            ] as const).map(([val, titre, aide]) => (
+              <Pressable key={titre} accessibilityRole="radio" accessibilityState={{ selected: keepPhotos === val, disabled: !!busy }}
+                accessibilityLabel={`${titre}. ${aide}`} disabled={!!busy} onPress={() => setKeepPhotos(val)}
+                style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', minHeight: 44, paddingVertical: 6 }}>
+                <Ionicons name={keepPhotos === val ? 'radio-button-on' : 'radio-button-off'} size={22} color={keepPhotos === val ? colors.primary : colors.muted} style={{ marginTop: 1 }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.label, { fontWeight: '700' }]}>{titre}</Text>
+                  <Text style={type.small}>{aide}</Text>
+                </View>
+              </Pressable>
+            ))}
             <Button label={busy === 'photos' ? progress || 'Lecture des photos…' : 'Choisir mes photos'} icon="images-outline"
               loading={busy === 'photos'} disabled={!!busy} onPress={fromPhotos} />
             {busy === 'photos' && progress.startsWith('En attente') ? (
