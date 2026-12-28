@@ -232,7 +232,7 @@ export default function AddressEditor() {
           <View style={{ flexDirection: 'row', gap: 6, marginTop: -space.sm, marginBottom: space.md, alignItems: 'flex-start' }}>
             <Ionicons name={found.ok ? 'checkmark-circle' : 'alert-circle-outline'} size={18} color={found.ok ? colors.lagoonDark : colors.sunInk} />
             <Text style={[type.small, { flex: 1, color: found.ok ? colors.lagoonInk : colors.sunInk }]}>
-              {found.ok ? `Trouvé sur la carte${found.address ? ` : ${found.address}` : ''}` : 'Pas trouvé sur la carte : vérifiez le nom. Vous pouvez quand même l’enregistrer.'}
+              {found.ok ? `Trouvé sur la carte${found.address ? ` : ${found.address}` : ''}` : 'Pas de lieu précis sur la carte : il sera enregistré avec la ville, sans localisation. Vous pouvez quand même l’enregistrer.'}
             </Text>
           </View>
         ) : null}
