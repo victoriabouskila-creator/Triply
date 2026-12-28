@@ -145,8 +145,7 @@ export default function Home() {
           />
         ) : null}
         {feed.map((item, i) => (
-          // Publication pleine largeur, séparée du fond par une bande plus foncée.
-          <View key={item.kind === 'trip' ? `t-${item.trip.id}` : `p-${item.post.id}`} style={{ marginHorizontal: -space.md, backgroundColor: '#E6DCCD' }}>
+          <View key={item.kind === 'trip' ? `t-${item.trip.id}` : `p-${item.post.id}`}>
             {item.kind === 'trip' ? <TripCard trip={item.trip} showOwner /> : <PostCard post={item.post} />}
             {/* Quand on a déjà des amis, les suggestions viennent après quelques publications. */}
           </View>
