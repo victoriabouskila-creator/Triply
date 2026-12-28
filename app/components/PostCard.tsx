@@ -132,7 +132,7 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
   const name = post.author?.display_name ?? 'voyageur';
 
   return (
-    <View style={{ backgroundColor: colors.card, paddingBottom: space.md, marginBottom: space.xl }}>
+    <View style={{ backgroundColor: '#FFEEDB', paddingBottom: space.md, marginBottom: space.xl }}>
       {/* En-tête façon Instagram : avatar, @identifiant, date */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }}>
         <Avatar path={post.author?.avatar_path} name={post.author?.display_name ?? '?'} size={34} />

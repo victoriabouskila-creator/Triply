@@ -154,7 +154,7 @@ function FeedTripCard({ trip }: { trip: Trip }) {
 
   const owner = trip.owner;
   return (
-    <View style={{ backgroundColor: colors.card, paddingBottom: space.md, marginBottom: space.xl }}>
+    <View style={{ backgroundColor: '#FFEEDB', paddingBottom: space.md, marginBottom: space.xl }}>
       {/* Barre du haut : rond de profil et nom */}
       {owner ? (
         <Pressable accessibilityRole="link" accessibilityLabel={`Profil de ${owner.display_name}`} onPress={() => router.push(`/user/${owner.id}`)}
