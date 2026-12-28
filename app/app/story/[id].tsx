@@ -290,7 +290,12 @@ function IconBtn({ icon, label, onPress }: { icon: React.ComponentProps<typeof I
 function VideoStory({ url, muted, paused, onProgress, onEnd }: { url: string; muted: boolean; paused: boolean; onProgress: (p: number) => void; onEnd: () => void }) {
   const player = useVideoPlayer(url, (p) => { p.timeUpdateEventInterval = 0.1; p.play(); });
   const t = useEvent(player, 'timeUpdate', { currentTime: 0, currentLiveTimestamp: null, currentOffsetFromLive: null, bufferedPosition: 0 });
-  useEventListener(player, 'playToEnd', onEnd);
+  // Une seule fin par vidéo : soit l'événement de fin, soit le temps atteint (plus fiable sur le web).
+  const done = useRef(false);
+  useEffect(() => { done.current = false; }, [url]);
+  const finish = useCallback(() => { if (!done.current) { done.current = true; onEnd(); } }, [onEnd]);
+  useEventListener(player, 'playToEnd', finish);
+  useEffect(() => { if (player.duration > 0 && (t?.currentTime ?? 0) >= player.duration - 0.2) finish(); }, [t, player, finish]);
   useEffect(() => { player.muted = muted; }, [muted, player]);
   useEffect(() => { if (paused) player.pause(); else player.play(); }, [paused, player]);
   useEffect(() => { if (player.duration > 0) onProgress(Math.min(1, (t?.currentTime ?? 0) / player.duration)); }, [t, player, onProgress]);
@@ -314,7 +319,7 @@ function PhotoStory({ url, paused, onProgress, onEnd }: { url: string; paused: b
   }, [paused, loaded]);
   return (
     <View style={{ flex: 1 }}>
-      <Image source={{ uri: url }} style={{ flex: 1 }} contentFit="cover" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+      <Image source={{ uri: url }} style={{ flex: 1 }} contentFit="cover" transition={120} cachePolicy="memory-disk" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
       {!loaded ? <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#FFF" /></View> : null}
     </View>
   );
