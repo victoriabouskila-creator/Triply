@@ -11,7 +11,7 @@ import {
 } from '@/lib/messages';
 import { PhotoError, pickPhoto } from '@/lib/photos';
 import type { Person } from '@/lib/social';
-import { colors, fonts, space, type, fieldShadow } from '@/lib/theme';
+import { colors, fonts, radius, space, type, fieldShadow } from '@/lib/theme';
 
 function time(iso: string) {
   return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -22,11 +22,12 @@ export default function Conversation() {
   const router = useRouter();
   const { session } = useAuth();
   const me = session!.user.id;
-  const { id, post } = useLocalSearchParams<{ id: string; post?: string }>();
+  const { id, post, story } = useLocalSearchParams<{ id: string; post?: string; story?: string }>();
   const [other, setOther] = useState<Person | null>(null);
   const [messages, setMessages] = useState<DmMessage[]>([]);
   const [posts, setPosts] = useState<Map<string, SharedPost>>(new Map());
   const [attached, setAttached] = useState<string | null>(post ? String(post) : null);
+  const [attachedStory, setAttachedStory] = useState<string | null>(story ? String(story) : null);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,17 +79,17 @@ export default function Conversation() {
     }
   }
 
-  const canSend = !busy && (!!draft.trim() || !!attached || !!photo);
+  const canSend = !busy && (!!draft.trim() || !!attached || !!attachedStory || !!photo);
 
   async function send() {
     if (!canSend) return;
     setError(null); setBusy(true);
     try {
       const path = photo ? await uploadDmPhoto(String(id), photo.uri) : null;
-      const m = await sendMessage(String(id), me, draft, attached, path);
+      const m = await sendMessage(String(id), me, draft, attached, path, attachedStory);
       setMessages((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]));
       if (path && photo) setPhotoUrls((cur) => new Map(cur).set(path, photo.uri));
-      setDraft(''); setAttached(null); setPhoto(null);
+      setDraft(''); setAttached(null); setAttachedStory(null); setPhoto(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Message non envoyé.');
     } finally { setBusy(false); }
@@ -123,6 +124,9 @@ export default function Conversation() {
                       {p ? <Text numberOfLines={3} style={{ fontSize: 13, color: mine ? '#FFFFFF' : colors.ink }}>{p.body}</Text> : null}
                     </View>
                   ) : null}
+                  {m.story_id ? (
+                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: mine ? '#FFFFFF' : colors.muted, marginBottom: m.body ? 6 : 0 }}>📸 Story partagée (visible 24 h)</Text>
+                  ) : null}
                   {m.photo_path ? (
                     photoUrls.get(m.photo_path) ? (
                       <Image source={{ uri: photoUrls.get(m.photo_path) }} accessibilityLabel="Photo envoyée"
@@ -142,6 +146,14 @@ export default function Conversation() {
         </ScrollView>
 
         <View style={{ borderTopWidth: 1, borderTopColor: colors.line, padding: space.sm, backgroundColor: colors.bg }}>
+          {attachedStory ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.md, paddingVertical: 8, backgroundColor: colors.card, borderRadius: radius.md, marginBottom: space.xs }}>
+              <Text style={[type.small, { flex: 1 }]}>Story jointe</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Retirer la story jointe" onPress={() => setAttachedStory(null)} style={{ padding: 4 }}>
+                <Ionicons name="close" size={18} color={colors.ink} />
+              </Pressable>
+            </View>
+          ) : null}
           {attached ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.chip, borderRadius: 12, padding: 8, marginBottom: 6 }}>
               <Ionicons name="newspaper-outline" size={18} color={colors.ink} />

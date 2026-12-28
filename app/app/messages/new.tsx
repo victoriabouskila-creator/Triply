@@ -14,7 +14,7 @@ export default function NewMessage() {
   const router = useRouter();
   const { session } = useAuth();
   const me = session!.user.id;
-  const { post } = useLocalSearchParams<{ post?: string }>();
+  const { post, story } = useLocalSearchParams<{ post?: string; story?: string }>();
   const [friends, setFriends] = useState<Person[] | null>(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -31,15 +31,15 @@ export default function NewMessage() {
     setError(null); setBusy(p.id);
     try {
       const id = await startDm(p.id);
-      router.replace({ pathname: '/messages/[id]', params: post ? { id, post } : { id } });
+      router.replace({ pathname: '/messages/[id]', params: post ? { id, post } : story ? { id, story } : { id } });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Conversation impossible.');
     } finally { setBusy(null); }
   }
 
   return (
-    <Screen header={<BackHeader title={post ? 'Envoyer à un ami' : 'Nouveau message'} fallback="/messages" />}>
-      {post ? <Text style={[type.body, { marginBottom: space.md }]}>Choisissez l’ami qui recevra cette publication.</Text> : null}
+    <Screen header={<BackHeader title={post || story ? 'Envoyer à un ami' : 'Nouveau message'} fallback="/messages" />}>
+      {post || story ? <Text style={[type.body, { marginBottom: space.md }]}>Choisissez l’ami qui recevra {story ? 'cette story' : 'cette publication'}.</Text> : null}
       <Field label="Rechercher un ami" value={q} onChangeText={setQ} autoCapitalize="none" placeholder="Prénom ou identifiant" />
       <ErrorText>{error}</ErrorText>
       {friends && !friends.length ? (

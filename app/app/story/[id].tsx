@@ -8,6 +8,7 @@ import { ActivityIndicator, Animated, Easing, Linking, Modal, PanResponder, Plat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
 import { mapsSearchUrl } from '@/lib/livecoords';
 import {
   deleteStory, listStoryGroups, markStorySeen, PHOTO_SECONDS, storyUrls, storyViewers, timeAgo, type Story, type StoryGroup,
@@ -58,6 +59,28 @@ export default function StoryViewer() {
   const story = group?.stories[s];
   const mine = !!story && story.author_id === me;
   const paused = held || moving || !!viewers;
+
+  // « J'aime » sur la story affichée (une seule fois par personne).
+  const [liked, setLiked] = useState(false);
+  useEffect(() => {
+    setLiked(false);
+    if (!story || !me || mine) return;
+    (async () => {
+      try {
+        const { data } = await supabase.from('story_likes').select('story_id').eq('story_id', story.id).eq('user_id', me).maybeSingle();
+        setLiked(!!data);
+      } catch { /* pas bloquant */ }
+    })();
+  }, [story?.id, me, mine]);
+  async function toggleLike() {
+    if (!story || !me || mine) return;
+    const was = liked;
+    setLiked(!was);
+    const { error } = was
+      ? await supabase.from('story_likes').delete().eq('story_id', story.id).eq('user_id', me)
+      : await supabase.from('story_likes').insert({ story_id: story.id, user_id: me });
+    if (error) setLiked(was);
+  }
 
   useEffect(() => {
     setProgress(0);
@@ -225,6 +248,19 @@ export default function StoryViewer() {
             <Pressable accessibilityRole="link" onPress={() => router.push(`/trip/${story.trip_id}`)} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
               <Text style={{ color: '#FFF', fontFamily: fonts.bold, fontSize: 14, textDecorationLine: 'underline' }}>Voir le voyage</Text>
             </Pressable>
+          ) : null}
+          {!mine ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={liked ? 'Retirer le j’aime' : 'J’aime cette story'} accessibilityState={{ selected: liked }}
+                onPress={toggleLike} hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={liked ? 'heart' : 'heart-outline'} size={28} color={liked ? colors.primary : '#FFF'} />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Envoyer cette story à un ami"
+                onPress={() => router.push({ pathname: '/messages/new', params: { story: story.id } })} hitSlop={8}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="paper-plane-outline" size={26} color="#FFF" />
+              </Pressable>
+            </View>
           ) : null}
           {mine ? (
             <View style={{ flexDirection: 'row', gap: space.md }}>

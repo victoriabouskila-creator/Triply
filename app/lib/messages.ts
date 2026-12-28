@@ -13,6 +13,7 @@ export interface DmMessage {
   sender_id: string;
   body: string | null;
   post_id: string | null;
+  story_id: string | null;
   photo_path: string | null;
   created_at: string;
 }
@@ -42,7 +43,7 @@ export async function listThreads(me: string): Promise<Thread[]> {
   const rows = (data ?? []) as any[];
   if (!rows.length) return [];
   const { data: msgs } = await supabase.from('dm_messages')
-    .select('id, thread_id, sender_id, body, post_id, photo_path, created_at')
+    .select('id, thread_id, sender_id, body, post_id, story_id, photo_path, created_at')
     .in('thread_id', rows.map((r) => r.id)).order('created_at', { ascending: false }).limit(400);
   const lastByThread = new Map<string, DmMessage>();
   for (const m of (msgs ?? []) as DmMessage[]) if (!lastByThread.has(m.thread_id)) lastByThread.set(m.thread_id, m);
@@ -62,7 +63,7 @@ export async function listThreads(me: string): Promise<Thread[]> {
 export async function loadThread(id: string, me: string): Promise<{ other: Person | null; messages: DmMessage[]; otherReadAt: string | null }> {
   const [{ data: t }, { data: msgs }] = await Promise.all([
     supabase.from('dm_threads').select(`user_a, a_read_at, b_read_at, a:profiles!dm_threads_user_a_fkey(${PERSON}), b:profiles!dm_threads_user_b_fkey(${PERSON})`).eq('id', id).maybeSingle(),
-    supabase.from('dm_messages').select('id, thread_id, sender_id, body, post_id, photo_path, created_at').eq('thread_id', id).order('created_at').limit(500),
+    supabase.from('dm_messages').select('id, thread_id, sender_id, body, post_id, story_id, photo_path, created_at').eq('thread_id', id).order('created_at').limit(500),
   ]);
   const row = t as any;
   return {
@@ -84,11 +85,11 @@ export function subscribeReads(threadId: string, me: string, onRead: (otherReadA
   return () => { supabase.removeChannel(channel); };
 }
 
-export async function sendMessage(threadId: string, me: string, body: string, postId?: string | null, photoPath?: string | null) {
+export async function sendMessage(threadId: string, me: string, body: string, postId?: string | null, photoPath?: string | null, storyId?: string | null) {
   const text = body.trim().slice(0, MAX_MESSAGE);
   const { data, error } = await supabase.from('dm_messages')
-    .insert({ thread_id: threadId, sender_id: me, body: text || null, post_id: postId ?? null, photo_path: photoPath ?? null })
-    .select('id, thread_id, sender_id, body, post_id, photo_path, created_at').single();
+    .insert({ thread_id: threadId, sender_id: me, body: text || null, post_id: postId ?? null, story_id: storyId ?? null, photo_path: photoPath ?? null })
+    .select('id, thread_id, sender_id, body, post_id, story_id, photo_path, created_at').single();
   if (error) throw new Error('Message non envoyé. Vérifiez que vous êtes toujours amis, puis réessayez.');
   return data as DmMessage;
 }
