@@ -299,7 +299,12 @@ function VideoStory({ url, muted, paused, onProgress, onEnd }: { url: string; mu
   useEffect(() => { player.muted = muted; }, [muted, player]);
   useEffect(() => { if (paused) player.pause(); else player.play(); }, [paused, player]);
   useEffect(() => { if (player.duration > 0) onProgress(Math.min(1, (t?.currentTime ?? 0) / player.duration)); }, [t, player, onProgress]);
-  return <VideoView player={player} style={{ flex: 1 }} contentFit="cover" nativeControls={false} />;
+  // La vidéo s'adapte à l'écran (cadre fixe, rognée si besoin), l'écran ne grandit pas avec elle.
+  return (
+    <View style={{ flex: 1, overflow: 'hidden', backgroundColor: '#000' }}>
+      <VideoView player={player} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} contentFit="cover" nativeControls={false} />
+    </View>
+  );
 }
 
 function PhotoStory({ url, paused, onProgress, onEnd }: { url: string; paused: boolean; onProgress: (p: number) => void; onEnd: () => void }) {
