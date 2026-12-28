@@ -154,14 +154,14 @@ function FeedTripCard({ trip }: { trip: Trip }) {
 
   const owner = trip.owner;
   return (
-    <View style={{ backgroundColor: colors.card, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.chip }}>
+    <View style={{ backgroundColor: colors.card, paddingBottom: space.md, marginBottom: space.xl }}>
       {/* Barre du haut : rond de profil et nom */}
       {owner ? (
         <Pressable accessibilityRole="link" accessibilityLabel={`Profil de ${owner.display_name}`} onPress={() => router.push(`/user/${owner.id}`)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }}>
           <Avatar path={owner.avatar_path} name={owner.display_name} size={34} />
           <View style={{ flex: 1 }}>
-            <Text style={[type.label, { fontWeight: '700' }]}>@{owner.username ?? 'voyageur'}</Text>
+            <Text style={[type.label, { fontWeight: '700' }]}>{owner.display_name}</Text>
             <Text style={type.small} numberOfLines={1}>{where}</Text>
           </View>
         </Pressable>
@@ -199,7 +199,7 @@ function FeedTripCard({ trip }: { trip: Trip }) {
       <View style={{ paddingHorizontal: space.md, gap: 4 }}>
         <Text style={[type.small, { fontWeight: '700' }]}>{likeCount} J’aime</Text>
         <Text style={type.body}>
-          <Text style={{ fontWeight: '700' }}>@{owner?.username ?? 'voyageur'} </Text>{trip.title}
+          <Text style={{ fontWeight: '700' }}>{owner?.display_name ?? 'voyageur'} </Text>{trip.title}
         </Text>
         <Text style={type.small}>{formatDateRange(trip.start_date, trip.end_date)} · {t.visibility[trip.visibility]}{trip.kind === 'past' ? ' · Voyage réalisé' : ''}</Text>
 
@@ -215,7 +215,7 @@ function FeedTripCard({ trip }: { trip: Trip }) {
               <View key={c.id} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
                 <Avatar path={c.author?.avatar_path ?? null} name={c.author?.display_name ?? '?'} size={26} />
                 <View style={{ flex: 1 }}>
-                  <Text style={type.small}><Text style={{ fontWeight: '700' }}>{c.author?.username ?? c.author?.display_name ?? 'voyageur'}</Text> {c.body}</Text>
+                  <Text style={type.small}><Text style={{ fontWeight: '700' }}>{c.author?.display_name ?? 'voyageur'}</Text> {c.body}</Text>
                   {c.author_id === me ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Supprimer mon commentaire" onPress={() => removeComment(c)} style={{ minHeight: 28, justifyContent: 'center' }}>
                       <Text style={[type.small, { color: colors.primary }]}>Supprimer</Text>

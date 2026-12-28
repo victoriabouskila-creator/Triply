@@ -129,10 +129,10 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
   }
 
   const when = new Date(post.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-  const name = post.author?.username ?? 'voyageur';
+  const name = post.author?.display_name ?? 'voyageur';
 
   return (
-    <View style={{ backgroundColor: colors.card, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.chip }}>
+    <View style={{ backgroundColor: colors.card, paddingBottom: space.md, marginBottom: space.xl }}>
       {/* En-tête façon Instagram : avatar, @identifiant, date */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }}>
         <Avatar path={post.author?.avatar_path} name={post.author?.display_name ?? '?'} size={34} />
@@ -229,7 +229,7 @@ export function PostCard({ post, onDelete }: { post: Post; onDelete?: () => void
               <View key={c.id} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
                 <Avatar path={c.author?.avatar_path} name={c.author?.display_name ?? '?'} size={26} />
                 <View style={{ flex: 1 }}>
-                  <Text style={type.small}><Text style={{ fontWeight: '700' }}>{c.author?.username ?? c.author?.display_name ?? 'voyageur'}</Text> {c.body}</Text>
+                  <Text style={type.small}><Text style={{ fontWeight: '700' }}>{c.author?.display_name ?? 'voyageur'}</Text> {c.body}</Text>
                   {c.author?.id === me ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Supprimer mon commentaire" onPress={() => removeComment(c)} style={{ minHeight: 28, justifyContent: 'center' }}>
                       <Text style={[type.small, { color: colors.primary }]}>Supprimer</Text>
