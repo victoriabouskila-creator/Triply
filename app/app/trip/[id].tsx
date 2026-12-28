@@ -418,9 +418,9 @@ export default function TripDetail() {
     if (!text) { setError('Saisissez une adresse ou un lieu.'); return; }
     setError(null);
     const stop = stopOfDay(a.day_id);
+    // Pas de position trouvée (ex. « piscine » de l'hôtel, un Uber, un tuk-tuk) : on enregistre quand même, sans localisation.
     const geo = await locateText(text, stop);
-    if (!geo) { setError(`Lieu introuvable : précisez la ville ou l’adresse (« ${text} »).`); return; }
-    let newId = geo.placeId ?? null;
+    let newId = geo?.placeId ?? null;
     if (!newId) {
       const { data: place, error: pe } = await supabase.from('places').insert({
         provider: 'user', name: text, country_code: stop?.country_code ?? null, created_by: me,
@@ -431,7 +431,7 @@ export default function TripDetail() {
     const { error: ue } = await supabase.from('activities').update({ place_id: newId }).eq('id', a.id);
     if (ue) { setError(ue.message); return; }
     setActivities((list) => list.map((x) => (x.id === a.id ? { ...x, place_id: newId, places: { name: text, lat: null, lng: null } } : x)));
-    setActCoords((m) => ({ ...m, [a.id]: { lat: geo.lat, lng: geo.lng } }));
+    if (geo) setActCoords((m) => ({ ...m, [a.id]: { lat: geo.lat, lng: geo.lng } }));
     setAddrFor(null); setAddrText('');
   }
 
