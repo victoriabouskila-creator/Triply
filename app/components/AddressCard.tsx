@@ -23,7 +23,8 @@ export function AddressCard({ a, n, city, onEdit, onUp, onDown, onPress, photos,
 }) {
   const cat = categoryOf(a.category);
   const v = verdictOf(a.verdict);
-  const name = a.places?.name ?? a.title;
+  // Le nom saisi pour l'adresse (titre) prime sur le nom du lieu partagé.
+  const name = a.title || a.places?.name || '';
   const where = a.places?.address ?? city;
   const google = a.places?.provider === 'google' ? a.places.external_id : null;
   const links = [

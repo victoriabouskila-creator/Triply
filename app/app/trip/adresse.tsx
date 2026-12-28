@@ -136,9 +136,6 @@ export default function AddressEditor() {
         if (pe || !p) throw new Error(pe?.message ?? 'Lieu non enregistré.');
         pid = p.id as string;
       }
-      // Le lieu prend le nom saisi (ex. « Fairmont Royal Palm ») au lieu de l'ancien nom enregistré.
-      // Une erreur ici ne bloque pas l'enregistrement de l'adresse.
-      await supabase.from('places').update({ name: n.slice(0, 120) }).eq('id', pid);
       // 2. L'adresse notée.
       const row = {
         title: n.slice(0, 120), category, slot: slot ?? categoryOf(category)!.slot, place_id: pid,
