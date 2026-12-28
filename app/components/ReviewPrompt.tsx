@@ -7,7 +7,8 @@ import { colors, fonts, radius, space, type } from '@/lib/theme';
 // Invitation à noter un voyage terminé : note, avis sur les lieux et hébergements, photos.
 export function ReviewPrompt({ trips }: { trips: { id: string; title: string }[] }) {
   const router = useRouter();
-  if (!trips.length) return null;
+  // Plusieurs voyages à noter : bannière supprimée (elle ne servait à rien). Reste visible pour un seul voyage.
+  if (!trips.length || trips.length > 1) return null;
   return (
     <View style={{ backgroundColor: colors.sunSoft, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md }}>
       <Text style={{ fontFamily: fonts.display, fontSize: 18, color: colors.ink }}>
