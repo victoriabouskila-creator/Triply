@@ -45,6 +45,9 @@ interface FriendAddress {
 
 // Explorer : recherche de voyageurs et de voyages, filtres (continent, type de groupe), et « Les adresses de mes amis ».
 // La RLS ne renvoie que ce à quoi l'utilisateur a droit ; les filtres ne sont qu'un affichage.
+// Sections « au repos » (sans recherche) : masquées pour une page sobre, seule la recherche reste.
+const SHOW_IDLE = false;
+
 export default function Explore() {
   const { session } = useAuth();
   const me = session?.user.id;
@@ -178,11 +181,12 @@ export default function Explore() {
   return (
     <Screen title="Explorer">
       <Button label="Mes idées ♡" variant="secondary" onPress={() => router.push('/ideas')} />
-      {FUTURE_TRIPS ? <DestinationAdvisor title="Trouver une idée de voyage" pickLabel="Organiser un voyage ici"
+      {FUTURE_TRIPS && searching ? <DestinationAdvisor title="Trouver une idée de voyage" pickLabel="Organiser un voyage ici"
         onPick={(d) => router.push({ pathname: '/create', params: { dest: d.name, cc: d.countryCode } })}
         onPickRoadTrip={(t) => router.push({ pathname: '/create', params: { rt: t.key } })} /> : null}
       <Field label="Rechercher" value={q} onChangeText={setQ} placeholder="Une ville, un pays, un ami…" autoCapitalize="none" returnKeyType="search" />
 
+      {searching ? (<>
       <Text style={[type.label, { marginTop: space.sm }]}>Continent</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: space.sm }}>
         <Chip label="Tous" selected={!continent} onPress={() => setContinent(null)} />
@@ -200,6 +204,8 @@ export default function Explore() {
         <Chip label="Tous" selected={!budgetTier} onPress={() => setBudgetTier(null)} />
         {BUDGETS.map((b) => <Chip key={b.value} label={b.label} selected={budgetTier === b.value} onPress={() => setBudgetTier(b.value)} />)}
       </ScrollView>
+
+      </>) : null}
 
       {searching && !people.length && !trips.length ? (
         <EmptyState title="Aucun résultat" text="Essayez un autre nom de ville ou d’utilisateur." />
@@ -221,7 +227,7 @@ export default function Explore() {
       {searching && shownSearchTrips.length ? <Text style={[type.h2, { marginVertical: space.md }]}>Voyages</Text> : null}
       {searching ? shownSearchTrips.map((tr) => <TripCard key={tr.id} trip={tr} showOwner />) : null}
 
-      {!searching && addresses.length ? (
+      {SHOW_IDLE && !searching && addresses.length ? (
         <>
           <Text style={[type.h2, { marginTop: space.md }]}>Les adresses de mes amis</Text>
           {categories.length ? (
@@ -283,11 +289,11 @@ export default function Explore() {
 
       {addMsg ? <Text style={[type.small, { marginTop: space.sm }]}>{addMsg}</Text> : null}
 
-      {!searching && shownFriendTrips.length ? (
+      {SHOW_IDLE && !searching && shownFriendTrips.length ? (
         <Text style={[type.h2, { marginVertical: space.md }]}>Les voyages de mes amis</Text>
       ) : null}
-      {!searching ? shownFriendTrips.map((tr) => <TripCard key={tr.id} trip={tr} showOwner />) : null}
-      {!searching && (continent || groupType || budgetTier) && !shownFriendTrips.length ? (
+      {SHOW_IDLE && !searching ? shownFriendTrips.map((tr) => <TripCard key={tr.id} trip={tr} showOwner />) : null}
+      {SHOW_IDLE && !searching && (continent || groupType || budgetTier) && !shownFriendTrips.length ? (
         <EmptyState title="Aucun voyage dans ce filtre" text="Essayez un autre continent ou un autre type de voyage." />
       ) : null}
     </Screen>
