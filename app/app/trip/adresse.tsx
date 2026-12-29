@@ -11,7 +11,7 @@ import {
 } from '@/lib/addresses';
 import { useAuth } from '@/lib/auth';
 import { liveCity, livePlace } from '@/lib/livecoords';
-import { deleteTripPhoto, listTripPhotos, MAX_PHOTOS_PER_ADDRESS, pickTripPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
+import { deleteTripPhoto, forgetTripPhotos, listTripPhotos, MAX_PHOTOS_PER_ADDRESS, pickTripPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
 import { Image } from 'expo-image';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, space, type, fieldShadow, shadowLift } from '@/lib/theme';
@@ -157,6 +157,8 @@ export default function AddressEditor() {
       // 3. Photos : retraits puis ajouts.
       for (const ph of dropPhotos) await deleteTripPhoto(ph);
       if (newPhotos.length && actId) await uploadTripPhotos({ me, tripId, activityId: actId, uris: newPhotos, startAt: photos.length });
+      // Vide le cache des photos du voyage, sinon la photo supprimée reste affichée sur le fil.
+      forgetTripPhotos(tripId);
       // 4. Partagée avec les amis (avec la note et le verdict), pour leurs futurs voyages.
       const { data: existing } = await supabase.from('recommendations').select('id').eq('author_id', me).eq('source_trip_id', tripId).eq('place_id', pid).maybeSingle();
       const reco = {
