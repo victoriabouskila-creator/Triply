@@ -12,7 +12,7 @@ export function PhotoViewer({ photos, start, onClose, onMakeFirst, onDelete }: {
   const at = cur ?? start;
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} transparent>
-      <View style={{ flex: 1, backgroundColor: '#0B0F1A' }}>
+      <View style={{ flex: 1, backgroundColor: '#F3EBDD' }}>
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * width, y: 0 }} scrollEventThrottle={32}
           onScroll={(e) => setCur(Math.round(e.nativeEvent.contentOffset.x / width))}>
           {photos.map((p, i) => (
@@ -22,12 +22,12 @@ export function PhotoViewer({ photos, start, onClose, onMakeFirst, onDelete }: {
           ))}
         </ScrollView>
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={() => { setCur(null); onClose(); }} hitSlop={10}
-          style={{ position: 'absolute', top: 52, right: 18, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.15)', alignItems: 'center', justifyContent: 'center' }}>
+          style={{ position: 'absolute', top: 52, right: 18, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(20,33,61,.7)', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="close" size={26} color="#FFFFFF" />
         </Pressable>
         {onMakeFirst ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Mettre cette photo en premier" onPress={() => { setCur(null); onMakeFirst(at); }}
-            style={{ position: 'absolute', top: 52, left: 18, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.15)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            style={{ position: 'absolute', top: 52, left: 18, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(20,33,61,.7)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="star-outline" size={18} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontFamily: fonts.semibold }}>Mettre en premier</Text>
           </Pressable>

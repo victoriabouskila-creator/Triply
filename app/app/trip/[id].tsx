@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { BackHeader } from '@/components/Header';
 import { Scene, Shade } from '@/components/Scene';
@@ -132,17 +132,12 @@ export default function TripDetail() {
     const { error: e } = await supabase.from('trips').update({ hide_scene: v }).eq('id', trip.id);
     if (e) setPhotoMsg(e.message); else setTrip({ ...trip, hide_scene: v });
   }
-  // Supprime une photo depuis le plein écran (après confirmation).
-  async function deletePhotoAt(k: number) {
+  // Le bouton « Supprimer » du plein écran demande confirmation (fenêtre Triply), puis supprime.
+  function deletePhotoAt(k: number) { setAskPhoto(k); }
+
+  async function performPhotoDelete(k: number) {
     const ph = viewer?.list[k];
     if (!ph || !id) return;
-    const go = Platform.OS === 'web'
-      ? window.confirm('Supprimer cette photo ?')
-      : await new Promise<boolean>((res) => Alert.alert('Supprimer cette photo ?', '', [
-          { text: 'Annuler', style: 'cancel', onPress: () => res(false) },
-          { text: 'Supprimer', style: 'destructive', onPress: () => res(true) },
-        ]));
-    if (!go) return;
     try {
       await deleteTripPhoto(ph);
     } catch (e) {
@@ -560,6 +555,7 @@ export default function TripDetail() {
   }
 
   const [askDelete, setAskDelete] = useState(false);
+  const [askPhoto, setAskPhoto] = useState<number | null>(null);
 
   async function removeConfirmed() {
     setAskDelete(false);
@@ -957,6 +953,20 @@ export default function TripDetail() {
       <PhotoViewer photos={viewer?.list ?? []} start={viewer?.start ?? null} onClose={() => setViewer(null)}
         onMakeFirst={isOwner ? (k) => { const ph = viewer?.list[k]; if (ph) photoFirst(ph.id); } : undefined}
         onDelete={isOwner ? deletePhotoAt : undefined} />
+      <Modal visible={askPhoto != null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setAskPhoto(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(20,33,61,0.45)', alignItems: 'center', justifyContent: 'center', padding: space.lg }}>
+          <View accessibilityRole="alert" style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, alignItems: 'center', width: '100%', maxWidth: 360 }}>
+            <Image source={MASCOT.salut} style={{ width: 110, height: 110 }} contentFit="contain" accessibilityLabel={MASCOT_NAME} />
+            <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center', marginTop: space.sm }}>
+              Tu es sûr de vouloir supprimer cette photo ?
+            </Text>
+            <Button label="Oui, supprimer" variant="danger" onPress={() => { const k = askPhoto; setAskPhoto(null); if (k != null) performPhotoDelete(k); }} style={{ marginTop: space.lg, alignSelf: 'stretch' }} />
+            <Pressable accessibilityRole="button" onPress={() => setAskPhoto(null)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', marginTop: space.sm }}>
+              <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.lagoonDark }}>Non, garder la photo</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
