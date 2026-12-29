@@ -516,6 +516,11 @@ function PremierVoyage({ onStart }: { onStart: () => void }) {
           Ton premier voyage
         </Text>
         <Text style={[type.small, { textAlign: 'center', marginTop: 4 }]}>Trois étapes, je reste avec toi.</Text>
+        <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: space.md, marginTop: space.md, ...shadow }}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.ink, textAlign: 'center' }}>
+            On te conseille de raconter ton voyage jour par jour, ce sera plus facile !
+          </Text>
+        </View>
       </View>
       <View style={{ gap: space.md, marginTop: space.lg }}>
         {steps.map(([titre, texte], k) => (
