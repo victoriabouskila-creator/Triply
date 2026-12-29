@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { BackHeader } from '@/components/Header';
 import { Scene, Shade } from '@/components/Scene';
@@ -20,7 +20,7 @@ import { TripCompanions } from '@/components/TripCompanions';
 import { addressKey, otherViews, type OtherView } from '@/lib/companions';
 import { MASCOT, MASCOT_NAME } from '@/lib/mascot';
 import { PhotoViewer } from '@/components/PhotoViewer';
-import { forgetTripPhotos, listTripPhotos, MAX_PHOTOS_PER_ADDRESS, movePhotoFirst, pickTripPhotos, sortPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
+import { deleteTripPhoto, forgetTripPhotos, listTripPhotos, MAX_PHOTOS_PER_ADDRESS, movePhotoFirst, pickTripPhotos, sortPhotos, uploadTripPhotos, type TripPhoto } from '@/lib/tripPhotos';
 import { addTripToBoard, ensureIdeas, listMyBoards } from '@/lib/boards';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, HIT, radius, shadow, space, type } from '@/lib/theme';
@@ -132,6 +132,29 @@ export default function TripDetail() {
     const { error: e } = await supabase.from('trips').update({ hide_scene: v }).eq('id', trip.id);
     if (e) setPhotoMsg(e.message); else setTrip({ ...trip, hide_scene: v });
   }
+  // Supprime une photo depuis le plein écran (après confirmation).
+  async function deletePhotoAt(k: number) {
+    const ph = viewer?.list[k];
+    if (!ph || !id) return;
+    const go = Platform.OS === 'web'
+      ? window.confirm('Supprimer cette photo ?')
+      : await new Promise<boolean>((res) => Alert.alert('Supprimer cette photo ?', '', [
+          { text: 'Annuler', style: 'cancel', onPress: () => res(false) },
+          { text: 'Supprimer', style: 'destructive', onPress: () => res(true) },
+        ]));
+    if (!go) return;
+    try {
+      await deleteTripPhoto(ph);
+    } catch (e) {
+      setPhotoMsg(e instanceof Error ? e.message : 'Suppression impossible.');
+      return;
+    }
+    forgetTripPhotos(id);
+    setPhotos(await listTripPhotos(id));
+    setViewer(null);
+    setPhotoMsg('Photo supprimée.');
+  }
+
   async function photoFirst(photoId: string) {
     await movePhotoFirst(photos, photoId);
     forgetTripPhotos(id);
@@ -932,7 +955,8 @@ export default function TripDetail() {
         </>
       )}
       <PhotoViewer photos={viewer?.list ?? []} start={viewer?.start ?? null} onClose={() => setViewer(null)}
-        onMakeFirst={isOwner ? (k) => { const ph = viewer?.list[k]; if (ph) photoFirst(ph.id); } : undefined} />
+        onMakeFirst={isOwner ? (k) => { const ph = viewer?.list[k]; if (ph) photoFirst(ph.id); } : undefined}
+        onDelete={isOwner ? deletePhotoAt : undefined} />
     </Screen>
   );
 }

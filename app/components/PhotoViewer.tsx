@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'r
 import { fonts } from '@/lib/theme';
 
 // Affichage plein écran des photos, on fait défiler de gauche à droite.
-export function PhotoViewer({ photos, start, onClose, onMakeFirst }: { photos: { url?: string }[]; start: number | null; onClose: () => void; onMakeFirst?: (index: number) => void }) {
+export function PhotoViewer({ photos, start, onClose, onMakeFirst, onDelete }: { photos: { url?: string }[]; start: number | null; onClose: () => void; onMakeFirst?: (index: number) => void; onDelete?: (index: number) => void }) {
   const { width, height } = useWindowDimensions();
   const [cur, setCur] = useState<number | null>(null);
   if (start == null) return null;
@@ -30,6 +30,13 @@ export function PhotoViewer({ photos, start, onClose, onMakeFirst }: { photos: {
             style={{ position: 'absolute', top: 52, left: 18, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,.15)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="star-outline" size={18} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontFamily: fonts.semibold }}>Mettre en premier</Text>
+          </Pressable>
+        ) : null}
+        {onDelete ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Supprimer cette photo" onPress={() => { setCur(null); onDelete(at); }}
+            style={{ position: 'absolute', bottom: 36, right: 18, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(220,38,38,.85)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="trash-outline" size={18} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontFamily: fonts.semibold }}>Supprimer</Text>
           </Pressable>
         ) : null}
         {photos.length > 1 ? <Text style={{ position: 'absolute', bottom: 40, alignSelf: 'center', color: '#FFFFFF', fontFamily: fonts.semibold }}>Faites glisser pour voir les autres</Text> : null}
