@@ -39,7 +39,6 @@ export function PhotoViewer({ photos, start, onClose, onMakeFirst, onDelete }: {
             <Text style={{ color: '#FFFFFF', fontFamily: fonts.semibold }}>Supprimer</Text>
           </Pressable>
         ) : null}
-        {photos.length > 1 ? <Text style={{ position: 'absolute', bottom: 40, alignSelf: 'center', color: '#FFFFFF', fontFamily: fonts.semibold }}>Faites glisser pour voir les autres</Text> : null}
       </View>
     </Modal>
   );
